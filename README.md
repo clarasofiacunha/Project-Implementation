@@ -1,0 +1,214 @@
+# Sistema Interno de Pedidos de Instalacao e Ativacao de Software
+
+Projeto desenvolvido no ambito das Academias Natixis - CVDA
+Turma: Dev Stream 2
+Grupo 2 - novembro de 2026
+
+---
+
+## Sobre o projeto
+
+Sistema web interno que resolve a gestao caotica de pedidos de software numa organizacao. Antes, os pedidos chegavam por email, Teams ou de viva voz, sem registo, sem fila, sem prioridades e sem historico. Agora, cada pedido tem dono, estado e prazo visiveis, permitindo ao colaborador pedir e acompanhar, ao suporte analisar e resolver, e a gestao ter dados para decidir.
+
+---
+
+## Equipa
+
+| Nome          | Funcao no projeto        |
+|---------------|--------------------------|
+| Ana Silva     | Desenvolvimento e testes |
+| Clara Cunha   | Desenvolvimento e testes |
+| Daunisia Jone | Desenvolvimento e testes |
+| Paulo Barbosa | Desenvolvimento e testes |
+
+---
+
+## Problema resolvido
+
+- Pedidos perdidos ou duplicados
+- Falta de prioridades e de fila de atendimento
+- Decisoes sem registo nem historico
+- Colaborador sem visibilidade sobre o estado do pedido
+- Gestao sem dados para decidir
+
+---
+
+## Funcionalidades (v1)
+
+- Autenticacao de utilizadores com perfis (colaborador, suporte, administrador)
+- Registo, edicao e cancelamento de pedidos de software
+- Consulta da lista e detalhes dos pedidos com filtros por estado, urgencia e software
+- Analise de permissoes e confirmacao de urgencia pelo suporte
+- Ciclo de estados: pendente, em analise, em execucao, concluido (ou cancelado/recusado)
+- Registo de intervencoes e agendamentos (levantamento/entrega de equipamento)
+- Calculo automatico do tempo de resolucao
+
+### Fora da v1 (previsto para v2)
+
+- Notificacoes automaticas por email
+- Permissoes automaticas (ligacao a sistema externo)
+- Relatorios e painel de gestao
+- Catalogo de software e gestao de licencas
+
+---
+
+## Arquitetura
+
+O sistema segue uma arquitetura em 3 camadas:
+
+| Camada       | Conteudo                                                                   |
+|--------------|----------------------------------------------------------------------------|
+| Apresentacao | Ecras de login, registo de pedidos, lista/detalhes, gestao de utilizadores |
+| Logica       | Validacoes, regras de negocio, transicoes de estado, calculos de datas     |
+| Dados        | PostgreSQL com entidades: Utilizador, Software, Pedido, Intervencoes, Agendamento |
+
+---
+
+## Tecnologias
+
+- Backend: Node.js
+- Frontend: React
+- Base de dados: PostgreSQL
+- Contentorizacao: Docker Compose
+- Migrations: enums (perfil, estado_pedido, tipo_pedido, estado_agendamento) e tabelas (utilizador, software, pedido, observacao, intervencao, agendamento)
+
+---
+
+## Estrutura do repositorio
+
+```
+Project-Implementation/
+|-- backend/
+|   |-- src/
+|   |-- .env.example
+|   |-- package.json
+|   `-- package-lock.json
+|-- frontend/
+|   `-- (estrutura React)
+`-- README.md
+```
+
+---
+
+## Como executar o projeto
+
+### Pre-requisitos
+
+- Docker e Docker Compose instalados
+- Node.js (versao LTS recomendada)
+
+### Passos
+
+1. Clonar o repositorio:
+
+```bash
+git clone https://github.com/clarasofiacunha/Project-Implementation.git
+cd Project-Implementation
+```
+
+2. Configurar as variaveis de ambiente do backend:
+
+```bash
+cd backend
+cp .env.example .env
+```
+
+Editar o ficheiro .env com as credenciais da base de dados.
+
+3. Subir a base de dados com Docker Compose:
+
+```bash
+docker-compose up -d
+```
+
+4. Instalar as dependencias do backend:
+
+```bash
+npm install
+```
+
+5. Executar as migrations:
+
+```bash
+npm run migrate
+```
+
+6. Iniciar o backend:
+
+```bash
+npm start
+```
+
+7. Instalar e iniciar o frontend (num novo terminal):
+
+```bash
+cd frontend
+npm install
+npm start
+```
+
+8. Aceder ao sistema no browser (URL indicado no terminal).
+
+---
+
+## Requisitos
+
+### Funcionais
+
+- RF01 - Autenticacao de utilizadores
+- RF02 - Registo de pedidos (software, tipo, contexto, urgencia)
+- RF03 - Adicao de observacoes
+- RF04 - Edicao e cancelamento de pedidos
+- RF05 / RF06 - Consulta da lista e detalhes dos pedidos
+- RF07 - Atualizacao do estado do pedido pelo responsavel
+
+### Nao funcionais
+
+- RNF01 - Confidencialidade dos dados (acesso apenas a utilizadores autenticados)
+- RNF02 - Interface simples e intuitiva
+- RNF03 - Integridade dos dados
+- RNF04 - Tempo de resposta maximo de 10 segundos
+- RNF05 - Validacao de campos obrigatorios e formatos
+
+### Regras de negocio
+
+- Apenas colaboradores autenticados podem submeter pedidos
+- A instalacao/ativacao depende da verificacao de permissoes
+- Cada pedido esta associado a um colaborador, software, tipo e urgencia
+- O pedido segue um ciclo de estados valido (nao se salta de pendente para concluido)
+- A data de conclusao so e registada quando o pedido e efetivamente resolvido
+
+---
+
+## Ecras principais
+
+1. Registar novo pedido (ator: colaborador)
+2. Lista e detalhes dos pedidos (atores: colaborador e suporte)
+3. Atualizacao do estado do pedido (ator: suporte)
+4. Intervencoes e agendamentos (ator: suporte)
+
+---
+
+## Estado do projeto
+
+| Fase                       | Estado      |
+|----------------------------|-------------|
+| Levantamento de requisitos | Concluida   |
+| Casos de uso e fluxos      | Concluida   |
+| Modelacao de dados         | Concluida   |
+| Wireframes e arquitetura   | Concluida   |
+| Desenvolvimento            | Em curso    |
+| Testes                     | A aguardar  |
+| Entrada em producao        | A aguardar  |
+
+---
+
+## Proximos passos (v2)
+
+- Notificacoes automaticas por email a cada mudanca de estado
+- Integricao com sistema de permissoes externo
+- Painel de gestao com tempos de resolucao e volume de pedidos
+- Alertas de pedidos atrasados
+- Catalogo de software aprovado e gestao de licencas
+
+---
