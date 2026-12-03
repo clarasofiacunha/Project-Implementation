@@ -1,0 +1,30 @@
+const express = require('express');
+const cors = require('cors');
+
+function createApp({ pool, authConfig }) {
+    const app = express();
+    app.locals.authConfig = authConfig;
+    app.use(cors());
+    app.use(express.json());
+
+    app.get('/health/db', async (_req, res) => {
+        try {
+            await pool.query('SELECT 1');
+            res.json({ status: 'success', database: 'connected' });
+        } catch {
+            console.error('PostgreSQL health check failed');
+            res.status(503).json({ status: 'error', database: 'unavailable' });
+        }
+    });
+
+    app.get('/', (_req, res) => {
+        res.json({
+            status: 'success',
+            message: 'API Node.js funcionando corretamente!'
+        });
+    });
+
+    return app;
+}
+
+module.exports = { createApp };

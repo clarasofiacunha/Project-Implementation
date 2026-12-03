@@ -80,11 +80,18 @@ O sistema segue uma arquitetura em 3 camadas:
 Project-Implementation/
 |-- backend/
 |   |-- src/
-|   |-- .env.example
+|   |   |-- config/
+|   |   |   `-- auth.js
+|   |   |-- app.js
+|   |   `-- index.js
+|   |-- migrations/
+|   |-- test/
+|   |-- Dockerfile
 |   |-- package.json
 |   `-- package-lock.json
 |-- frontend/
-|   `-- (estrutura React)
+|-- .env.example
+|-- docker-compose.yml
 `-- README.md
 ```
 
@@ -113,6 +120,22 @@ Copy-Item .env.example .env
 ```
 
 Editar `.env` e substituir `POSTGRES_PASSWORD` por uma password local. O ficheiro `.env` nao deve ser partilhado nem incluido no Git.
+
+Preencher tambem `JWT_SECRET` com um segredo aleatorio de pelo menos 32 bytes
+(sem espacos exteriores). Para gerar um valor local:
+
+```bash
+node -e "console.log(require('node:crypto').randomBytes(32).toString('hex'))"
+```
+
+`JWT_EXPIRES_IN` aceita um inteiro positivo em segundos ou um sufixo `s`, `m`,
+`h` ou `d`; o valor por omissao e `15m` (900 segundos). Uma configuracao JWT
+invalida impede o arranque. Esta preparacao ainda nao adiciona login/logout.
+
+Para executar o backend fora do Docker, definir `DATABASE_URL`, `JWT_SECRET`
+e, opcionalmente, `JWT_EXPIRES_IN` e `PORT` no ambiente ou em `backend/.env`,
+e executar `npm start` em `backend`. Os testes da aplicacao e configuracao
+correm com `cd backend` seguido de `npm test`, sem base de dados externa.
 
 3. Iniciar PostgreSQL e backend:
 
