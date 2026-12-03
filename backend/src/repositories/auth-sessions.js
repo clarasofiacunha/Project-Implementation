@@ -21,6 +21,17 @@ function createAuthSessionsRepository(pool) {
             return rows[0] ?? null;
         },
 
+        async findActiveUserById(sessionId) {
+            const { rows } = await pool.query(`
+                SELECT u.id_utilizador, u.nome, u.email, u.perfil
+                FROM auth_sessao s
+                JOIN utilizador u ON u.id_utilizador = s.id_utilizador
+                WHERE s.id_sessao = $1 AND s.revogada_em IS NULL
+                    AND s.expira_em > clock_timestamp() AND u.ativo = true
+            `, [sessionId]);
+            return rows[0] ?? null;
+        },
+
         async revokeById(sessionId) {
             const { rowCount } = await pool.query(`
                 UPDATE auth_sessao SET revogada_em = clock_timestamp()

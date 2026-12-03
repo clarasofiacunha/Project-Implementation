@@ -2,3 +2,4 @@
 process.env.REQUIRE_TEST_DATABASE = '1';
 require('../test/auth-sessions.test');
 require('../test/login.test');
+require('../test/authenticate.test');
