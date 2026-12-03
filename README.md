@@ -1,20 +1,18 @@
 # Sistema Interno de Pedidos de Instalacao e Ativacao de Software
 
 Projeto desenvolvido no ambito das Academias Natixis - CVDA
-Turma: Dev Stream 2
-Grupo 2 - novembro de 2026
 
----
+**Turma**: Dev Stream 2
 
-## Sobre o projeto
+**Grupo**: 2
 
-Sistema web interno que resolve a gestao caotica de pedidos de software numa organizacao. Antes, os pedidos chegavam por email, Teams ou de viva voz, sem registo, sem fila, sem prioridades e sem historico. Agora, cada pedido tem dono, estado e prazo visiveis, permitindo ao colaborador pedir e acompanhar, ao suporte analisar e resolver, e a gestao ter dados para decidir.
+**Data**: novembro de 2026
 
 ---
 
 ## Equipa
 
-| Nome          | Funcao no projeto        |
+| Nome          | Função no projeto        |
 |---------------|--------------------------|
 | Ana Silva     | Desenvolvimento e testes |
 | Clara Cunha   | Desenvolvimento e testes |
@@ -23,79 +21,97 @@ Sistema web interno que resolve a gestao caotica de pedidos de software numa org
 
 ---
 
-## Problema resolvido
+## Sobre o projeto
 
-- Pedidos perdidos ou duplicados
-- Falta de prioridades e de fila de atendimento
-- Decisoes sem registo nem historico
-- Colaborador sem visibilidade sobre o estado do pedido
-- Gestao sem dados para decidir
+O Sistema Interno de Pedidos de Instalação e Ativação de Software é uma aplicação web destinada a centralizar e simplificar a gestão de pedidos de software numa organização.
+
+Anteriormente, os pedidos eram realizados através de diferentes canais de comunicação, como email, Microsoft Teams ou contacto presencial, dificultando o seu acompanhamento, priorização e controlo.
+
+Este sistema pretende centralizar todo o processo, permitindo registar pedidos, acompanhar o respetivo estado, consultar o histórico de interações e organizar as intervenções técnicas.
 
 ---
 
-## Funcionalidades (v1)
+## Funcionalidades previstas
 
-- Autenticacao de utilizadores com perfis (colaborador, suporte, administrador)
-- Registo, edicao e cancelamento de pedidos de software
-- Consulta da lista e detalhes dos pedidos com filtros por estado, urgencia e software
-- Analise de permissoes e confirmacao de urgencia pelo suporte
-- Ciclo de estados: pendente, em analise, em execucao, concluido (ou cancelado/recusado)
-- Registo de intervencoes e agendamentos (levantamento/entrega de equipamento)
-- Calculo automatico do tempo de resolucao
+- Autenticação de utilizadores com perfis (colaborador, suporte, administrador).
+- Registo, edição e cancelamento de pedidos de instalação e ativação de software.
+- Consulta de pedidos e respetivos detalhes.
+- Definição de níveis de urgência.
+- Acompanhamento e atualização do estado dos pedidos.
+- Registo de observações e intervenções.
+- Gestão de agendamentos para levantamento e entrega de equipamento.
+- Registo de motivos de recusa.
 
-### Fora da v1 (previsto para v2)
+---
 
-- Notificacoes automaticas por email
-- Permissoes automaticas (ligacao a sistema externo)
-- Relatorios e painel de gestao
-- Catalogo de software e gestao de licencas
+## Perfis de utilizador
+
+A base de dados contempla três perfis:
+
+| Perfil        | Descrição                                                     |
+|---------------|---------------------------------------------------------------|
+| Colaborador   | Utilizador que solicita a instalação ou ativação de software. |
+| Técnico       | Responsável pelo acompanhamento e tratamento dos pedidos.     |
+| Administrador | Perfil destinado à administração do sistema.                  |
 
 ---
 
 ## Arquitetura
 
-O sistema segue uma arquitetura em 3 camadas:
+O sistema segue uma arquitetura organizada em três camadas:
 
-| Camada       | Conteudo                                                                   |
-|--------------|----------------------------------------------------------------------------|
-| Apresentacao | Ecras de login, registo de pedidos, lista/detalhes, gestao de utilizadores |
-| Logica       | Validacoes, regras de negocio, transicoes de estado, calculos de datas     |
-| Dados        | PostgreSQL com entidades: Utilizador, Software, Pedido, Intervencoes, Agendamento |
+| Camada       | Conteudo                                                                          |
+|--------------|-----------------------------------------------------------------------------------|
+| Apresentação | Interface de utilizador, formulários e visualização de pedidos.                   |
+| Lógica       | Validações, regras de negócio, gestão de estados e processamento dos pedidos.     |
+| Dados        | Persistência e integridade da informação através do PostgreSQL.                   |
 
 ---
 
 ## Tecnologias
 
-- Backend: Node.js
+- Backend: Node.js & Express
 - Frontend: React
 - Base de dados: PostgreSQL
-- Contentorizacao: Docker Compose
-- Migrations: enums (perfil, estado_pedido, tipo_pedido, estado_agendamento) e tabelas (utilizador, software, pedido, observacao, intervencao, agendamento)
+- Contentorização: Docker Compose
 
 ---
 
-## Estrutura do repositorio
+## Estrutura do repositório
 
 ```
 Project-Implementation/
-|-- backend/
-|   |-- src/
-|   |-- .env.example
-|   |-- package.json
-|   `-- package-lock.json
-|-- frontend/
-|   `-- (estrutura React)
-`-- README.md
+│
+├── backend/
+│   ├── migrations/
+│   │   ├── 20261203095400000_enums_utilizador_software.sql
+│   │   ├── 20261203102600000_pedido_observacao_intervencao_agendamento.sql
+│   │   └── 20261203122712140_pedido_active_index_and_integrity_checks.sql
+│   │
+│   ├── src/
+│   ├── package.json
+│   ├── package-lock.json
+│   └── Dockerfile
+│
+├── frontend/
+│   └── ...
+│
+├── docker-compose.yml
+├── .env.example
+├── .gitignore
+└── README.md
 ```
 
 ---
 
 ## Como executar o projeto
 
-### Pre-requisitos
+### Pré-requisitos
 
-- Docker e Docker Compose instalados
+- Git
+- Docker e Docker Compose 
 - Node.js (versao LTS recomendada)
+- npm
 
 ### Passos
 
