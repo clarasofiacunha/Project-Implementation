@@ -146,7 +146,23 @@ O endpoint `/health/db` deve responder com `{"status":"success","database":"conn
 docker compose exec backend npm run migrate:up
 ```
 
-6. Instalar e iniciar o frontend (num novo terminal):
+6. Inserir dados iniciais e de exemplo (opcional, apenas para desenvolvimento):
+
+```bash
+docker compose exec postgres sh -c 'psql -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d "$POSTGRES_DB" -f /seeds/dev_seed.sql'
+```
+
+O seed cria contas de exemplo para os tres perfis, um catalogo inicial de software e pedidos com IDs de 1008 a 1027. Pode ser executado novamente sem duplicar utilizadores, software ou pedidos. Os IDs de pedido que ja existirem nao sao sobrescritos. Nao executar em producao.
+
+Para confirmar os pedidos de exemplo no `psql`:
+
+```sql
+SELECT COUNT(*)
+FROM pedido
+WHERE id_pedido BETWEEN 1008 AND 1027;
+```
+
+7. Instalar e iniciar o frontend (num novo terminal):
 
 ```bash
 cd frontend
