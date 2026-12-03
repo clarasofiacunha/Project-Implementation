@@ -137,6 +137,27 @@ e, opcionalmente, `JWT_EXPIRES_IN` e `PORT` no ambiente ou em `backend/.env`,
 e executar `npm start` em `backend`. Os testes da aplicacao e configuracao
 correm com `cd backend` seguido de `npm test`, sem base de dados externa.
 
+Os testes de persistencia da autenticacao usam PostgreSQL 16 e exigem uma base
+exclusiva cujo nome termine em `_test`. Em PowerShell, dentro de `backend`:
+
+```powershell
+$env:TEST_DATABASE_URL = 'postgresql://<utilizador>:<password>@localhost:<porta>/auth_test'
+npm run test:integration
+```
+
+Usar credenciais locais de testes. O comando recusa configuracao ausente ou nomes
+de base sem o sufixo `_test`. Cada execucao cria um schema aleatorio, aplica as
+migrations reais e elimina apenas esse schema no final. Nao usa `DATABASE_URL`
+nem carrega `.env`. `npm test` omite a integracao quando `TEST_DATABASE_URL` nao
+esta definida; se estiver definida, tambem executa esses testes.
+
+A migration `004_auth_sessao.sql` acrescenta sessoes com expiracao
+e revogacao persistidas, alem de um indice unico sobre `lower(email)`. Se houver
+emails existentes que so diferem na capitalizacao, a migration falha sem alterar
+os registos; as colisoes exigem resolucao explicita antes de repetir. O rollback
+remove a tabela de sessoes (incluindo os seus dados) e esse indice. Esta etapa
+ainda nao disponibiliza endpoints de login/logout.
+
 3. Iniciar PostgreSQL e backend:
 
 ```bash

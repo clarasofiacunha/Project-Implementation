@@ -5,6 +5,7 @@
   "main": "index.js",
   "scripts": {
     "test": "node --test",
+    "test:integration": "node scripts/run-integration.js",
     "start": "node src/index.js",
     "dev": "nodemon src/index.js",
     "migrate:up": "node-pg-migrate up --migrations-dir migrations --migration-file-language sql",
