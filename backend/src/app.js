@@ -1,10 +1,12 @@
 const express = require('express');
 const cors = require('cors');
+const { createAuthRouter } = require('./routes/auth');
 
 function createApp({ pool, authConfig }) {
     const app = express();
     app.locals.authConfig = authConfig;
     app.use(cors());
+    app.use('/auth', createAuthRouter({ pool, authConfig }));
     app.use(express.json());
 
     app.get('/health/db', async (_req, res) => {
