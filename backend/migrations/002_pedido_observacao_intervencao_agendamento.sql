@@ -10,15 +10,20 @@ CREATE TABLE pedido (
     id_tecnico           INTEGER REFERENCES utilizador (id_utilizador),
     id_software          INTEGER NOT NULL REFERENCES software (id_software),
     tipo                 tipo_pedido NOT NULL,
-    urgencia             SMALLINT NOT NULL CHECK (urgencia BETWEEN 1 AND 5),
+    urgencia             SMALLINT NOT NULL,
     estado               estado_pedido NOT NULL DEFAULT 'pendente',
     motivo_recusa        TEXT,
     data_criacao_pedido  TIMESTAMPTZ NOT NULL DEFAULT now(),
     data_conclusao       TIMESTAMPTZ,
     CONSTRAINT pedido_tecnico_diferente_colaborador
         CHECK (id_tecnico IS NULL OR id_tecnico <> id_colaborador),
+    CONSTRAINT pedido_urgencia_valida
+        CHECK (urgencia BETWEEN 1 AND 5),
     CONSTRAINT pedido_recusa_com_motivo
-        CHECK (estado <> 'recusado' OR motivo_recusa IS NOT NULL),
+        CHECK (
+            estado <> 'recusado'
+            OR btrim(COALESCE(motivo_recusa, '')) <> ''
+        ),
     CONSTRAINT pedido_conclusao_apos_criacao
         CHECK (data_conclusao IS NULL OR data_conclusao >= data_criacao_pedido)
 );
@@ -28,6 +33,9 @@ CREATE INDEX idx_pedido_tecnico     ON pedido (id_tecnico);
 CREATE INDEX idx_pedido_software    ON pedido (id_software);
 CREATE INDEX idx_pedido_estado      ON pedido (estado);
 CREATE INDEX idx_pedido_urgencia    ON pedido (urgencia);
+CREATE INDEX idx_pedido_ativos
+    ON pedido (urgencia DESC, data_criacao_pedido DESC)
+    WHERE estado IN ('pendente', 'em_analise', 'em_execucao');
 
 -- Observação (histórico de observações do pedido)
 CREATE TABLE observacao (
