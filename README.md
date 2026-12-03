@@ -106,48 +106,67 @@ git clone https://github.com/clarasofiacunha/Project-Implementation.git
 cd Project-Implementation
 ```
 
-2. Configurar as variaveis de ambiente do backend:
+2. Na raiz do projeto, criar o ficheiro local de configuracao:
 
-```bash
-cd backend
-cp .env.example .env
+```powershell
+Copy-Item .env.example .env
 ```
 
-Editar o ficheiro .env com as credenciais da base de dados.
+Editar `.env` e substituir `POSTGRES_PASSWORD` por uma password local. O ficheiro `.env` nao deve ser partilhado nem incluido no Git.
 
-3. Subir a base de dados com Docker Compose:
-
-```bash
-docker-compose up -d
-```
-
-4. Instalar as dependencias do backend:
+3. Iniciar PostgreSQL e backend:
 
 ```bash
-npm install
+docker compose up -d --build
 ```
+
+4. Verificar os servicos e a ligacao do backend a base de dados:
+
+```bash
+docker compose ps
+```
+
+Para acompanhar os logs do PostgreSQL:
+
+```bash
+docker compose logs -f postgres
+```
+
+Para confirmar a ligacao a partir do backend:
+
+```bash
+curl http://localhost:3000/health/db
+```
+
+O endpoint `/health/db` deve responder com `{"status":"success","database":"connected"}`.
 
 5. Executar as migrations:
 
 ```bash
-npm run migrate
+docker compose exec backend npm run migrate:up
 ```
 
-6. Iniciar o backend:
-
-```bash
-npm start
-```
-
-7. Instalar e iniciar o frontend (num novo terminal):
+6. Instalar e iniciar o frontend (num novo terminal):
 
 ```bash
 cd frontend
 npm install
-npm start
+npm run dev
 ```
 
-8. Aceder ao sistema no browser (URL indicado no terminal).
+Para parar os containers sem apagar os dados:
+
+```bash
+docker compose down
+```
+
+Para remover tambem o volume persistente e apagar todos os dados da base de dados:
+
+```bash
+docker compose down -v
+```
+
+Para aceder ao sistema, abrir a URL apresentada pelo frontend no terminal.
 
 ---
 
