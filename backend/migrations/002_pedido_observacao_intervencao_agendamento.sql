@@ -27,6 +27,7 @@ CREATE INDEX idx_pedido_colaborador ON pedido (id_colaborador);
 CREATE INDEX idx_pedido_tecnico     ON pedido (id_tecnico);
 CREATE INDEX idx_pedido_software    ON pedido (id_software);
 CREATE INDEX idx_pedido_estado      ON pedido (estado);
+CREATE INDEX idx_pedido_urgencia    ON pedido (urgencia);
 
 -- Observação (histórico de observações do pedido)
 CREATE TABLE observacao (
@@ -38,6 +39,7 @@ CREATE TABLE observacao (
 );
 
 CREATE INDEX idx_observacao_pedido ON observacao (id_pedido);
+CREATE INDEX idx_observacao_utilizador ON observacao (id_utilizador);
 
 -- Intervenção
 CREATE TABLE intervencao (
