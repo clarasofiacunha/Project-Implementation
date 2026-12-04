@@ -38,7 +38,7 @@ Este sistema pretende centralizar todo o processo, permitindo registar pedidos, 
 - Consulta de pedidos e respetivos detalhes.
 - Definição de níveis de urgência.
 - Acompanhamento e atualização do estado dos pedidos.
-- Registo de observações e intervenções.
+- Registo de intervenções com observações.
 - Gestão de agendamentos para levantamento e entrega de equipamento.
 - Registo de motivos de recusa.
 
@@ -74,6 +74,12 @@ O sistema segue uma arquitetura organizada em três camadas:
 - Frontend: React
 - Base de dados: PostgreSQL
 - Contentorização: Docker Compose
+
+---
+
+## Tipos de dados
+
+Todas as chaves primárias e estrangeiras usam UUID. O email dos utilizadores é guardado em minúsculas. Cargo, equipa, setor, nome de software e urgência são enums PostgreSQL. Os valores iniciais de cargo, equipa e setor, e o catálogo de software, estão definidos na migration e no seed. A urgência aceita os níveis de 1 a 5.
 
 ---
 
@@ -184,7 +190,7 @@ indiscriminadamente em headers enviados pelo cliente.
 docker compose up -d --build
 ```
 
-4. Verificar os servicos e a ligacao do backend a base de dados:
+5. Verificar os servicos e a ligacao do backend a base de dados:
 
 ```bash
 docker compose ps
@@ -204,7 +210,7 @@ curl http://localhost:3000/health/db
 
 O endpoint `/health/db` deve responder com `{"status":"success","database":"connected"}`.
 
-5. Executar as migrations:
+6. Executar as migrations:
 
 ```bash
 docker compose exec backend npm run migrate:up
@@ -299,10 +305,14 @@ Para confirmar os pedidos de exemplo no `psql`:
 ```sql
 SELECT COUNT(*)
 FROM pedido
-WHERE id_pedido BETWEEN 1008 AND 1027;
+WHERE id_colaborador IN (
+    SELECT id_utilizador
+    FROM utilizador
+    WHERE email LIKE 'seed.%@example.test'
+);
 ```
 
-7. Instalar e iniciar o frontend (num novo terminal):
+8. Instalar e iniciar o frontend (num novo terminal):
 
 ```bash
 cd frontend
@@ -332,7 +342,7 @@ Para aceder ao sistema, abrir a URL apresentada pelo frontend no terminal.
 
 - RF01 - Autenticacao de utilizadores
 - RF02 - Registo de pedidos (software, tipo, contexto, urgencia)
-- RF03 - Adicao de observacoes
+- RF03 - Adicao de observacoes nas intervencoes
 - RF04 - Edicao e cancelamento de pedidos
 - RF05 / RF06 - Consulta da lista e detalhes dos pedidos
 - RF07 - Atualizacao do estado do pedido pelo responsavel
