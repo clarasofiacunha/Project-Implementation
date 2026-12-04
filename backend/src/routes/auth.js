@@ -1,17 +1,36 @@
 const express = require('express');
 const { createAuthService } = require('../services/auth');
+const { createAuthenticate } = require('../middleware/authenticate');
+const { createAuthSessionsRepository } = require('../repositories/auth-sessions');
 
 function createAuthRouter(options) {
     const router = express.Router();
     const auth = createAuthService(options);
+    const authenticate = createAuthenticate(options);
+    const sessions = createAuthSessionsRepository(options.pool);
 
     router.use((_req, res, next) => {
         res.set('Cache-Control', 'no-store');
         next();
     });
-    router.use(express.json({ limit: '16kb' }));
-    router.post('/login', async (req, res) => {
+    router.post('/login', express.json({ limit: '16kb' }), async (req, res) => {
         res.json(await auth.login(req.body));
+    });
+    router.post('/logout', authenticate, async (req, res) => {
+        let revoked;
+        try {
+            revoked = await sessions.revokeById(req.auth.sessionId);
+        } catch {
+            return res.status(503).json({ error: {
+                code: 'DATABASE_UNAVAILABLE', message: 'Base de dados indisponível.'
+            } });
+        }
+        if (!revoked) {
+            return res.status(401).json({ error: {
+                code: 'UNAUTHORIZED', message: 'Autenticação inválida.'
+            } });
+        }
+        res.sendStatus(204);
     });
     router.use((error, _req, res, _next) => {
         if (['entity.parse.failed', 'entity.too.large', 'charset.unsupported', 'encoding.unsupported'].includes(error.type)) {
