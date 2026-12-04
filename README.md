@@ -87,23 +87,23 @@ Todas as chaves primárias e estrangeiras usam UUID. O email dos utilizadores é
 
 ```
 Project-Implementation/
-│
-├── backend/
-│   ├── migrations/
-│   │   └── 20261204112814814_initial_schema.sql
-│   │
-│   ├── src/
-│   ├── package.json
-│   ├── package-lock.json
-│   └── Dockerfile
-│
-├── frontend/
-│   └── ...
-│
-├── docker-compose.yml
-├── .env.example
-├── .gitignore
-└── README.md
+|-- backend/
+|   |-- src/
+|   |   |-- config/
+|   |   |   `-- auth.js
+|   |   |-- app.js
+|   |   `-- index.js
+|   |-- migrations/
+|   |-- scripts/
+|   |-- seeds/
+|   |-- test/
+|   |-- Dockerfile
+|   |-- package.json
+|   `-- package-lock.json
+|-- frontend/
+|-- .env.example
+|-- docker-compose.yml
+`-- README.md
 ```
 
 ---
@@ -113,7 +113,7 @@ Project-Implementation/
 ### Pré-requisitos
 
 - Git
-- Docker e Docker Compose 
+- Docker e Docker Compose
 - Node.js (versao LTS recomendada)
 - npm
 
@@ -134,13 +134,57 @@ Copy-Item .env.example .env
 
 Editar `.env` e substituir `POSTGRES_PASSWORD` por uma password local. O ficheiro `.env` nao deve ser partilhado nem incluido no Git.
 
-3. Para recriar uma base de dados ja existente com o novo esquema, apagar primeiro o volume persistente (esta operacao elimina todos os dados):
+Preencher tambem `JWT_SECRET` com um segredo aleatorio de pelo menos 32 bytes
+(sem espacos exteriores). Para gerar um valor local:
 
 ```bash
-docker compose down -v
+node -e "console.log(require('node:crypto').randomBytes(32).toString('hex'))"
 ```
 
-4. Iniciar PostgreSQL e backend:
+`JWT_EXPIRES_IN` aceita um inteiro positivo em segundos ou um sufixo `s`, `m`,
+`h` ou `d`; o valor por omissao e `15m` (900 segundos). Uma configuracao JWT
+invalida impede o arranque.
+
+Para executar o backend fora do Docker, definir `DATABASE_URL`, `JWT_SECRET`
+e, opcionalmente, `JWT_EXPIRES_IN` e `PORT` no ambiente ou em `backend/.env`,
+e executar `npm start` em `backend`. Os testes da aplicacao e configuracao
+correm com `cd backend` seguido de `npm test`, sem base de dados externa.
+
+Os testes de persistencia da autenticacao usam PostgreSQL e exigem uma base
+exclusiva cujo nome termine em `_test`. Em PowerShell, dentro de `backend`:
+
+```powershell
+$env:TEST_DATABASE_URL = 'postgresql://<utilizador>:<password>@localhost:<porta>/auth_test'
+npm run test:integration
+```
+
+Criar previamente essa base PostgreSQL, separada da base de desenvolvimento, e
+instalar dependencias com `npm ci` em `backend`. Usar credenciais locais de testes.
+O comando recusa configuracao ausente ou nomes
+de base sem o sufixo `_test`. Cada execucao cria um schema aleatorio, aplica as
+migrations reais e elimina apenas esse schema no final. Nao usa `DATABASE_URL`
+nem carrega `.env`. `npm test` omite a integracao quando `TEST_DATABASE_URL` nao
+esta definida; se estiver definida, tambem executa esses testes.
+
+A migration `004_auth_sessao.sql` acrescenta sessoes com expiracao
+e revogacao persistidas, alem de um indice unico sobre `lower(email)`. Se houver
+emails existentes que so diferem na capitalizacao, a migration falha sem alterar
+os registos; as colisoes exigem resolucao explicita antes de repetir. O rollback
+remove a tabela de sessoes (incluindo os seus dados) e esse indice.
+
+`POST /auth/login` limita a 10 pedidos por IP em cada janela fixa de 15 minutos,
+contada desde o primeiro pedido desse IP. Todas as tentativas contam, incluindo
+credenciais invalidas, entradas malformadas e logins bem sucedidos. O pedido
+seguinte recebe `429` com `Retry-After` em segundos e uma mensagem generica;
+o limite volta a abrir quando termina a janela. As outras rotas nao consomem
+este limite. O contador e guardado em memoria por instancia do backend; com
+varias instancias e necessario um armazenamento partilhado para manter o mesmo
+limite global. Por omissao, Express identifica o IP pela ligacao de rede e nao
+confia em `X-Forwarded-For`. Atras de um proxy, configurar `trust proxy` apenas
+para os proxies conhecidos antes de depender do IP do cliente; nunca confiar
+indiscriminadamente em headers enviados pelo cliente.
+
+3. Iniciar PostgreSQL e backend:
 
 ```bash
 docker compose up -d --build
@@ -172,13 +216,89 @@ O endpoint `/health/db` deve responder com `{"status":"success","database":"conn
 docker compose exec backend npm run migrate:up
 ```
 
-7. Inserir dados iniciais e de exemplo (opcional, apenas para desenvolvimento):
+6. Criar um utilizador de desenvolvimento num terminal interativo:
+
+```bash
+docker compose exec backend npm run user:create:dev
+```
+
+O script pede nome, email, cargo, perfil e password duas vezes. A password nao
+aparece no terminal nem e passada em argumentos; o script guarda apenas o hash
+Argon2id na tabela `utilizador`. O perfil deve ser `colaborador`, `tecnico` ou
+`administrador`. O email deve ser unico, ignorando maiusculas/minusculas.
+Executar apenas numa base de desenvolvimento com migrations aplicadas. Para
+executar fora do Docker, definir `DATABASE_URL` no ambiente ou em `backend/.env`
+e correr `npm run user:create:dev` em `backend`. O script exige um terminal TTY.
+
+### Contrato da autenticacao
+
+O backend usa JWT Bearer no header `Authorization`. Nao usa cookies; por isso,
+a limpeza de cookies no logout nao se aplica. O frontend ainda nao integra estas
+rotas nem define onde guardar o token. Usar HTTPS fora do ambiente local.
+
+| Pedido | Entrada | Sucesso |
+| --- | --- | --- |
+| `POST /auth/login` | JSON com `email` e `password` | `200` com `token`, `tokenType: "Bearer"`, `expiresIn` em segundos e `utilizador` (`id_utilizador`, `nome`, `email`, `perfil`) |
+| `POST /auth/logout` | `Authorization: Bearer <token>` | `204` sem corpo |
+
+O email e aparado e comparado sem distinguir maiusculas/minusculas. A password
+nao e alterada. O email aceita ate 255 caracteres e a password ate 1024 bytes
+UTF-8; campos em falta, tipos errados e JSON invalido devolvem `400`. Email
+inexistente, password errada e conta inativa devolvem o mesmo `401`. Tokens
+ausentes, invalidos, expirados ou revogados tambem devolvem `401`. Falha da base
+de dados devolve `503`; erro inesperado devolve `500`. Os erros usam
+`{"error":{"code":"...","message":"..."}}`. O limite por IP devolve `429`
+com `Retry-After`. A resposta de login inclui `Cache-Control: no-store`.
+
+Exemplo PowerShell depois de criar o utilizador:
+
+```powershell
+$securePassword = Read-Host 'Password' -AsSecureString
+$passwordPtr = [Runtime.InteropServices.Marshal]::SecureStringToBSTR($securePassword)
+try { $password = [Runtime.InteropServices.Marshal]::PtrToStringBSTR($passwordPtr) }
+finally { [Runtime.InteropServices.Marshal]::ZeroFreeBSTR($passwordPtr) }
+$login = Invoke-RestMethod -Method Post -Uri http://localhost:3000/auth/login -ContentType 'application/json' -Body (@{ email = 'pessoa@example.test'; password = $password } | ConvertTo-Json)
+$login.utilizador
+Invoke-WebRequest -Method Post -Uri http://localhost:3000/auth/logout -Headers @{ Authorization = "Bearer $($login.token)" }
+```
+
+O token expira ao fim de `JWT_EXPIRES_IN` (15 minutos por omissao). Cada login
+cria uma sessao persistida; logout revoga so a sessao desse token. Um token
+revogado continua inutilizavel depois de reiniciar o backend. Uma rota que exija
+autenticacao deve usar o middleware `createAuthenticate`; nao existem ainda
+endpoints de negocio protegidos nesta entrega.
+
+### Verificacao final do backend
+
+```powershell
+cd backend
+npm ci
+npm test
+$env:TEST_DATABASE_URL = 'postgresql://<utilizador>:<password>@localhost:<porta>/auth_test'
+npm run test:integration
+Remove-Item Env:TEST_DATABASE_URL
+cd ..
+docker compose config --quiet
+docker compose build backend
+docker compose up -d
+docker compose exec backend npm run migrate:up
+curl http://localhost:3000/health/db
+```
+
+`/health/db` deve responder com `{"status":"success","database":"connected"}`.
+O teste de integracao cobre login valido e invalido, JWT, logout persistente,
+falhas da base e limite de tentativas. O token e devolvido no corpo; nao se
+gravam passwords, hashes nem segredos nas respostas.
+
+### Dados de exemplo opcionais
+
+Para inserir dados de exemplo apenas em desenvolvimento:
 
 ```bash
 docker compose exec postgres sh -c 'psql -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d "$POSTGRES_DB" -f /seeds/dev_seed.sql'
 ```
 
-O seed cria contas de exemplo para os tres perfis, um catalogo inicial de software, pedidos, intervenções e agendamentos com UUIDs estaveis. Pode ser executado novamente sem duplicar estes dados. Nao executar em producao.
+O seed cria contas de exemplo para os tres perfis, um catalogo inicial de software e pedidos com IDs de 1008 a 1027. Pode ser executado novamente sem duplicar utilizadores, software ou pedidos. Os IDs de pedido que ja existirem nao sao sobrescritos. Nao executar em producao. As contas do seed usam hashes bcrypt e nao podem iniciar sessao nesta versao da API, que aceita apenas Argon2id. Para testar o login, criar um utilizador com `npm run user:create:dev`.
 
 Para confirmar os pedidos de exemplo no `psql`:
 
