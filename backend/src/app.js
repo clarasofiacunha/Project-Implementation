@@ -6,6 +6,7 @@ function createApp({ pool, authConfig, loginRateLimit }) {
     const app = express();
     app.locals.authConfig = authConfig;
     app.use(cors());
+    app.use(express.json());
     app.use('/auth', createAuthRouter({ pool, authConfig, loginRateLimit }));
     app.use(express.json());
 
