@@ -130,7 +130,7 @@ node -e "console.log(require('node:crypto').randomBytes(32).toString('hex'))"
 
 `JWT_EXPIRES_IN` aceita um inteiro positivo em segundos ou um sufixo `s`, `m`,
 `h` ou `d`; o valor por omissao e `15m` (900 segundos). Uma configuracao JWT
-invalida impede o arranque. Esta preparacao ainda nao adiciona login/logout.
+invalida impede o arranque.
 
 Para executar o backend fora do Docker, definir `DATABASE_URL`, `JWT_SECRET`
 e, opcionalmente, `JWT_EXPIRES_IN` e `PORT` no ambiente ou em `backend/.env`,
@@ -155,8 +155,19 @@ A migration `004_auth_sessao.sql` acrescenta sessoes com expiracao
 e revogacao persistidas, alem de um indice unico sobre `lower(email)`. Se houver
 emails existentes que so diferem na capitalizacao, a migration falha sem alterar
 os registos; as colisoes exigem resolucao explicita antes de repetir. O rollback
-remove a tabela de sessoes (incluindo os seus dados) e esse indice. Esta etapa
-ainda nao disponibiliza endpoints de login/logout.
+remove a tabela de sessoes (incluindo os seus dados) e esse indice.
+
+`POST /auth/login` limita a 10 pedidos por IP em cada janela fixa de 15 minutos,
+contada desde o primeiro pedido desse IP. Todas as tentativas contam, incluindo
+credenciais invalidas, entradas malformadas e logins bem sucedidos. O pedido
+seguinte recebe `429` com `Retry-After` em segundos e uma mensagem generica;
+o limite volta a abrir quando termina a janela. As outras rotas nao consomem
+este limite. O contador e guardado em memoria por instancia do backend; com
+varias instancias e necessario um armazenamento partilhado para manter o mesmo
+limite global. Por omissao, Express identifica o IP pela ligacao de rede e nao
+confia em `X-Forwarded-For`. Atras de um proxy, configurar `trust proxy` apenas
+para os proxies conhecidos antes de depender do IP do cliente; nunca confiar
+indiscriminadamente em headers enviados pelo cliente.
 
 3. Iniciar PostgreSQL e backend:
 

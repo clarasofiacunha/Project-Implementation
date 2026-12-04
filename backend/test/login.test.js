@@ -11,7 +11,7 @@ const authConfig = loadAuthConfig({ JWT_SECRET: 'test-only-secret-with-at-least-
 const invalidCredentials = { error: { code: 'INVALID_CREDENTIALS', message: 'Credenciais inválidas.' } };
 
 async function serve(t, pool, config = authConfig) {
-    const server = createApp({ pool, authConfig: config }).listen(0, '127.0.0.1');
+    const server = createApp({ pool, authConfig: config, loginRateLimit: { maxAttempts: 100 } }).listen(0, '127.0.0.1');
     t.after(() => new Promise((resolve, reject) => {
         server.close(error => error ? reject(error) : resolve());
     }));

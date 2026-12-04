@@ -2,18 +2,20 @@ const express = require('express');
 const { createAuthService } = require('../services/auth');
 const { createAuthenticate } = require('../middleware/authenticate');
 const { createAuthSessionsRepository } = require('../repositories/auth-sessions');
+const { createLoginRateLimit } = require('../middleware/login-rate-limit');
 
 function createAuthRouter(options) {
     const router = express.Router();
     const auth = createAuthService(options);
     const authenticate = createAuthenticate(options);
     const sessions = createAuthSessionsRepository(options.pool);
+    const limitLogin = createLoginRateLimit(options.loginRateLimit);
 
     router.use((_req, res, next) => {
         res.set('Cache-Control', 'no-store');
         next();
     });
-    router.post('/login', express.json({ limit: '16kb' }), async (req, res) => {
+    router.post('/login', limitLogin, express.json({ limit: '16kb' }), async (req, res) => {
         res.json(await auth.login(req.body));
     });
     router.post('/logout', authenticate, async (req, res) => {
