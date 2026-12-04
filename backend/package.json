@@ -6,6 +6,7 @@
   "scripts": {
     "test": "node --test --test-concurrency=1",
     "test:integration": "node scripts/run-integration.js",
+    "user:create:dev": "node scripts/create-dev-user.js",
     "start": "node src/index.js",
     "dev": "nodemon src/index.js",
     "migrate:up": "node-pg-migrate up --migrations-dir migrations --migration-file-language sql",
