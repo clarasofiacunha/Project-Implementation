@@ -1,25 +1,24 @@
-# Frontend SIPIAS
+# SIPIAS Frontend
 
-## Desenvolvimento
+## Development
 
-1. Iniciar o backend e a base de dados conforme o [README principal](../README.md).
-2. Na pasta `frontend`, executar `npm ci` e `npm run dev`.
-3. Abrir o endereço indicado pelo Vite. O servidor de desenvolvimento encaminha `/auth` para `http://localhost:3000`.
+1. Start the backend and database as described in the [main README](../README.md).
+2. In `frontend`, run `npm ci` and `npm run dev`.
+3. Open the address shown by Vite. The development server proxies `/auth` to `http://localhost:3000`.
 
-## Estrutura
+## Structure
 
-- `src/App.jsx` e `src/routes.js`: composição e navegação.
-- `src/auth/`: sessão, autenticação e proteção de rotas.
-- `src/components/`: elementos partilhados e layout da área autenticada.
-- `src/pages/NomeDaPagina/`: uma pasta por página, com o seu componente.
-- `src/styles/`: CSS global, do login e da área autenticada.
-- `public/images/`: imagens servidas diretamente pelo Vite.
+- `src/App.jsx` and `src/routes.js`: application setup and navigation.
+- `src/auth/`: session state, authentication and route protection.
+- `src/components/`: shared elements and the signed-in layout.
+- `src/pages/PageName/`: one folder for each page component.
+- `src/styles/`: global, login and signed-in area styles.
+- `public/images/`: images served directly by Vite.
 
-Para um backend noutro endereço, definir `VITE_API_URL` (por exemplo, `http://localhost:3000`) antes de iniciar ou construir o frontend. Em produção, servir a aplicação com fallback para `index.html` nas rotas internas e encaminhar `/auth` para o backend, ou configurar `VITE_API_URL` e CORS.
+To use a backend at another address, set `VITE_API_URL` (for example, `http://localhost:3000`) before starting or building the frontend. In production, serve `index.html` as the fallback for internal routes and proxy `/auth` to the backend, or configure `VITE_API_URL` and CORS.
 
-O token e os dados públicos do utilizador ficam em `sessionStorage` até ao fim do separador ou à expiração da sessão. Atualizar a página mantém a sessão nesse separador. O logout chama `POST /auth/logout` antes de limpar a sessão local. O acesso por perfil no frontend controla a navegação; os futuros endpoints de dados também devem validar sessão e permissões no backend.
+The token and public user details are stored in `sessionStorage` until the tab closes or the session expires. Refreshing the page keeps the session in that tab. Signing out calls `POST /auth/logout` before clearing local session state. Frontend role checks control navigation; future data endpoints must also validate sessions and permissions on the backend.
 
-As páginas de pedidos, equipa e administração são estruturas visuais iniciais. A página «Novo pedido» mostra os passos previstos, mas ainda não envia pedidos porque não existe um endpoint para isso. «O meu perfil» mostra os dados públicos recebidos no login e «Ajuda» contém instruções de utilização.
-Os tickets animados no login são apenas exemplos visuais e não fazem pedidos à API.
+The requests, team and administration pages are initial visual placeholders. The New request page outlines the planned flow but cannot submit requests until an endpoint exists. My profile displays the public user details returned at login, and Help explains how to use the platform. Older Portuguese URLs redirect to their English equivalents.
 
-A imagem de fundo do login (`public/images/office-background.png`) foi gerada como cena conceptual e não representa instalações reais.
+The animated tickets on the login page are visual examples and do not call the API. The login background image (`public/images/office-background.png`) was generated as a conceptual scene and does not depict real premises.

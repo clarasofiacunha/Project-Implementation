@@ -34,20 +34,20 @@ export function AuthProvider({ children }) {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ email, password }),
       })
-    } catch { throw new Error('Não foi possível contactar o servidor.') }
+    } catch { throw new Error('Could not connect to the server.') }
     if (!response.ok) {
-      if (response.status === 401) throw new Error('Email ou palavra-passe incorretos.')
-      if (response.status === 429) throw new Error('Demasiadas tentativas. Tenta novamente mais tarde.')
-      if (response.status === 400) throw new Error('Verifica o email e a palavra-passe.')
-      throw new Error('Não foi possível iniciar sessão. Tenta novamente.')
+      if (response.status === 401) throw new Error('Incorrect email or password.')
+      if (response.status === 429) throw new Error('Too many attempts. Try again later.')
+      if (response.status === 400) throw new Error('Check your email and password.')
+      throw new Error('Could not sign in. Try again.')
     }
     let data
     try { data = await response.json() }
-    catch { throw new Error('Resposta inesperada do servidor.') }
+    catch { throw new Error('Unexpected response from the server.') }
     if (typeof data?.token !== 'string' || typeof data.utilizador?.nome !== 'string'
       || typeof data.utilizador.email !== 'string' || typeof data.utilizador.perfil !== 'string'
       || !Number.isFinite(data.expiresIn) || data.expiresIn <= 0) {
-      throw new Error('Resposta inesperada do servidor.')
+      throw new Error('Unexpected response from the server.')
     }
     const next = { token: data.token, user: data.utilizador, expiresAt: Date.now() + data.expiresIn * 1000 }
     sessionStorage.setItem(key, JSON.stringify(next))
@@ -60,8 +60,8 @@ export function AuthProvider({ children }) {
       response = await fetch(`${api}/auth/logout`, {
         method: 'POST', headers: { Authorization: `Bearer ${session.token}` },
       })
-    } catch { throw new Error('Não foi possível contactar o servidor para terminar a sessão.') }
-    if (response.status !== 204 && response.status !== 401) throw new Error('Não foi possível terminar a sessão. Tenta novamente.')
+    } catch { throw new Error('Could not connect to the server to sign out.') }
+    if (response.status !== 204 && response.status !== 401) throw new Error('Could not sign out. Try again.')
     sessionStorage.removeItem(key)
     setSession(null)
   }

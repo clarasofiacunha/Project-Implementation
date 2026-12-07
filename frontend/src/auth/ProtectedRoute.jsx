@@ -7,7 +7,7 @@ export default function ProtectedRoute({ path, page, children }) {
     return null
   }
   if (!page.profiles.includes(user.perfil)) {
-    window.location.replace('/?acesso=negado')
+    window.location.replace('/?access=denied')
     return null
   }
   return children

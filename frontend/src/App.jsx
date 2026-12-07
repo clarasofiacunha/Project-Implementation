@@ -1,12 +1,16 @@
 import { AuthProvider } from './auth/AuthContext.jsx'
 import ProtectedRoute from './auth/ProtectedRoute.jsx'
 import PrivateLayout from './components/PrivateLayout.jsx'
-import { routes } from './routes.js'
+import { legacyRoutes, routes } from './routes.js'
 import LoginPage from './pages/LoginPage/LoginPage.jsx'
 import NotFoundPage from './pages/NotFoundPage/NotFoundPage.jsx'
 
 function Routes() {
   const path = location.pathname.replace(/\/$/, '') || '/'
+  if (legacyRoutes[path]) {
+    location.replace(`${legacyRoutes[path]}${location.search}${location.hash}`)
+    return null
+  }
   if (path === '/login') return <LoginPage />
   const page = routes[path]
   if (!page) return <NotFoundPage />
