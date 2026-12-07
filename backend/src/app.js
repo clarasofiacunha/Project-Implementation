@@ -2,6 +2,7 @@
 const express = require('express');
 const cors = require('cors');
 const { createAuthRouter } = require('./routes/auth');
+const criarRouterPedidos = require('./routes/pedidos');
 
 function createApp({ pool, authConfig, loginRateLimit }) {
     const app = express();

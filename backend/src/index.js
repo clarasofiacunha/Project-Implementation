@@ -4,11 +4,17 @@ const { createApp } = require('./app');
 const { loadAuthConfig } = require('./config/auth');
 
 function startServer() {
-    // Validate before allocating database connections or opening a port.
     const authConfig = loadAuthConfig();
+
+    if (!process.env.DATABASE_URL) {
+        throw new Error('DATABASE_URL não está definida.');
+    }
+
     const pool = new Pool({ connectionString: process.env.DATABASE_URL });
     const app = createApp({ pool, authConfig });
+
     const port = process.env.PORT || 3000;
+
     return app.listen(port, () => {
         console.log(`API em http://localhost:${port}`);
     });
