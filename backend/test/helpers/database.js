@@ -2,6 +2,12 @@ const { Client } = require('pg');
 const { runner } = require('node-pg-migrate');
 const { randomUUID } = require('node:crypto');
 const path = require('node:path');
+const dotenv = require('dotenv');
+
+dotenv.config({
+    path: path.join(__dirname, '../../../.env'),
+    override: true
+});
 
 function validateTestDatabaseUrl(value) {
     if (!value) {
@@ -45,22 +51,25 @@ async function createTestDatabase(t) {
             throw new Error('A ligação não corresponde à base de testes indicada.');
         }
 
-        // Nome gerado internamente; nunca interpolar identificadores vindos do ambiente.
         await client.query(`CREATE SCHEMA "${schema}"`);
         schemaCreated = true;
 
         async function migrate(direction = 'up', count = Infinity) {
-            return runner({
-                dbClient: client,
-                dir: path.join(__dirname, '../../migrations'),
-                direction,
-                count,
-                schema,
-                migrationsSchema: schema,
-                checkOrder: true,
-                singleTransaction: true,
-                logger: { info() {}, warn() {}, error() {} }
-            });
+            try {
+                return await runner({
+                    dbClient: client,
+                    dir: path.join(__dirname, '../../migrations'),
+                    direction,
+                    count,
+                    schema,
+                    migrationsSchema: schema,
+                    checkOrder: true,
+                    singleTransaction: true,
+                    logger: { info() {}, warn() {}, error() {} }
+                });
+            } finally {
+                await client.query(`SET search_path TO "${schema}"`);
+            }
         }
 
         t.after(async () => {
