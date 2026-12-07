@@ -1,16 +1,24 @@
-# React + Vite
+# SIPIAS Frontend
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+## Development
 
-Currently, two official plugins are available:
+1. Start the backend and database as described in the [main README](../README.md).
+2. In `frontend`, run `npm ci` and `npm run dev`.
+3. Open the address shown by Vite. The development server proxies `/auth` to `http://localhost:3000`.
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+## Structure
 
-## React Compiler
+- `src/App.jsx` and `src/routes.js`: application setup and navigation.
+- `src/auth/`: session state, authentication and route protection.
+- `src/components/`: shared elements and the signed-in layout.
+- `src/pages/PageName/`: one folder for each page component.
+- `src/styles/`: global, login and signed-in area styles.
+- `public/images/`: images served directly by Vite.
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+To use a backend at another address, set `VITE_API_URL` (for example, `http://localhost:3000`) before starting or building the frontend. In production, serve `index.html` as the fallback for internal routes and proxy `/auth` to the backend, or configure `VITE_API_URL` and CORS.
 
-## Expanding the Oxlint configuration
+The token and public user details are stored in `sessionStorage` until the tab closes or the session expires. Refreshing the page keeps the session in that tab. Signing out calls `POST /auth/logout` before clearing local session state. Frontend role checks control navigation; future data endpoints must also validate sessions and permissions on the backend.
 
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and Oxlint's TypeScript related rules in your project.
+The requests, team and administration pages are initial visual placeholders. The New request page outlines the planned flow but cannot submit requests until an endpoint exists. My profile displays the public user details returned at login, and Help explains how to use the platform. Older Portuguese URLs redirect to their English equivalents.
+
+The animated tickets on the login page are visual examples and do not call the API. The login background image (`public/images/office-background.png`) was generated as a conceptual scene and does not depict real premises.

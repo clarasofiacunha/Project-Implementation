@@ -1,5 +1,9 @@
 const { Pool } = require('pg');
-require('dotenv').config();
+const path = require('node:path');
+require('dotenv').config({
+    path: path.resolve(__dirname, '../../.env')
+});
+
 const { createApp } = require('./app');
 const { loadAuthConfig } = require('./config/auth');
 
