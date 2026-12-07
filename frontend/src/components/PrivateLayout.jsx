@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { useAuth } from '../auth/AuthContext.jsx'
-import { labels, mainNavPaths, roleNavPaths, routeIcons, routes } from '../routes.js'
+import { labels, mainNavPaths, roleNavPaths, routes } from '../routes.js'
 import LogoMark from './LogoMark.jsx'
 import HelpPage from '../pages/HelpPage/HelpPage.jsx'
 import NewRequestPage from '../pages/NewRequestPage/NewRequestPage.jsx'
@@ -36,7 +36,13 @@ export default function PrivateLayout({ path, page }) {
   }
   return (
     <div className="app-shell">
-      <header className="site-header"><a className="logo-link" href="/" aria-label="Go to home"><LogoMark /></a><span className="header-location">Workspace <span aria-hidden="true">/</span> {page.title}</span><div className="account"><span className="avatar" aria-hidden="true">{user.nome.charAt(0).toUpperCase()}</span><div className="account-text"><strong>{user.nome}</strong><span>{labels[user.perfil]}</span></div><button className="logout-button" onClick={signOut} disabled={busy}>{busy ? 'Signing out…' : 'Sign out'}</button></div></header>
+      <header className="site-header">
+        <div className="header-top">
+          <a className="logo-link" href="/" aria-label="Go to home"><LogoMark /></a>
+          <nav ref={navRef} className="top-nav" aria-label="Main navigation">{mainNavPaths.map(href => <a href={href} key={href} aria-current={path === href ? 'page' : undefined}>{routes[href].title}</a>)}</nav>
+          <div className="account"><span className="avatar" aria-hidden="true">{user.nome.charAt(0).toUpperCase()}</span><div className="account-text"><strong>{user.nome}</strong><span>{labels[user.perfil]}</span></div><button className="logout-button" onClick={signOut} disabled={busy}>{busy ? 'Signing out…' : 'Sign out'}</button></div>
+        </div>
+      </header>
       <main className="content">
         {new URLSearchParams(location.search).has('access') && <p className="notice" role="alert">You do not have permission to access that page.</p>}
         {error && <p className="form-error" role="alert">{error}</p>}
@@ -44,7 +50,6 @@ export default function PrivateLayout({ path, page }) {
         {roleLinks.length > 0 && <nav className="role-nav" aria-label="Areas by role"><span>Other areas</span>{roleLinks.map(href => <a href={href} key={href} aria-current={path === href ? 'page' : undefined}>{routes[href].title}</a>)}</nav>}
         <PageContent path={path} page={page} user={user} />
       </main>
-      <nav ref={navRef} className="nav-dock" aria-label="Main navigation">{mainNavPaths.map(href => <a href={href} key={href} aria-current={path === href ? 'page' : undefined}><span className="dock-icon" aria-hidden="true">{routeIcons[href]}</span><span>{routes[href].title}</span></a>)}</nav>
     </div>
   )
 }
