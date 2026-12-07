@@ -11,7 +11,7 @@ function savedSession() {
       && typeof value.user.email === 'string' && typeof value.user.perfil === 'string'
       && Number.isFinite(value.expiresAt) && value.expiresAt > Date.now()) return value
     sessionStorage.removeItem(key)
-  } catch { /* Storage may be unavailable or contain invalid data. */ }
+  } catch { }
   return null
 }
 
@@ -69,5 +69,4 @@ export function AuthProvider({ children }) {
   return <Context.Provider value={{ user: session?.user ?? null, token: session?.token ?? null, login, logout }}>{children}</Context.Provider>
 }
 
-// oxlint-disable-next-line react/only-export-components -- The hook belongs to this provider.
 export function useAuth() { return useContext(Context) }
