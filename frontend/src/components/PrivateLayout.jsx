@@ -38,7 +38,7 @@ export default function PrivateLayout({ path, page }) {
     <div className="app-shell">
       <header className="site-header">
         <div className="header-top">
-          <a className="logo-link" href="/" aria-label="Go to home"><LogoMark /></a>
+          <a className="logo-link" href="/" aria-label="Home" aria-current={path === '/' ? 'page' : undefined}><LogoMark /></a>
           <nav ref={navRef} className="top-nav" aria-label="Main navigation">{mainNavPaths.map(href => <a href={href} key={href} aria-current={path === href ? 'page' : undefined}>{routes[href].title}</a>)}</nav>
           <div className="account"><span className="avatar" aria-hidden="true">{user.nome.charAt(0).toUpperCase()}</span><div className="account-text"><strong>{user.nome}</strong><span>{labels[user.perfil]}</span></div><button className="logout-button" onClick={signOut} disabled={busy}>{busy ? 'Signing out…' : 'Sign out'}</button></div>
         </div>

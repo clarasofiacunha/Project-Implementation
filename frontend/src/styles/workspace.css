@@ -1,5 +1,6 @@
 .app-shell { min-height: 100svh; background: #252d45; }
 .site-header { border-bottom: 1px solid #4a5872; background: #303c56; }
+.site-header .logo-link[aria-current="page"] { background: #add8ef; color: #1c344b; }
 .header-top { display: flex; min-height: 82px; align-items: center; gap: 24px; padding: 14px clamp(24px, 5vw, 76px); }
 .account { display: flex; align-items: center; gap: 11px; margin-left: auto; }
 .avatar,
@@ -66,6 +67,7 @@
 .top-nav a { display: inline-flex; min-height: 38px; flex: 0 0 auto; align-items: center; padding: 9px 12px; border-radius: 8px; color: #c4cce1; font-size: 13px; font-weight: 700; text-decoration: none; white-space: nowrap; }
 .top-nav a:hover { background: #415169; color: #fff; }
 .top-nav a[aria-current="page"] { background: #add8ef; color: #1c344b; }
+.site-header .logo-link:focus-visible,
 .logout-button:focus-visible,
 .top-nav a:focus-visible,
 .feature-link:focus-visible,
