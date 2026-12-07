@@ -1,0 +1,18 @@
+const { z } = require('zod');
+
+const criarPedidoSchema = z.object({
+    idSoftware: z.number()
+        .int('O ID do software tem de ser um número inteiro.')
+        .positive('O ID do software tem de ser positivo.'),
+
+    tipo: z.enum(['instalacao', 'ativacao']),
+
+    urgencia: z.number()
+        .int('A urgência tem de ser um número inteiro.')
+        .min(1, 'A urgência mínima é 1.')
+        .max(5, 'A urgência máxima é 5.'),
+
+    confirmar: z.boolean().optional()
+}).strict();
+
+module.exports = { criarPedidoSchema };
