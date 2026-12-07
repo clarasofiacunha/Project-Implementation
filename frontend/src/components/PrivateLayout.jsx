@@ -40,7 +40,18 @@ export default function PrivateLayout({ path, page }) {
         <div className="header-top">
           <a className="logo-link" href="/" aria-label="Home" aria-current={path === '/' ? 'page' : undefined}><LogoMark /></a>
           <nav ref={navRef} className="top-nav" aria-label="Main navigation">{mainNavPaths.map(href => <a href={href} key={href} aria-current={path === href ? 'page' : undefined}>{routes[href].title}</a>)}</nav>
-          <div className="account"><span className="avatar" aria-hidden="true">{user.nome.charAt(0).toUpperCase()}</span><div className="account-text"><strong>{user.nome}</strong><span>{labels[user.perfil]}</span></div><button className="logout-button" onClick={signOut} disabled={busy}>{busy ? 'Signing out…' : 'Sign out'}</button></div>
+          <div className="account">
+            <button className="logout-button" onClick={signOut} disabled={busy} aria-label={busy ? 'Signing out…' : 'Sign out'} title="Sign out">
+              <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
+                <path d="m16 17 5-5-5-5M21 12H9" />
+              </svg>
+            </button>
+            <a className="account-profile" href="/profile" aria-label="My profile">
+              <span className="avatar" aria-hidden="true">{user.nome.charAt(0).toUpperCase()}</span>
+              <span className="account-text"><strong>{user.nome}</strong><span>{labels[user.perfil]}</span></span>
+            </a>
+          </div>
         </div>
       </header>
       <main className="content">
@@ -50,6 +61,10 @@ export default function PrivateLayout({ path, page }) {
         {roleLinks.length > 0 && <nav className="role-nav" aria-label="Areas by role"><span>Other areas</span>{roleLinks.map(href => <a href={href} key={href} aria-current={path === href ? 'page' : undefined}>{routes[href].title}</a>)}</nav>}
         <PageContent path={path} page={page} user={user} />
       </main>
+      <footer className="site-footer">
+        <span>SIPIAS · Internal software request platform</span>
+        <a href="/help" aria-current={path === '/help' ? 'page' : undefined}>Help</a>
+      </footer>
     </div>
   )
 }

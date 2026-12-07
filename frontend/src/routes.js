@@ -18,7 +18,7 @@ export const legacyRoutes = {
   '/ajuda': '/help',
 }
 
-export const mainNavPaths = ['/requests', '/new-request', '/profile', '/help']
+export const mainNavPaths = ['/requests', '/new-request']
 export const roleNavPaths = ['/team', '/admin']
 
 export const routeIcons = { '/': '⌂', '/requests': '▤', '/new-request': '+', '/profile': '◎', '/help': '?' }
