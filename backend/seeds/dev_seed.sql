@@ -1,6 +1,4 @@
--- Dados ficticios para desenvolvimento e Power BI.
--- O script e idempotente para os utilizadores e pedidos marcados com seed.*.
--- Configuracao opcional: app.seed_reference_date = AAAA-MM-DD.
+-- Dados fictícios
 
 BEGIN;
 
@@ -163,15 +161,33 @@ WITH config AS (
 numeros AS (SELECT i FROM generate_series(1,400) g(i)),
 colaboradores AS (
  SELECT id_utilizador, row_number() OVER (ORDER BY id_utilizador) pos
- FROM utilizador WHERE perfil='colaborador'
+ FROM utilizador
+ WHERE perfil='colaborador'
+   AND lower(email) LIKE 'seed.%@example.test'
 ),
 tecnicos AS (
  SELECT id_utilizador, row_number() OVER (ORDER BY id_utilizador) pos
- FROM utilizador WHERE perfil='tecnico'
+ FROM utilizador
+ WHERE perfil='tecnico'
+   AND lower(email) LIKE 'seed.%@example.test'
 ),
 softwares AS (
  SELECT id_software, row_number() OVER (ORDER BY id_software) pos
  FROM software
+ WHERE (nome::text, versao) IN (
+  ('Microsoft 365','2026'),
+  ('Visual Studio Code','1.105'),
+  ('Power BI Desktop','2.150'),
+  ('Adobe Acrobat Reader','2025'),
+  ('Zoom Workplace','6.6'),
+  ('Jira','10.3'),
+  ('Confluence','8.9'),
+  ('GitHub Desktop','3.5'),
+  ('Figma','2025'),
+  ('Notion','2025'),
+  ('Slack','4.46'),
+  ('Docker Desktop','4.45')
+ )
 ),
 gerados AS (
  SELECT n.i,
@@ -337,7 +353,9 @@ seed_pedidos AS (
 ),
 responsaveis AS (
  SELECT id_utilizador,row_number() OVER (ORDER BY id_utilizador) pos
- FROM utilizador WHERE perfil IN ('tecnico','administrador')
+ FROM utilizador
+ WHERE perfil IN ('tecnico','administrador')
+   AND lower(email) LIKE 'seed.%@example.test'
 ),
 selecionados AS (
  SELECT s.*, r.id_utilizador id_responsavel, cfg.ref_date
