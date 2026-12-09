@@ -361,23 +361,25 @@ selecionados AS (
  SELECT s.*, r.id_utilizador id_responsavel, cfg.ref_date
  FROM seed_pedidos s CROSS JOIN config cfg
  JOIN responsaveis r ON r.pos=1+(abs(hashtext('r'||s.id_pedido::text))%4)
- WHERE s.ordem%100<45
+ WHERE s.ordem%100<45 AND s.estado <> 'recusado'
 ),
 gerados AS (
  SELECT *,
  CASE WHEN estado='concluido' THEN 'realizado'
       WHEN estado='cancelado' THEN 'cancelado'
       ELSE 'agendado' END::estado_agendamento estado_agendamento,
- CASE
-  WHEN estado='concluido'
-  THEN data_conclusao-((2+abs(hashtext('a'||id_pedido::text))%48)*interval '1 hour')
-  WHEN estado='cancelado'
-  THEN data_criacao_pedido+((1+abs(hashtext('a'||id_pedido::text))%5)*interval '1 day')
-  ELSE GREATEST(data_criacao_pedido+interval '1 day',
-       ref_date::timestamp AT TIME ZONE 'UTC'
-       +((1+abs(hashtext('a'||id_pedido::text))%30)*interval '1 day'))
- END data_agendamento
+  CASE
+   WHEN estado='concluido'
+   THEN GREATEST(data_criacao_pedido+interval '1 hour',
+        data_conclusao-((2+abs(hashtext('a'||id_pedido::text))%48)*interval '1 hour'))
+   WHEN estado='cancelado'
+   THEN data_criacao_pedido+((1+abs(hashtext('a'||id_pedido::text))%5)*interval '1 day')
+   ELSE GREATEST(data_criacao_pedido+interval '1 day',
+        ref_date::timestamp AT TIME ZONE 'UTC'
+        +((1+abs(hashtext('a'||id_pedido::text))%30)*interval '1 day'))
+  END data_agendamento
  FROM selecionados
+ WHERE estado <> 'recusado'
 )
 INSERT INTO agendamento (id_pedido,id_responsavel,tipo,data_hora,local,estado)
 SELECT id_pedido,id_responsavel,
