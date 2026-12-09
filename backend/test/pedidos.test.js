@@ -126,7 +126,6 @@ async function criarPedido(client, dados) {
 
 async function iniciarServidor(t, pool) {
     const app = createApp({ pool, authConfig });
-
     const server = app.listen(0, '127.0.0.1');
 
     t.after(() => new Promise((resolve, reject) => {
@@ -167,7 +166,7 @@ async function iniciarServidor(t, pool) {
     };
 }
 
-test('rotas de pedidos aplicam autenticação, permissões e listagem', {
+test('rotas de pedidos aplicam autenticação, permissões, listagem, criação, duplicados e cancelamento', {
     skip: !process.env.TEST_DATABASE_URL && !process.env.REQUIRE_TEST_DATABASE
 }, async t => {
     const { client, migrate } = await createTestDatabase(t);
@@ -258,6 +257,24 @@ test('rotas de pedidos aplicam autenticação, permissões e listagem', {
         '2.0'
     );
 
+    const softwareConcluido = await criarSoftware(
+        client,
+        'Software Concluído',
+        '1.0'
+    );
+
+    const softwareEmAnalise = await criarSoftware(
+        client,
+        'Software Em Análise',
+        '1.0'
+    );
+
+    const softwareEmExecucao = await criarSoftware(
+        client,
+        'Software Em Execução',
+        '1.0'
+    );
+
     const pedidos = [];
 
     pedidos.push(await criarPedido(client, {
@@ -284,7 +301,8 @@ test('rotas de pedidos aplicam autenticação, permissões e listagem', {
         softwareId: softwareB,
         urgencia: 2,
         estado: 'concluido',
-        dataCriacao: '2026-01-03T10:00:00Z'
+        dataCriacao: '2026-01-03T10:00:00Z',
+        dataConclusao: '2026-01-03T11:00:00Z'
     }));
 
     pedidos.push(await criarPedido(client, {
@@ -311,6 +329,8 @@ test('rotas de pedidos aplicam autenticação, permissões e listagem', {
     const obterIds = response =>
         response.body.pedidos.map(pedido => pedido.id_pedido);
 
+    // LISTAGEM DE PEDIDOS
+
     await t.test('GET /pedidos exige autenticação', async () => {
         assert.deepEqual(
             await request('GET', '/api/pedidos'),
@@ -332,10 +352,7 @@ test('rotas de pedidos aplicam autenticação, permissões e listagem', {
         assert.equal(response.body.pedidos.length, 4);
 
         for (const pedido of response.body.pedidos) {
-            assert.equal(
-                pedido.id_colaborador,
-                colaborador.id_utilizador
-            );
+            assert.equal(pedido.id_colaborador, colaborador.id_utilizador);
         }
 
         assert.deepEqual(
@@ -352,10 +369,7 @@ test('rotas de pedidos aplicam autenticação, permissões e listagem', {
         );
 
         assert.equal(response.status, 200);
-        assert.deepEqual(
-            obterIds(response),
-            [pedidos[4].id_pedido]
-        );
+        assert.deepEqual(obterIds(response), [pedidos[4].id_pedido]);
     });
 
     await t.test('técnico consulta todos os pedidos', async () => {
@@ -389,10 +403,9 @@ test('rotas de pedidos aplicam autenticação, permissões e listagem', {
 
         assert.equal(response.status, 200);
         assert.equal(response.body.pedidos.length, 2);
-
-        assert.ok(
-            response.body.pedidos.every(pedido => pedido.estado === 'pendente')
-        );
+        assert.ok(response.body.pedidos.every(
+            pedido => pedido.estado === 'pendente'
+        ));
     });
 
     await t.test('filtra pedidos por urgência', async () => {
@@ -404,10 +417,9 @@ test('rotas de pedidos aplicam autenticação, permissões e listagem', {
 
         assert.equal(response.status, 200);
         assert.equal(response.body.pedidos.length, 2);
-
-        assert.ok(
-            response.body.pedidos.every(pedido => pedido.urgencia === 5)
-        );
+        assert.ok(response.body.pedidos.every(
+            pedido => pedido.urgencia === 5
+        ));
     });
 
     await t.test('filtra pedidos por software', async () => {
@@ -419,10 +431,9 @@ test('rotas de pedidos aplicam autenticação, permissões e listagem', {
 
         assert.equal(response.status, 200);
         assert.equal(response.body.pedidos.length, 2);
-
-        assert.ok(
-            response.body.pedidos.every(pedido => pedido.id_software === softwareB)
-        );
+        assert.ok(response.body.pedidos.every(
+            pedido => pedido.id_software === softwareB
+        ));
     });
 
     await t.test('combina os filtros de estado, urgência e software', async () => {
@@ -434,10 +445,7 @@ test('rotas de pedidos aplicam autenticação, permissões e listagem', {
 
         assert.equal(response.status, 200);
         assert.equal(response.body.pedidos.length, 1);
-        assert.equal(
-            response.body.pedidos[0].id_pedido,
-            pedidos[0].id_pedido
-        );
+        assert.equal(response.body.pedidos[0].id_pedido, pedidos[0].id_pedido);
     });
 
     await t.test('os filtros não permitem ultrapassar a visibilidade do colaborador', async () => {
@@ -449,12 +457,9 @@ test('rotas de pedidos aplicam autenticação, permissões e listagem', {
 
         assert.equal(response.status, 200);
         assert.equal(response.body.pedidos.length, 1);
-
-        assert.ok(
-            response.body.pedidos.every(
-                pedido => pedido.id_colaborador === colaborador.id_utilizador
-            )
-        );
+        assert.ok(response.body.pedidos.every(
+            pedido => pedido.id_colaborador === colaborador.id_utilizador
+        ));
     });
 
     await t.test('ordena por urgência descendente por omissão', async () => {
@@ -467,7 +472,6 @@ test('rotas de pedidos aplicam autenticação, permissões e listagem', {
         assert.equal(response.status, 200);
 
         const urgencias = response.body.pedidos.map(pedido => pedido.urgencia);
-
         assert.deepEqual(urgencias, [5, 5, 4, 2, 1]);
 
         const datas = response.body.pedidos
@@ -488,10 +492,10 @@ test('rotas de pedidos aplicam autenticação, permissões e listagem', {
         );
 
         assert.equal(response.status, 200);
-
-        const urgencias = response.body.pedidos.map(pedido => pedido.urgencia);
-
-        assert.deepEqual(urgencias, [1, 2, 4, 5, 5]);
+        assert.deepEqual(
+            response.body.pedidos.map(pedido => pedido.urgencia),
+            [1, 2, 4, 5, 5]
+        );
     });
 
     await t.test('ordena por data de criação ascendente', async () => {
@@ -597,6 +601,8 @@ test('rotas de pedidos aplicam autenticação, permissões e listagem', {
         assert.deepEqual(response.body, { pedidos: [] });
     });
 
+    // ROTAS AUXILIARES
+
     await t.test('GET /meus-pedidos exige autenticação', async () => {
         assert.deepEqual(
             await request('GET', '/api/pedidos/meus-pedidos'),
@@ -608,11 +614,7 @@ test('rotas de pedidos aplicam autenticação, permissões e listagem', {
     });
 
     await t.test('todos os perfis autenticados podem consultar os seus pedidos', async () => {
-        for (const perfil of [
-            'colaborador',
-            'tecnico',
-            'administrador'
-        ]) {
+        for (const perfil of ['colaborador', 'tecnico', 'administrador']) {
             const response = await request(
                 'GET',
                 '/api/pedidos/meus-pedidos',
@@ -647,6 +649,8 @@ test('rotas de pedidos aplicam autenticação, permissões e listagem', {
             });
         }
     });
+
+    // CRIAÇÃO DE PEDIDOS
 
     await t.test('POST /pedidos exige autenticação', async () => {
         const response = await request(
@@ -700,22 +704,18 @@ test('rotas de pedidos aplicam autenticação, permissões e listagem', {
 
         const pedido = response.body.pedido;
 
-        assert.equal(
-            pedido.id_colaborador,
-            colaborador.id_utilizador
-        );
+        assert.equal(pedido.id_colaborador, colaborador.id_utilizador);
         assert.equal(pedido.id_tecnico, null);
         assert.equal(pedido.id_software, software);
         assert.equal(pedido.tipo, 'instalacao');
         assert.equal(pedido.urgencia, 3);
         assert.equal(pedido.estado, 'pendente');
-
         assert.equal(typeof pedido.id_pedido, 'number');
         assert.equal(typeof pedido.data_criacao_pedido, 'string');
         assert.ok(Number.isFinite(Date.parse(pedido.data_criacao_pedido)));
     });
 
-    await t.test('POST /pedidos rejeita um pedido duplicado ativo', async () => {
+    await t.test('rejeita um pedido duplicado ativo para o mesmo colaborador e software', async () => {
         const response = await request(
             'POST',
             '/api/pedidos',
@@ -723,20 +723,17 @@ test('rotas de pedidos aplicam autenticação, permissões e listagem', {
             {
                 idSoftware: software,
                 tipo: 'instalacao',
-                urgencia: 4
+                urgencia: 3
             }
         );
 
         assert.equal(response.status, 409);
-        assert.equal(
-            response.body.error.code,
-            'ACTIVE_REQUEST_EXISTS'
-        );
+        assert.equal(response.body.error.code, 'ACTIVE_REQUEST_EXISTS');
         assert.equal(response.body.pedido.estado, 'pendente');
         assert.equal(typeof response.body.pedido.id_pedido, 'number');
     });
 
-    await t.test('POST /pedidos permite duplicado quando confirmar é true', async () => {
+    await t.test('permite criar um pedido duplicado quando confirmar é true', async () => {
         const response = await request(
             'POST',
             '/api/pedidos',
@@ -744,7 +741,7 @@ test('rotas de pedidos aplicam autenticação, permissões e listagem', {
             {
                 idSoftware: software,
                 tipo: 'instalacao',
-                urgencia: 4,
+                urgencia: 3,
                 confirmar: true
             }
         );
@@ -754,8 +751,8 @@ test('rotas de pedidos aplicam autenticação, permissões e listagem', {
         assert.equal(response.body.pedido.estado, 'pendente');
     });
 
-    await t.test('POST /pedidos permite novo pedido quando o anterior está concluído', async () => {
-        const softwareConcluido = await criarSoftware(
+    await t.test('permite criar novo pedido quando o pedido anterior está concluído', async () => {
+        const softwareConcluidoTeste = await criarSoftware(
             client,
             'Software Pedido Concluído',
             '1.0'
@@ -763,11 +760,11 @@ test('rotas de pedidos aplicam autenticação, permissões e listagem', {
 
         await criarPedido(client, {
             colaboradorId: colaborador.id_utilizador,
-            softwareId: softwareConcluido,
+            softwareId: softwareConcluidoTeste,
             urgencia: 3,
             estado: 'concluido',
-            dataCriacao: '2026-01-01T10:00:00Z',
-            dataConclusao: '2026-01-02T10:00:00Z'
+            dataCriacao: '2026-02-01T10:00:00Z',
+            dataConclusao: '2026-02-01T11:00:00Z'
         });
 
         const response = await request(
@@ -775,18 +772,18 @@ test('rotas de pedidos aplicam autenticação, permissões e listagem', {
             '/api/pedidos',
             tokens.colaborador,
             {
-                idSoftware: softwareConcluido,
+                idSoftware: softwareConcluidoTeste,
                 tipo: 'instalacao',
                 urgencia: 3
             }
         );
 
         assert.equal(response.status, 201);
-        assert.equal(response.body.pedido.id_software, softwareConcluido);
+        assert.equal(response.body.pedido.id_software, softwareConcluidoTeste);
         assert.equal(response.body.pedido.estado, 'pendente');
     });
 
-    await t.test('POST /pedidos não considera pedidos ativos de outros colaboradores', async () => {
+    await t.test('não bloqueia pedidos quando o pedido ativo pertence a outro colaborador', async () => {
         const response = await request(
             'POST',
             '/api/pedidos',
@@ -803,6 +800,56 @@ test('rotas de pedidos aplicam autenticação, permissões e listagem', {
             response.body.pedido.id_colaborador,
             segundoColaborador.id_utilizador
         );
+    });
+
+    await t.test('considera em análise como estado de pedido ativo', async () => {
+        await criarPedido(client, {
+            colaboradorId: colaborador.id_utilizador,
+            softwareId: softwareEmAnalise,
+            urgencia: 3,
+            estado: 'em_analise',
+            dataCriacao: '2026-02-02T10:00:00Z'
+        });
+
+        const response = await request(
+            'POST',
+            '/api/pedidos',
+            tokens.colaborador,
+            {
+                idSoftware: softwareEmAnalise,
+                tipo: 'instalacao',
+                urgencia: 3
+            }
+        );
+
+        assert.equal(response.status, 409);
+        assert.equal(response.body.error.code, 'ACTIVE_REQUEST_EXISTS');
+        assert.equal(response.body.pedido.estado, 'em_analise');
+    });
+
+    await t.test('considera em execução como estado de pedido ativo', async () => {
+        await criarPedido(client, {
+            colaboradorId: colaborador.id_utilizador,
+            softwareId: softwareEmExecucao,
+            urgencia: 3,
+            estado: 'em_execucao',
+            dataCriacao: '2026-02-03T10:00:00Z'
+        });
+
+        const response = await request(
+            'POST',
+            '/api/pedidos',
+            tokens.colaborador,
+            {
+                idSoftware: softwareEmExecucao,
+                tipo: 'instalacao',
+                urgencia: 3
+            }
+        );
+
+        assert.equal(response.status, 409);
+        assert.equal(response.body.error.code, 'ACTIVE_REQUEST_EXISTS');
+        assert.equal(response.body.pedido.estado, 'em_execucao');
     });
 
     await t.test('POST /pedidos rejeita dados inválidos', async () => {
@@ -875,22 +922,9 @@ test('rotas de pedidos aplicam autenticação, permissões e listagem', {
                 caso.body
             );
 
-            assert.equal(
-                response.status,
-                400,
-                `Falhou: ${caso.nome}`
-            );
-
-            assert.equal(
-                response.body.error.code,
-                'INVALID_INPUT',
-                `Falhou: ${caso.nome}`
-            );
-
-            assert.ok(
-                Array.isArray(response.body.error.campos),
-                `Falhou: ${caso.nome}`
-            );
+            assert.equal(response.status, 400, `Falhou: ${caso.nome}`);
+            assert.equal(response.body.error.code, 'INVALID_INPUT', `Falhou: ${caso.nome}`);
+            assert.ok(Array.isArray(response.body.error.campos), `Falhou: ${caso.nome}`);
         }
     });
 
@@ -915,6 +949,180 @@ test('rotas de pedidos aplicam autenticação, permissões e listagem', {
         });
     });
 
+    // CANCELAMENTO DE PEDIDOS
+
+    await t.test('PATCH /pedidos/:id/cancelar exige autenticação', async () => {
+        const response = await request(
+            'PATCH',
+            `/api/pedidos/${pedidos[0].id_pedido}/cancelar`
+        );
+
+        assert.equal(response.status, 401);
+        assert.deepEqual(response.body, unauthorized);
+    });
+
+    await t.test('PATCH /pedidos/:id/cancelar permite apenas colaboradores', async () => {
+        for (const perfil of ['tecnico', 'administrador']) {
+            const response = await request(
+                'PATCH',
+                `/api/pedidos/${pedidos[0].id_pedido}/cancelar`,
+                tokens[perfil]
+            );
+
+            assert.equal(response.status, 403);
+            assert.deepEqual(response.body, forbidden);
+        }
+    });
+
+    await t.test('rejeita um ID de pedido inválido', async () => {
+        const response = await request(
+            'PATCH',
+            '/api/pedidos/abc/cancelar',
+            tokens.colaborador
+        );
+
+        assert.equal(response.status, 400);
+        assert.equal(response.body.error.code, 'INVALID_REQUEST_ID');
+    });
+
+    await t.test('devolve 404 quando o pedido não existe', async () => {
+        const response = await request(
+            'PATCH',
+            '/api/pedidos/2147483647/cancelar',
+            tokens.colaborador
+        );
+
+        assert.equal(response.status, 404);
+        assert.equal(response.body.error.code, 'PEDIDO_NOT_FOUND');
+    });
+
+    await t.test('impede um colaborador de cancelar o pedido de outro colaborador', async () => {
+        const response = await request(
+            'PATCH',
+            `/api/pedidos/${pedidos[4].id_pedido}/cancelar`,
+            tokens.colaborador
+        );
+
+        assert.equal(response.status, 403);
+        assert.equal(response.body.error.code, 'FORBIDDEN');
+
+        const { rows } = await client.query(
+            'SELECT estado FROM pedido WHERE id_pedido = $1',
+            [pedidos[4].id_pedido]
+        );
+
+        assert.equal(rows[0].estado, 'pendente');
+    });
+
+    await t.test('permite cancelar um pedido próprio que está pendente', async () => {
+        const softwareCancelar = await criarSoftware(
+            client,
+            'Software Para Cancelar',
+            '1.0'
+        );
+
+        const pedido = await criarPedido(client, {
+            colaboradorId: colaborador.id_utilizador,
+            softwareId: softwareCancelar,
+            urgencia: 3,
+            estado: 'pendente',
+            dataCriacao: '2026-03-01T10:00:00Z'
+        });
+
+        const response = await request(
+            'PATCH',
+            `/api/pedidos/${pedido.id_pedido}/cancelar`,
+            tokens.colaborador
+        );
+
+        assert.equal(response.status, 200);
+        assert.equal(response.body.pedido.id_pedido, pedido.id_pedido);
+        assert.equal(response.body.pedido.estado, 'cancelado');
+
+        const { rows } = await client.query(
+            'SELECT estado FROM pedido WHERE id_pedido = $1',
+            [pedido.id_pedido]
+        );
+
+        assert.equal(rows[0].estado, 'cancelado');
+    });
+
+    await t.test('não permite cancelar novamente um pedido já cancelado', async () => {
+        const softwareCancelar = await criarSoftware(
+            client,
+            'Software Já Cancelado',
+            '1.0'
+        );
+
+        const pedido = await criarPedido(client, {
+            colaboradorId: colaborador.id_utilizador,
+            softwareId: softwareCancelar,
+            urgencia: 2,
+            estado: 'pendente',
+            dataCriacao: '2026-03-02T10:00:00Z'
+        });
+
+        const primeiroCancelamento = await request(
+            'PATCH',
+            `/api/pedidos/${pedido.id_pedido}/cancelar`,
+            tokens.colaborador
+        );
+
+        assert.equal(primeiroCancelamento.status, 200);
+
+        const segundoCancelamento = await request(
+            'PATCH',
+            `/api/pedidos/${pedido.id_pedido}/cancelar`,
+            tokens.colaborador
+        );
+
+        assert.equal(segundoCancelamento.status, 409);
+        assert.equal(
+            segundoCancelamento.body.error.code,
+            'REQUEST_CANNOT_BE_CANCELLED'
+        );
+    });
+
+    await t.test('não permite cancelar um pedido em análise', async () => {
+        const response = await request(
+            'PATCH',
+            `/api/pedidos/${pedidos[1].id_pedido}/cancelar`,
+            tokens.colaborador
+        );
+
+        assert.equal(response.status, 409);
+        assert.equal(
+            response.body.error.code,
+            'REQUEST_CANNOT_BE_CANCELLED'
+        );
+
+        const { rows } = await client.query(
+            'SELECT estado FROM pedido WHERE id_pedido = $1',
+            [pedidos[1].id_pedido]
+        );
+
+        assert.equal(rows[0].estado, 'em_analise');
+    });
+
+    await t.test('não permite cancelar um pedido concluído', async () => {
+        const response = await request(
+            'PATCH',
+            `/api/pedidos/${pedidos[2].id_pedido}/cancelar`,
+            tokens.colaborador
+        );
+
+        assert.equal(response.status, 409);
+
+        const { rows } = await client.query(
+            'SELECT estado FROM pedido WHERE id_pedido = $1',
+            [pedidos[2].id_pedido]
+        );
+
+        assert.equal(rows[0].estado, 'concluido');
+    });
+
+    // AUTENTICAÇÃO COM TOKENS INVÁLIDOS
+
     await t.test('rotas privadas rejeitam tokens inválidos', async () => {
         for (const path of [
             '/api/pedidos',
@@ -933,20 +1141,28 @@ test('rotas de pedidos aplicam autenticação, permissões e listagem', {
             });
         }
 
-        const response = await request(
-            'POST',
-            '/api/pedidos',
-            'token-invalido',
-            {
-                idSoftware: software,
-                tipo: 'instalacao',
-                urgencia: 3
-            }
-        );
+        for (const method of ['POST', 'PATCH']) {
+            const path = method === 'POST'
+                ? '/api/pedidos'
+                : `/api/pedidos/${pedidos[0].id_pedido}/cancelar`;
 
-        assert.deepEqual(response, {
-            status: 401,
-            body: unauthorized
-        });
+            const response = await request(
+                method,
+                path,
+                'token-invalido',
+                method === 'POST'
+                    ? {
+                        idSoftware: software,
+                        tipo: 'instalacao',
+                        urgencia: 3
+                    }
+                    : undefined
+            );
+
+            assert.deepEqual(response, {
+                status: 401,
+                body: unauthorized
+            });
+        }
     });
 });

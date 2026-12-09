@@ -5,7 +5,8 @@ const ESTADOS_PEDIDO_ATIVO = Object.freeze([
 ]);
 
 async function obterPedidoAtivo(client, idColaborador, idSoftware) {
-    const { rows } = await client.query(`
+    const { rows } = await client.query(
+        `
         SELECT id_pedido, estado
         FROM pedido
         WHERE id_colaborador = $1
@@ -13,11 +14,13 @@ async function obterPedidoAtivo(client, idColaborador, idSoftware) {
           AND estado = ANY($3::estado_pedido[])
         ORDER BY data_criacao_pedido DESC
         LIMIT 1
-    `, [
-        idColaborador,
-        idSoftware,
-        ESTADOS_PEDIDO_ATIVO
-    ]);
+        `,
+        [
+            idColaborador,
+            idSoftware,
+            ESTADOS_PEDIDO_ATIVO
+        ]
+    );
 
     return rows[0] || null;
 }

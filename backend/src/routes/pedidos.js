@@ -98,7 +98,7 @@ function criarRouterPedidos({ pool, authConfig }) {
     const autenticar = createAuthenticate({ pool, authConfig });
     const exigirPerfil = criarExigirPerfil();
 
-    // Listagem de pedidos
+    // Listagem de pedidos.
     router.get('/', autenticar, async (req, res) => {
         const erroValidacao = validarParametros(req.query);
 
@@ -151,13 +151,9 @@ function criarRouterPedidos({ pool, authConfig }) {
 
         const direcao = req.query.direcao || 'desc';
 
-        let ordenacao;
-
-        if (req.query.ordenar_por === 'data_criacao') {
-            ordenacao = `p.data_criacao_pedido ${direcao.toUpperCase()}, p.urgencia DESC`;
-        } else {
-            ordenacao = `p.urgencia ${direcao.toUpperCase()}, p.data_criacao_pedido DESC`;
-        }
+        const ordenacao = req.query.ordenar_por === 'data_criacao'
+            ? `p.data_criacao_pedido ${direcao.toUpperCase()}, p.urgencia DESC`
+            : `p.urgencia ${direcao.toUpperCase()}, p.data_criacao_pedido DESC`;
 
         try {
             const { rows } = await pool.query(`
@@ -198,7 +194,7 @@ function criarRouterPedidos({ pool, authConfig }) {
         }
     });
 
-    // Rota que qualquer utilizador autenticado pode ver
+    // Rota que qualquer utilizador autenticado pode ver.
     router.get('/meus-pedidos', autenticar, (req, res) => {
         res.json({
             mensagem: 'Lista dos meus pedidos',
@@ -241,9 +237,10 @@ function criarRouterPedidos({ pool, authConfig }) {
                 idSoftware,
                 tipo,
                 urgencia,
-                confirmar
+                confirmar = false
             } = resultado.data;
 
+            // O colaborador é sempre obtido da autenticação.
             const idColaborador = req.auth.user.id_utilizador;
 
             let client;
@@ -258,16 +255,32 @@ function criarRouterPedidos({ pool, authConfig }) {
                 await client.query('BEGIN');
                 transactionStarted = true;
 
-                // Serializa a criação de pedidos do mesmo colaborador.
-                await client.query(
-                    `SELECT id_utilizador
-                     FROM utilizador
-                     WHERE id_utilizador = $1
-                     FOR UPDATE`,
+                // Bloqueia o registo do colaborador para evitar
+                // que pedidos concorrentes passem pela mesma verificação.
+                const utilizador = await client.query(
+                    `
+                    SELECT id_utilizador
+                    FROM utilizador
+                    WHERE id_utilizador = $1
+                    FOR UPDATE
+                    `,
                     [idColaborador]
                 );
 
-                // Só permite ignorar a verificação com confirmar === true.
+                if (utilizador.rows.length === 0) {
+                    await client.query('ROLLBACK');
+                    transactionStarted = false;
+
+                    return res.status(401).json({
+                        error: {
+                            code: 'UNAUTHORIZED',
+                            message: 'Autenticação inválida.'
+                        }
+                    });
+                }
+
+                // Só permite ignorar a verificação de duplicados
+                // quando confirmar é explicitamente true.
                 if (confirmar !== true) {
                     const pedidoAtivo = await obterPedidoAtivo(
                         client,
@@ -284,12 +297,16 @@ function criarRouterPedidos({ pool, authConfig }) {
                                 code: 'ACTIVE_REQUEST_EXISTS',
                                 message: 'Já existe um pedido ativo para este software.'
                             },
-                            pedido: pedidoAtivo
+                            pedido: {
+                                id_pedido: pedidoAtivo.id_pedido,
+                                estado: pedidoAtivo.estado
+                            }
                         });
                     }
                 }
 
-                const { rows: [pedido] } = await client.query(`
+                const { rows } = await client.query(
+                    `
                     INSERT INTO pedido (
                         id_colaborador,
                         id_software,
@@ -306,19 +323,21 @@ function criarRouterPedidos({ pool, authConfig }) {
                         urgencia,
                         estado,
                         data_criacao_pedido
-                `, [
-                    idColaborador,
-                    idSoftware,
-                    tipo,
-                    urgencia
-                ]);
+                    `,
+                    [
+                        idColaborador,
+                        idSoftware,
+                        tipo,
+                        urgencia
+                    ]
+                );
 
                 await client.query('COMMIT');
                 transactionStarted = false;
 
                 return res.status(201).json({
                     mensagem: 'Pedido criado com sucesso.',
-                    pedido
+                    pedido: rows[0]
                 });
             } catch (error) {
                 if (transactionStarted && client) {
@@ -353,7 +372,11 @@ function criarRouterPedidos({ pool, authConfig }) {
                     }
                 });
             } finally {
-                if (ownsClient && client && typeof client.release === 'function') {
+                if (
+                    ownsClient &&
+                    client &&
+                    typeof client.release === 'function'
+                ) {
                     client.release();
                 }
             }
@@ -396,10 +419,12 @@ function criarRouterPedidos({ pool, authConfig }) {
                 transactionStarted = true;
 
                 const { rows } = await client.query(
-                    `SELECT id_pedido, id_colaborador, estado
-                     FROM pedido
-                     WHERE id_pedido = $1
-                     FOR UPDATE`,
+                    `
+                    SELECT id_pedido, id_colaborador, estado
+                    FROM pedido
+                    WHERE id_pedido = $1
+                    FOR UPDATE
+                    `,
                     [idPedido]
                 );
 
@@ -447,12 +472,14 @@ function criarRouterPedidos({ pool, authConfig }) {
                 }
 
                 const atualizacao = await client.query(
-                    `UPDATE pedido
-                     SET estado = $1
-                     WHERE id_pedido = $2
-                       AND id_colaborador = $3
-                       AND estado = 'pendente'
-                     RETURNING *`,
+                    `
+                    UPDATE pedido
+                    SET estado = $1
+                    WHERE id_pedido = $2
+                      AND id_colaborador = $3
+                      AND estado = 'pendente'
+                    RETURNING *
+                    `,
                     [
                         validacao.alteracoes.estado,
                         idPedido,
@@ -500,7 +527,11 @@ function criarRouterPedidos({ pool, authConfig }) {
                     }
                 });
             } finally {
-                if (ownsClient && client && typeof client.release === 'function') {
+                if (
+                    ownsClient &&
+                    client &&
+                    typeof client.release === 'function'
+                ) {
                     client.release();
                 }
             }
@@ -552,10 +583,12 @@ function criarRouterPedidos({ pool, authConfig }) {
                 transactionStarted = true;
 
                 const { rows } = await client.query(
-                    `SELECT estado
-                     FROM pedido
-                     WHERE id_pedido = $1
-                     FOR UPDATE`,
+                    `
+                    SELECT estado
+                    FROM pedido
+                    WHERE id_pedido = $1
+                    FOR UPDATE
+                    `,
                     [idPedido]
                 );
 
@@ -585,10 +618,13 @@ function criarRouterPedidos({ pool, authConfig }) {
                         ? 400
                         : 409;
 
-                    return res.status(status).json({ error: validacao.erro });
+                    return res.status(status).json({
+                        error: validacao.erro
+                    });
                 }
 
                 const { alteracoes } = validacao;
+
                 const parametros = [
                     alteracoes.estado,
                     alteracoes.motivo_recusa,
@@ -604,18 +640,20 @@ function criarRouterPedidos({ pool, authConfig }) {
                 }
 
                 const atualizacao = await client.query(
-                    `UPDATE pedido
-                     SET estado = $1,
-                         motivo_recusa = $2${dataConclusaoSQL}
-                     WHERE id_pedido = $3
-                     RETURNING id_pedido, estado, motivo_recusa, data_conclusao`,
+                    `
+                    UPDATE pedido
+                    SET estado = $1,
+                        motivo_recusa = $2${dataConclusaoSQL}
+                    WHERE id_pedido = $3
+                    RETURNING id_pedido, estado, motivo_recusa, data_conclusao
+                    `,
                     parametros
                 );
 
                 await client.query('COMMIT');
                 transactionStarted = false;
 
-                return res.json({
+                return res.status(200).json({
                     mensagem: 'Estado do pedido atualizado com sucesso.',
                     pedido: atualizacao.rows[0]
                 });
@@ -640,7 +678,11 @@ function criarRouterPedidos({ pool, authConfig }) {
                     }
                 });
             } finally {
-                if (ownsClient && client && typeof client.release === 'function') {
+                if (
+                    ownsClient &&
+                    client &&
+                    typeof client.release === 'function'
+                ) {
                     client.release();
                 }
             }
