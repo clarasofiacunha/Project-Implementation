@@ -198,7 +198,11 @@ test('rotas de pedidos aplicam autenticação, permissões e listagem', {
         'administrador'
     );
 
-    const software = await criarSoftware(client);
+    const software = await criarSoftware(
+        client,
+        'Software Teste',
+        '1.0'
+    );
 
     const colaboradorSession = await criarSessao(
         client,
@@ -592,7 +596,7 @@ test('rotas de pedidos aplicam autenticação, permissões e listagem', {
 
     await t.test('GET /meus-pedidos exige autenticação', async () => {
         assert.deepEqual(
-            await request('GET', '/pedidos/meus-pedidos'),
+            await request('GET', '/api/pedidos/meus-pedidos'),
             {
                 status: 401,
                 body: unauthorized
@@ -608,7 +612,7 @@ test('rotas de pedidos aplicam autenticação, permissões e listagem', {
         ]) {
             const response = await request(
                 'GET',
-                '/pedidos/meus-pedidos',
+                '/api/pedidos/meus-pedidos',
                 tokens[perfil]
             );
 
@@ -620,7 +624,7 @@ test('rotas de pedidos aplicam autenticação, permissões e listagem', {
     await t.test('GET /pedidos/todos-pedidos permite apenas técnicos e administradores', async () => {
         const colaboradorResponse = await request(
             'GET',
-            '/pedidos/todos-pedidos',
+            '/api/pedidos/todos-pedidos',
             tokens.colaborador
         );
 
@@ -630,7 +634,7 @@ test('rotas de pedidos aplicam autenticação, permissões e listagem', {
         for (const perfil of ['tecnico', 'administrador']) {
             const response = await request(
                 'GET',
-                '/pedidos/todos-pedidos',
+                '/api/pedidos/todos-pedidos',
                 tokens[perfil]
             );
 
@@ -644,10 +648,10 @@ test('rotas de pedidos aplicam autenticação, permissões e listagem', {
     await t.test('POST /pedidos exige autenticação', async () => {
         const response = await request(
             'POST',
-            '/pedidos',
+            '/api/pedidos',
             undefined,
             {
-                idSoftware: software.id_software,
+                idSoftware: software,
                 tipo: 'instalacao',
                 urgencia: 3
             }
@@ -661,10 +665,10 @@ test('rotas de pedidos aplicam autenticação, permissões e listagem', {
         for (const perfil of ['tecnico', 'administrador']) {
             const response = await request(
                 'POST',
-                '/pedidos',
+                '/api/pedidos',
                 tokens[perfil],
                 {
-                    idSoftware: software.id_software,
+                    idSoftware: software,
                     tipo: 'instalacao',
                     urgencia: 3
                 }
@@ -678,10 +682,10 @@ test('rotas de pedidos aplicam autenticação, permissões e listagem', {
     await t.test('POST /pedidos cria um pedido válido', async () => {
         const response = await request(
             'POST',
-            '/pedidos',
+            '/api/pedidos',
             tokens.colaborador,
             {
-                idSoftware: software.id_software,
+                idSoftware: software,
                 tipo: 'instalacao',
                 urgencia: 3,
                 confirmar: false
@@ -698,7 +702,7 @@ test('rotas de pedidos aplicam autenticação, permissões e listagem', {
             colaborador.id_utilizador
         );
         assert.equal(pedido.id_tecnico, null);
-        assert.equal(pedido.id_software, software.id_software);
+        assert.equal(pedido.id_software, software);
         assert.equal(pedido.tipo, 'instalacao');
         assert.equal(pedido.urgencia, 3);
         assert.equal(pedido.estado, 'pendente');
@@ -729,7 +733,7 @@ test('rotas de pedidos aplicam autenticação, permissões e listagem', {
             {
                 nome: 'Tipo de pedido inválido',
                 body: {
-                    idSoftware: software.id_software,
+                    idSoftware: software,
                     tipo: 'outro',
                     urgencia: 3
                 }
@@ -737,7 +741,7 @@ test('rotas de pedidos aplicam autenticação, permissões e listagem', {
             {
                 nome: 'Urgência inferior ao limite',
                 body: {
-                    idSoftware: software.id_software,
+                    idSoftware: software,
                     tipo: 'instalacao',
                     urgencia: 0
                 }
@@ -745,7 +749,7 @@ test('rotas de pedidos aplicam autenticação, permissões e listagem', {
             {
                 nome: 'Urgência superior ao limite',
                 body: {
-                    idSoftware: software.id_software,
+                    idSoftware: software,
                     tipo: 'instalacao',
                     urgencia: 6
                 }
@@ -753,7 +757,7 @@ test('rotas de pedidos aplicam autenticação, permissões e listagem', {
             {
                 nome: 'Campo de controlo não permitido',
                 body: {
-                    idSoftware: software.id_software,
+                    idSoftware: software,
                     tipo: 'instalacao',
                     urgencia: 3,
                     idColaborador: colaborador.id_utilizador
@@ -762,7 +766,7 @@ test('rotas de pedidos aplicam autenticação, permissões e listagem', {
             {
                 nome: 'Confirmar com tipo inválido',
                 body: {
-                    idSoftware: software.id_software,
+                    idSoftware: software,
                     tipo: 'instalacao',
                     urgencia: 3,
                     confirmar: 'sim'
@@ -773,7 +777,7 @@ test('rotas de pedidos aplicam autenticação, permissões e listagem', {
         for (const caso of casosInvalidos) {
             const response = await request(
                 'POST',
-                '/pedidos',
+                '/api/pedidos',
                 tokens.colaborador,
                 caso.body
             );
@@ -800,7 +804,7 @@ test('rotas de pedidos aplicam autenticação, permissões e listagem', {
     await t.test('POST /pedidos rejeita um software inexistente', async () => {
         const response = await request(
             'POST',
-            '/pedidos',
+            '/api/pedidos',
             tokens.colaborador,
             {
                 idSoftware: 2147483647,
@@ -838,10 +842,10 @@ test('rotas de pedidos aplicam autenticação, permissões e listagem', {
 
         const response = await request(
             'POST',
-            '/pedidos',
+            '/api/pedidos',
             'token-invalido',
             {
-                idSoftware: software.id_software,
+                idSoftware: software,
                 tipo: 'instalacao',
                 urgencia: 3
             }

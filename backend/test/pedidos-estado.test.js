@@ -77,7 +77,7 @@ async function iniciarServidor(t, estadoInicial) {
         queries,
         async atualizar(body) {
             return fetch(
-                `http://127.0.0.1:${server.address().port}/pedidos/12/estado`,
+                `http://127.0.0.1:${server.address().port}/api/pedidos/12/estado`,
                 {
                     method: 'PATCH',
                     headers: {
