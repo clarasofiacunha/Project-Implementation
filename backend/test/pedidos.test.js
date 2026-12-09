@@ -90,6 +90,7 @@ async function criarPedido(client, dados) {
         urgencia,
         estado = 'pendente',
         dataCriacao,
+        dataConclusao = null,
         motivoRecusa = null
     } = dados;
 
@@ -102,9 +103,10 @@ async function criarPedido(client, dados) {
             urgencia,
             estado,
             data_criacao_pedido,
+            data_conclusao,
             motivo_recusa
         )
-        VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+        VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
         RETURNING id_pedido, id_colaborador, id_software,
                   urgencia, estado, data_criacao_pedido
     `, [
@@ -115,6 +117,7 @@ async function criarPedido(client, dados) {
         urgencia,
         estado,
         dataCriacao,
+        dataConclusao,
         motivoRecusa
     ]);
 
@@ -710,6 +713,96 @@ test('rotas de pedidos aplicam autenticação, permissões e listagem', {
         assert.equal(typeof pedido.id_pedido, 'number');
         assert.equal(typeof pedido.data_criacao_pedido, 'string');
         assert.ok(Number.isFinite(Date.parse(pedido.data_criacao_pedido)));
+    });
+
+    await t.test('POST /pedidos rejeita um pedido duplicado ativo', async () => {
+        const response = await request(
+            'POST',
+            '/api/pedidos',
+            tokens.colaborador,
+            {
+                idSoftware: software,
+                tipo: 'instalacao',
+                urgencia: 4
+            }
+        );
+
+        assert.equal(response.status, 409);
+        assert.equal(
+            response.body.error.code,
+            'ACTIVE_REQUEST_EXISTS'
+        );
+        assert.equal(response.body.pedido.estado, 'pendente');
+        assert.equal(typeof response.body.pedido.id_pedido, 'number');
+    });
+
+    await t.test('POST /pedidos permite duplicado quando confirmar é true', async () => {
+        const response = await request(
+            'POST',
+            '/api/pedidos',
+            tokens.colaborador,
+            {
+                idSoftware: software,
+                tipo: 'instalacao',
+                urgencia: 4,
+                confirmar: true
+            }
+        );
+
+        assert.equal(response.status, 201);
+        assert.equal(response.body.pedido.id_software, software);
+        assert.equal(response.body.pedido.estado, 'pendente');
+    });
+
+    await t.test('POST /pedidos permite novo pedido quando o anterior está concluído', async () => {
+        const softwareConcluido = await criarSoftware(
+            client,
+            'Software Pedido Concluído',
+            '1.0'
+        );
+
+        await criarPedido(client, {
+            colaboradorId: colaborador.id_utilizador,
+            softwareId: softwareConcluido,
+            urgencia: 3,
+            estado: 'concluido',
+            dataCriacao: '2026-01-01T10:00:00Z',
+            dataConclusao: '2026-01-02T10:00:00Z'
+        });
+
+        const response = await request(
+            'POST',
+            '/api/pedidos',
+            tokens.colaborador,
+            {
+                idSoftware: softwareConcluido,
+                tipo: 'instalacao',
+                urgencia: 3
+            }
+        );
+
+        assert.equal(response.status, 201);
+        assert.equal(response.body.pedido.id_software, softwareConcluido);
+        assert.equal(response.body.pedido.estado, 'pendente');
+    });
+
+    await t.test('POST /pedidos não considera pedidos ativos de outros colaboradores', async () => {
+        const response = await request(
+            'POST',
+            '/api/pedidos',
+            tokens.segundoColaborador,
+            {
+                idSoftware: software,
+                tipo: 'instalacao',
+                urgencia: 3
+            }
+        );
+
+        assert.equal(response.status, 201);
+        assert.equal(
+            response.body.pedido.id_colaborador,
+            segundoColaborador.id_utilizador
+        );
     });
 
     await t.test('POST /pedidos rejeita dados inválidos', async () => {
