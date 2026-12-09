@@ -1,8 +1,12 @@
-
 const express = require('express');
 const { createAuthenticate } = require('../middleware/authenticate');
 const { criarExigirPerfil } = require('../middleware/perfis');
-const { criarPedidoSchema } = require('../schemas/pedidos');
+const {
+    atualizarEstadoPedidoSchema,
+    criarPedidoSchema
+} = require('../schemas/pedidos');
+const { validarTransicaoPedido } = require('../services/maquinaEstadosPedidos');
+const { obterPedidoAtivo } = require('../services/pedidos');
 
 const estadosValidos = [
     'pendente',
@@ -216,12 +220,88 @@ function criarRouterPedidos({ pool, authConfig }) {
                 });
             }
 
-            const { idSoftware, tipo, urgencia } = resultado.data;
+            const {
+                idSoftware,
+                tipo,
+                urgencia,
+                confirmar = false
+            } = resultado.data;
+
+            // O colaborador é sempre obtido da autenticação.
             const idColaborador = req.auth.user.id_utilizador;
 
+            let client;
+            let ownsClient = false;
+            let transactionStarted = false;
+
             try {
-                const { rows } = await pool.query(
-                    `INSERT INTO pedido (
+                // Utiliza uma ligação dedicada quando recebe um Pool.
+                // Se receber um cliente já ligado (por exemplo, num teste),
+                // utiliza essa ligação sem a libertar no final.
+                if (pool.constructor.name === 'Pool') {
+                    client = await pool.connect();
+                    ownsClient = true;
+                } else {
+                    // O objeto recebido já é um Client ligado.
+                    client = pool;
+                }
+
+                await client.query('BEGIN');
+                transactionStarted = true;
+
+                // Serializa a criação de pedidos do mesmo colaborador.
+                // Evita que dois pedidos concorrentes passem simultaneamente
+                // pela verificação de duplicados.
+                const utilizador = await client.query(
+                    `
+                    SELECT id_utilizador
+                    FROM utilizador
+                    WHERE id_utilizador = $1
+                    FOR UPDATE
+                    `,
+                    [idColaborador]
+                );
+
+                if (utilizador.rowCount === 0) {
+                    await client.query('ROLLBACK');
+                    transactionStarted = false;
+
+                    return res.status(401).json({
+                        error: {
+                            code: 'UNAUTHORIZED',
+                            message: 'Autenticação inválida.'
+                        }
+                    });
+                }
+
+                // Só permite ignorar a verificação quando confirmar é true.
+                if (!confirmar) {
+                    const pedidoAtivo = await obterPedidoAtivo(
+                        client,
+                        idColaborador,
+                        idSoftware
+                    );
+
+                    if (pedidoAtivo) {
+                        await client.query('ROLLBACK');
+                        transactionStarted = false;
+
+                        return res.status(409).json({
+                            error: {
+                                code: 'ACTIVE_REQUEST_EXISTS',
+                                message: 'Já existe um pedido ativo para este software.'
+                            },
+                            pedido: {
+                                id_pedido: pedidoAtivo.id_pedido,
+                                estado: pedidoAtivo.estado
+                            }
+                        });
+                    }
+                }
+
+                const { rows } = await client.query(
+                    `
+                    INSERT INTO pedido (
                         id_colaborador,
                         id_software,
                         tipo,
@@ -236,15 +316,30 @@ function criarRouterPedidos({ pool, authConfig }) {
                         tipo,
                         urgencia,
                         estado,
-                        data_criacao_pedido`,
+                        data_criacao_pedido
+                    `,
                     [idColaborador, idSoftware, tipo, urgencia]
                 );
+
+                await client.query('COMMIT');
+                transactionStarted = false;
 
                 return res.status(201).json({
                     mensagem: 'Pedido criado com sucesso.',
                     pedido: rows[0]
                 });
             } catch (error) {
+                if (transactionStarted && client) {
+                    try {
+                        await client.query('ROLLBACK');
+                    } catch (rollbackError) {
+                        console.error(
+                            'Erro ao reverter a criação do pedido:',
+                            rollbackError.message
+                        );
+                    }
+                }
+
                 if (
                     error.code === '23503' &&
                     error.constraint === 'pedido_id_software_fkey'
@@ -265,6 +360,151 @@ function criarRouterPedidos({ pool, authConfig }) {
                         message: 'Ocorreu um erro interno ao criar o pedido.'
                     }
                 });
+            } finally {
+                if (ownsClient && client) {
+                    client.release();
+                }
+            }
+        }
+    );
+
+    router.patch(
+        '/:id/estado',
+        autenticar,
+        exigirPerfil('administrador', 'tecnico'),
+        async (req, res) => {
+            const idPedido = Number(req.params.id);
+            const resultado = atualizarEstadoPedidoSchema.safeParse(req.body);
+
+            if (
+                !Number.isSafeInteger(idPedido) ||
+                idPedido <= 0 ||
+                !resultado.success
+            ) {
+                return res.status(400).json({
+                    error: {
+                        code: 'INVALID_INPUT',
+                        message: 'Os dados enviados são inválidos.',
+                        ...(resultado.success
+                            ? {}
+                            : {
+                                campos: resultado.error.issues.map(issue => ({
+                                    campo: issue.path.join('.') || 'body',
+                                    mensagem: issue.message
+                                }))
+                            })
+                    }
+                });
+            }
+
+            const { estado, motivoRecusa } = resultado.data;
+            let client;
+            let ownsClient = false;
+            let transactionStarted = false;
+
+            try {
+                if (pool.constructor.name === 'Pool') {
+                    client = await pool.connect();
+                    ownsClient = true;
+                } else {
+                    client = pool;
+                }
+
+                await client.query('BEGIN');
+                transactionStarted = true;
+
+                const { rows } = await client.query(
+                    `SELECT estado
+                    FROM pedido
+                    WHERE id_pedido = $1
+                    FOR UPDATE`,
+                    [idPedido]
+                );
+
+                if (rows.length === 0) {
+                    await client.query('ROLLBACK');
+                    transactionStarted = false;
+
+                    return res.status(404).json({
+                        error: {
+                            code: 'PEDIDO_NOT_FOUND',
+                            message: 'O pedido indicado não existe.'
+                        }
+                    });
+                }
+
+                const validacao = validarTransicaoPedido(
+                    rows[0].estado,
+                    estado,
+                    { motivoRecusa }
+                );
+
+                if (!validacao.valida) {
+                    await client.query('ROLLBACK');
+                    transactionStarted = false;
+
+                    const status = validacao.erro.code === 'MOTIVO_RECUSA_REQUIRED'
+                        ? 400
+                        : 409;
+
+                    return res.status(status).json({ error: validacao.erro });
+                }
+
+                const { alteracoes } = validacao;
+                const parametros = [
+                    alteracoes.estado,
+                    alteracoes.motivo_recusa,
+                    idPedido
+                ];
+
+                const dataConclusaoSQL = alteracoes.data_conclusao === undefined
+                    ? ''
+                    : ', data_conclusao = $4';
+
+                if (alteracoes.data_conclusao !== undefined) {
+                    parametros.push(alteracoes.data_conclusao);
+                }
+
+                const atualizacao = await client.query(
+                    `UPDATE pedido
+                    SET estado = $1,
+                        motivo_recusa = $2${dataConclusaoSQL}
+                    WHERE id_pedido = $3
+                    RETURNING id_pedido, estado, motivo_recusa, data_conclusao`,
+                    parametros
+                );
+
+                await client.query('COMMIT');
+                transactionStarted = false;
+
+                return res.json({
+                    mensagem: 'Estado do pedido atualizado com sucesso.',
+                    pedido: atualizacao.rows[0]
+                });
+            } catch (error) {
+                if (transactionStarted) {
+                    try {
+                        await client.query('ROLLBACK');
+                    } catch (rollbackError) {
+                        console.error(
+                            'Erro ao reverter a atualização do estado do pedido:',
+                            rollbackError.message
+                        );
+                    }
+                }
+
+                console.error('Erro ao atualizar estado do pedido:', error.message);
+
+                return res.status(500).json({
+                    error: {
+                        code: 'INTERNAL_ERROR',
+                        message: 'Ocorreu um erro interno ao atualizar o pedido.'
+                    }
+                });
+            } finally {
+                if (ownsClient && client) {
+                    client.release();
+                }
             }
         }
     );

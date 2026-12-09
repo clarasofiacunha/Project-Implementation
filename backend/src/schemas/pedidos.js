@@ -1,4 +1,5 @@
 const { z } = require('zod');
+const { ESTADOS_PEDIDO } = require('../services/maquinaEstadosPedidos');
 
 const criarPedidoSchema = z.object({
     idSoftware: z.number()
@@ -15,4 +16,9 @@ const criarPedidoSchema = z.object({
     confirmar: z.boolean().optional()
 }).strict();
 
-module.exports = { criarPedidoSchema };
+const atualizarEstadoPedidoSchema = z.object({
+    estado: z.enum(ESTADOS_PEDIDO),
+    motivoRecusa: z.string().optional()
+}).strict();
+
+module.exports = { criarPedidoSchema, atualizarEstadoPedidoSchema };

@@ -241,6 +241,20 @@ rotas nem define onde guardar o token. Usar HTTPS fora do ambiente local.
 | `POST /auth/login` | JSON com `email` e `password` | `200` com `token`, `tokenType: "Bearer"`, `expiresIn` em segundos e `utilizador` (`id_utilizador`, `nome`, `email`, `perfil`) |
 | `POST /auth/logout` | `Authorization: Bearer <token>` | `204` sem corpo |
 
+### Atualizacao do estado dos pedidos
+
+`PATCH /pedidos/:id/estado` permite a tecnicos e administradores atualizar o
+estado de um pedido autenticado com Bearer. O corpo aceita `estado` e,
+obrigatoriamente ao recusar, `motivoRecusa`. A API rejeita campos adicionais,
+incluindo `data_conclusao`, que e definida pelo servidor quando o pedido passa
+a `concluido`.
+
+As transicoes permitidas sao `pendente` para `em_analise` ou `cancelado`,
+`em_analise` para `em_execucao` ou `recusado`, e `em_execucao` para `concluido`.
+Estados finais (`concluido`, `cancelado` e `recusado`) nao podem ser alterados.
+Transicoes invalidas devolvem `409`; entrada invalida devolve `400` e pedido
+inexistente devolve `404`.
+
 O email e aparado e comparado sem distinguir maiusculas/minusculas. A password
 nao e alterada. O email aceita ate 255 caracteres e a password ate 1024 bytes
 UTF-8; campos em falta, tipos errados e JSON invalido devolvem `400`. Email
