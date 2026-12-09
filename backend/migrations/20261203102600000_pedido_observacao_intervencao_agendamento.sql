@@ -29,18 +29,6 @@ CREATE INDEX idx_pedido_software    ON pedido (id_software);
 CREATE INDEX idx_pedido_estado      ON pedido (estado);
 CREATE INDEX idx_pedido_urgencia    ON pedido (urgencia);
 
--- Observação (histórico de observações do pedido)
-CREATE TABLE observacao (
-    id_observacao  INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-    id_pedido      INTEGER NOT NULL REFERENCES pedido (id_pedido) ON DELETE CASCADE,
-    id_utilizador  INTEGER NOT NULL REFERENCES utilizador (id_utilizador),
-    texto          TEXT NOT NULL,
-    data_hora      TIMESTAMPTZ NOT NULL DEFAULT now()
-);
-
-CREATE INDEX idx_observacao_pedido ON observacao (id_pedido);
-CREATE INDEX idx_observacao_utilizador ON observacao (id_utilizador);
-
 -- Intervenção
 CREATE TABLE intervencao (
     id_intervencao  INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
@@ -68,7 +56,6 @@ CREATE INDEX idx_agendamento_responsavel ON agendamento (id_responsavel);
 -- Down Migration
 
 DROP TABLE IF EXISTS agendamento;
-DROP TABLE IF EXISTS intervencao;
-DROP TABLE IF EXISTS observacao;
+DROP TABLE IF EXISTS intervencao
 DROP TABLE IF EXISTS pedido;
 DROP TYPE IF EXISTS tipo_agendamento;

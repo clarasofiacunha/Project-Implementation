@@ -19,7 +19,7 @@ export default function LoginPage() {
     setError('')
 
     if (!email.trim() || !password) {
-      setError('Enter your email and password.')
+      setError('Introduza o seu endereço de e-mail e a sua palavra-passe.')
       return
     }
 
@@ -39,7 +39,7 @@ export default function LoginPage() {
           : '/'
       )
     } catch (reason) {
-      setError(reason.message)
+      setError(reason.message || 'Não foi possível iniciar sessão. Tente novamente.')
       setBusy(false)
     }
   }
@@ -51,18 +51,18 @@ export default function LoginPage() {
       <main className="login-main">
         <div className="login-panel">
           <section className="login-form-area" aria-labelledby="login-title">
-            <a className="logo-link" href="/login" aria-label="Login page">
+            <a className="logo-link" href="/login" aria-label="Página de início de sessão">
               <LogoMark />
             </a>
 
             <div className="login-copy">
-              <span className="section-label">MEMBER AREA</span>
-              <h1 id="login-title">Welcome<br />back.</h1>
-              <p>Sign in to your account to track software requests.</p>
+              <span className="section-label">ÁREA DE UTILIZADOR</span>
+              <h1 id="login-title">Bem-vindo/a<br />novamente.</h1>
+              <p>Inicie sessão na sua conta para acompanhar os pedidos de software.</p>
             </div>
 
             <form onSubmit={submit}>
-              <label htmlFor="email">Email</label>
+              <label htmlFor="email">Endereço de e-mail</label>
               <input
                 id="email"
                 type="email"
@@ -71,10 +71,10 @@ export default function LoginPage() {
                 required
                 value={email}
                 onChange={event => setEmail(event.target.value)}
-                placeholder="name@company.com"
+                placeholder="nome@empresa.com"
               />
 
-              <label htmlFor="password">Password</label>
+              <label htmlFor="password">Palavra-passe</label>
               <input
                 id="password"
                 type="password"
@@ -82,13 +82,13 @@ export default function LoginPage() {
                 required
                 value={password}
                 onChange={event => setPassword(event.target.value)}
-                placeholder="Your password"
+                placeholder="A sua palavra-passe"
               />
 
               {error && <p className="form-error" role="alert">{error}</p>}
 
               <button className="primary-button" disabled={busy}>
-                {busy ? 'Signing in…' : <>Sign in <span aria-hidden="true">→</span></>}
+                {busy ? 'A iniciar sessão…' : <>Iniciar sessão <span aria-hidden="true">→</span></>}
               </button>
             </form>
           </section>
@@ -101,18 +101,18 @@ export default function LoginPage() {
               <div className="ticket-board ticket-board-back">
                 <div className="ticket-board-bar">
                   <span className="board-symbol">◇</span>
-                  <strong>Requests</strong>
-                  <span>Overview</span>
-                  <span>History</span>
+                  <strong>Pedidos</strong>
+                  <span>Visão geral</span>
+                  <span>Histórico</span>
                 </div>
                 <div className="ticket-board-body">
                   <div className="ticket-board-title">
-                    <span>Overview</span>
-                    <small>3 active requests</small>
+                    <span>Visão geral</span>
+                    <small>3 pedidos ativos</small>
                   </div>
                   <div className="ticket-metrics">
-                    <div><small>Pending</small><strong>02</strong></div>
-                    <div><small>In review</small><strong>01</strong></div>
+                    <div><small>Pendentes</small><strong>02</strong></div>
+                    <div><small>Em análise</small><strong>01</strong></div>
                   </div>
                   <div className="ticket-preview-line" />
                   <div className="ticket-preview-line short" />
@@ -122,47 +122,47 @@ export default function LoginPage() {
               <div className="ticket-board ticket-board-front">
                 <div className="ticket-board-bar">
                   <span className="board-symbol">◇</span>
-                  <strong>Requests</strong>
-                  <span>Overview</span>
-                  <span>History</span>
+                  <strong>Pedidos</strong>
+                  <span>Visão geral</span>
+                  <span>Histórico</span>
                 </div>
                 <div className="ticket-board-body">
                   <div className="ticket-board-title">
-                    <span>Recent tickets</span>
-                    <small>3 requests</small>
+                    <span>Pedidos recentes</span>
+                    <small>3 pedidos</small>
                   </div>
                   <div className="ticket-table-heading">
                     <span>ID</span>
-                    <span>Request</span>
-                    <span>Status</span>
+                    <span>Pedido</span>
+                    <span>Estado</span>
                   </div>
                   <div className="ticket-row">
                     <span>#103</span>
-                    <strong>Software installation</strong>
-                    <em>New</em>
+                    <strong>Instalação de software</strong>
+                    <em>Novo</em>
                   </div>
                   <div className="ticket-row">
                     <span>#102</span>
-                    <strong>License activation</strong>
-                    <em>In review</em>
+                    <strong>Ativação de licença</strong>
+                    <em>Em análise</em>
                   </div>
                   <div className="ticket-row">
                     <span>#101</span>
-                    <strong>Software update</strong>
-                    <em>Completed</em>
+                    <strong>Atualização de software</strong>
+                    <em>Concluído</em>
                   </div>
                 </div>
               </div>
             </div>
 
             <div className="art-stamp"><LogoMark /></div>
-            <p>A place to<br />organize your work.</p>
+            <p>Um espaço para<br />organizar o seu trabalho.</p>
           </div>
         </div>
       </main>
 
       <footer className="login-footer">
-        Internal software request platform
+        Plataforma interna de pedidos de software
       </footer>
     </div>
   )
