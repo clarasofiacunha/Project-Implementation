@@ -263,7 +263,7 @@ WITH seed_pedidos AS (
 ),
 selecionados AS (
  SELECT *,
- COALESCE(id_tecnico,(SELECT id_utilizador FROM utilizador WHERE perfil='tecnico' ORDER BY id_utilizador LIMIT 1)) id_utilizador,
+ COALESCE(id_tecnico,(SELECT id_utilizador FROM utilizador WHERE perfil='tecnico' AND lower(email) LIKE 'seed.%@example.test' ORDER BY id_utilizador LIMIT 1)) id_utilizador,
  CASE WHEN estado='concluido'
       THEN data_conclusao-((2+abs(hashtext('i'||id_pedido::text))%20)*interval '1 hour')
       ELSE data_criacao_pedido+((1+abs(hashtext('i'||id_pedido::text))%72)*interval '1 hour')
@@ -314,7 +314,7 @@ WITH seed_pedidos AS (
  WHERE lower(u.email) LIKE 'seed.%@example.test'
 ),
 selecionados AS (
- SELECT *, COALESCE(id_tecnico,(SELECT id_utilizador FROM utilizador WHERE perfil='tecnico' ORDER BY id_utilizador LIMIT 1)) id_utilizador,
+ SELECT *, COALESCE(id_tecnico,(SELECT id_utilizador FROM utilizador WHERE perfil='tecnico' AND lower(email) LIKE 'seed.%@example.test' ORDER BY id_utilizador LIMIT 1)) id_utilizador,
  data_conclusao-((1+abs(hashtext('x'||id_pedido::text))%12)*interval '1 hour') data_seg
  FROM seed_pedidos
  WHERE estado='concluido' AND ordem%3=0
