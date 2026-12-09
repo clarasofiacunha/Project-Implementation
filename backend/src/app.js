@@ -17,7 +17,7 @@ function createApp({ pool, authConfig, loginRateLimit }) {
     // Parser para as restantes rotas da aplicação.
     app.use(express.json());
 
-    app.use('/pedidos', criarRouterPedidos({ pool, authConfig }));
+    app.use('/api/pedidos', criarRouterPedidos({ pool, authConfig }));
 
     app.get('/health/db', async (_req, res) => {
         try {
