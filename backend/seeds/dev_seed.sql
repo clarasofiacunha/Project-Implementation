@@ -9,22 +9,6 @@ DROP TABLE IF EXISTS seed_intervencoes_segunda;
 
 -- Eliminar primeiro os registos dependentes dos pedidos.
 
-DELETE FROM observacao
-WHERE id_pedido IN (
-    SELECT id_pedido
-    FROM pedido
-    WHERE id_colaborador IN (
-        SELECT id_utilizador
-        FROM utilizador
-        WHERE email LIKE 'seed.%@example.test'
-    )
-    OR id_tecnico IN (
-        SELECT id_utilizador
-        FROM utilizador
-        WHERE email LIKE 'seed.%@example.test'
-    )
-);
-
 DELETE FROM intervencao
 WHERE id_pedido IN (
     SELECT id_pedido
