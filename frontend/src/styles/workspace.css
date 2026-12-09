@@ -54,6 +54,11 @@
 .utility-card > p { max-width: 440px; margin: 0 0 20px; color: #c1ccdc; font-size: 14px; line-height: 1.65; }
 .utility-highlight { display: flex; flex-direction: column; background: #4c6278; }
 .utility-highlight .card-kicker { color: #d3e2ef; }
+.software-label { margin: 4px 0 8px; color: #f2f5fc; font-size: 13px; font-weight: 700; }
+.software-select { width: 100%; padding: 11px 12px; border: 1px solid #a6bbce; border-radius: 8px; background: #f5f8fc; color: #25334b; font: inherit; }
+.software-select:disabled { opacity: .7; }
+.software-select:focus-visible { outline: 2px solid #cceaf8; outline-offset: 3px; }
+.software-feedback { margin: 10px 0 0; color: #f7e4c6; font-size: 12px; }
 .utility-link { display: inline-flex; gap: 12px; align-items: center; align-self: flex-start; margin-top: auto; padding-bottom: 4px; border-bottom: 1px solid currentColor; color: #e0f1fa; font-size: 13px; font-weight: 800; text-decoration: none; }
 .step-list { display: grid; gap: 12px; margin-top: 24px; }
 .step-item { display: flex; align-items: flex-start; gap: 14px; padding: 13px 0; border-top: 1px solid #53627d; }
