@@ -265,8 +265,35 @@ Invoke-WebRequest -Method Post -Uri http://localhost:3000/auth/logout -Headers @
 O token expira ao fim de `JWT_EXPIRES_IN` (15 minutos por omissao). Cada login
 cria uma sessao persistida; logout revoga so a sessao desse token. Um token
 revogado continua inutilizavel depois de reiniciar o backend. Uma rota que exija
-autenticacao deve usar o middleware `createAuthenticate`; nao existem ainda
-endpoints de negocio protegidos nesta entrega.
+autenticacao deve usar o middleware `createAuthenticate`.
+
+### Listagem de software
+
+`GET http://localhost:3000/software` devolve o catalogo a qualquer utilizador
+autenticado, independentemente do perfil. Enviar o token obtido em
+`POST /auth/login` no header `Authorization: Bearer <token>`:
+
+```powershell
+Invoke-RestMethod -Method Get -Uri http://localhost:3000/software -Headers @{ Authorization = "Bearer $($login.token)" }
+```
+
+Exemplo de resposta `200`:
+
+```json
+{
+  "software": [
+    { "id_software": 1, "nome": "Figma", "versao": "2.0" },
+    { "id_software": 2, "nome": "Postman", "versao": null }
+  ]
+}
+```
+
+Cada item contem apenas `id_software`, `nome` e `versao`; `versao` pode ser
+`null`. A lista vem por `nome` ascendente e, em caso de empate, por
+`id_software` ascendente. Sem registos, a resposta `200` e `{"software":[]}`.
+Sem token valido, a rota devolve `401` (`UNAUTHORIZED`). Se a base de dados
+estiver indisponivel, devolve `503` (`DATABASE_UNAVAILABLE`). Os erros seguem
+o formato `{"error":{"code":"...","message":"..."}}`.
 
 ### Verificacao final do backend
 
