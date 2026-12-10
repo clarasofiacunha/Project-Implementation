@@ -7,6 +7,7 @@ export const routes = {
   '/admin': { title: 'Administração', profiles: ['administrador'] },
   '/users': { title: 'Utilizadores', profiles: ['administrador'] },
   '/profile': { title: 'O meu perfil', profiles: Object.keys(labels) },
+  '/change-password': { title: 'Alterar palavra-passe', profiles: Object.keys(labels) },
   '/help': { title: 'Ajuda', profiles: Object.keys(labels) },
 }
 
@@ -17,6 +18,7 @@ export const legacyRoutes = {
   '/administracao': '/admin',
   '/utilizadores': '/users',
   '/perfil': '/profile',
+  '/alterar-palavra-passe': '/change-password',
   '/ajuda': '/help',
 }
 

@@ -90,6 +90,11 @@ test('rotas de utilizadores validam dados e permissões', {
         });
         assert.equal(idInvalido.status, 400);
 
+        const proprio = await request('PATCH', `/api/utilizadores/${administrador.id_utilizador}/estado`, {
+            token: tokenAdmin, body: { ativo: false }
+        });
+        assert.equal(proprio.status, 409);
+
         const inexistente = await request('PATCH', '/api/utilizadores/999999/estado', {
             token: tokenAdmin, body: { ativo: false }
         });
@@ -123,5 +128,60 @@ test('rotas de utilizadores validam dados e permissões', {
             [tecnico.id_utilizador]
         );
         assert.match(rows[0].palavra_passe, /^\$argon2/);
+
+        // As sessões abertas antes da reposição deixam de funcionar.
+        assert.equal((await request('GET', '/software', { token: tokenTecnico })).status, 401);
+    });
+
+    await t.test('o utilizador pode alterar a palavra-passe reposta (opcional)', async () => {
+        const login = await request('POST', '/auth/login', {
+            body: { email: 'tecnico-utilizadores@example.test', password: 'nova-palavra-passe' }
+        });
+        assert.equal(login.status, 200);
+        const token = login.body.token;
+
+        // Alterar não é obrigatório: a aplicação funciona logo após o login.
+        assert.equal((await request('GET', '/software', { token })).status, 200);
+
+        const outraSessao = (await request('POST', '/auth/login', {
+            body: { email: 'tecnico-utilizadores@example.test', password: 'nova-palavra-passe' }
+        })).body.token;
+
+        const errada = await request('POST', '/auth/alterar-palavra-passe', {
+            token, body: { palavra_passe_atual: 'errada-123', nova_palavra_passe: 'definitiva-123' }
+        });
+        assert.equal(errada.status, 400);
+        assert.equal(errada.body.error.code, 'INVALID_CURRENT_PASSWORD');
+
+        const igual = await request('POST', '/auth/alterar-palavra-passe', {
+            token, body: { palavra_passe_atual: 'nova-palavra-passe', nova_palavra_passe: 'nova-palavra-passe' }
+        });
+        assert.equal(igual.status, 400);
+
+        const curta = await request('POST', '/auth/alterar-palavra-passe', {
+            token, body: { palavra_passe_atual: 'nova-palavra-passe', nova_palavra_passe: 'curta' }
+        });
+        assert.equal(curta.status, 400);
+
+        const alterada = await request('POST', '/auth/alterar-palavra-passe', {
+            token, body: { palavra_passe_atual: 'nova-palavra-passe', nova_palavra_passe: 'definitiva-123' }
+        });
+        assert.equal(alterada.status, 200);
+
+        // A sessão atual continua válida; as outras sessões são terminadas.
+        assert.equal((await request('GET', '/software', { token })).status, 200);
+        assert.equal((await request('GET', '/software', { token: outraSessao })).status, 401);
+
+        const novoLogin = await request('POST', '/auth/login', {
+            body: { email: 'tecnico-utilizadores@example.test', password: 'definitiva-123' }
+        });
+        assert.equal(novoLogin.status, 200);
+    });
+
+    await t.test('alterar palavra-passe exige autenticação', async () => {
+        const resposta = await request('POST', '/auth/alterar-palavra-passe', {
+            body: { palavra_passe_atual: 'x', nova_palavra_passe: 'definitiva-123' }
+        });
+        assert.equal(resposta.status, 401);
     });
 });

@@ -288,7 +288,7 @@ export default function GestaoUtilizadores() {
               <td data-label="Estado"><span className={`users-pill ${item.ativo ? 'users-active' : 'users-inactive'}`}>{item.ativo ? 'Ativo' : 'Inativo'}</span></td>
               <td data-label="Ações"><div className="users-actions">
                 <button type="button" className={item.ativo ? 'users-danger' : ''} disabled={busy || (self && item.ativo)} title={self && item.ativo ? 'Não pode desativar a sua própria conta.' : undefined} aria-label={`${item.ativo ? 'Desativar' : 'Ativar'} a conta de ${item.nome}`} onClick={() => requestStatusChange(item)}>{item.ativo ? 'Desativar' : 'Ativar'}</button>
-                <button type="button" disabled={busy} aria-label={`Repor a palavra-passe de ${item.nome}`} onClick={() => openReset(item)}>Repor palavra-passe</button>
+                <button type="button" disabled={busy || self} title={self ? 'Para a sua conta, use “Alterar palavra-passe” no menu da conta.' : undefined} aria-label={`Repor a palavra-passe de ${item.nome}`} onClick={() => openReset(item)}>Repor palavra-passe</button>
               </div></td>
             </tr>
           })}</tbody>
@@ -352,7 +352,7 @@ export default function GestaoUtilizadores() {
         </form>}
 
         {drawer.mode === 'reset' && <form className="users-form" noValidate onSubmit={submitReset}>
-          <p className="request-drawer-note">Defina uma palavra-passe temporária e comunique-a ao utilizador por um canal seguro. Recomenda-se que a altere no próximo início de sessão.</p>
+          <p className="request-drawer-note">Defina uma palavra-passe temporária e comunique-a ao utilizador por um canal seguro. Recomenda-se que o utilizador a altere depois de iniciar sessão, em “Alterar palavra-passe”.</p>
           <Field id="reset-password" label="Nova palavra-passe" required error={formErrors.palavraPasse} hint={`Mínimo de ${minPassword} caracteres.`}>
             <input {...inputProps('reset-password', formErrors.palavraPasse, true)} type="password" value={resetValues.palavraPasse} autoComplete="new-password" disabled={busy} onChange={event => changeReset('palavraPasse', event.target.value)} />
           </Field>
@@ -360,7 +360,7 @@ export default function GestaoUtilizadores() {
             <input {...inputProps('reset-password-confirm', formErrors.confirmacao)} type="password" value={resetValues.confirmacao} autoComplete="new-password" disabled={busy} onChange={event => changeReset('confirmacao', event.target.value)} />
           </Field>
           {resetConfirming && <section className="request-cancel-confirmation" aria-labelledby="reset-confirm-title">
-            <div className="request-cancel-heading"><div><h3 id="reset-confirm-title">Repor a palavra-passe de {drawer.user.nome}?</h3><p>A palavra-passe atual deixa de funcionar.</p></div></div>
+            <div className="request-cancel-heading"><div><h3 id="reset-confirm-title">Repor a palavra-passe de {drawer.user.nome}?</h3><p>A palavra-passe atual deixa de funcionar e as sessões abertas deste utilizador são terminadas.</p></div></div>
           </section>}
           {formError && <p className="form-error" role="alert">{formError}</p>}
           <div className="users-form-actions">

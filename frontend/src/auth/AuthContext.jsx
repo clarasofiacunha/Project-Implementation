@@ -66,7 +66,24 @@ export function AuthProvider({ children }) {
     setSession(null)
   }
 
-  return <Context.Provider value={{ user: session?.user ?? null, token: session?.token ?? null, login, logout }}>{children}</Context.Provider>
+  async function changePassword(currentPassword, newPassword) {
+    let response
+    try {
+      response = await fetch(`${api}/auth/alterar-palavra-passe`, {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${session.token}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ palavra_passe_atual: currentPassword, nova_palavra_passe: newPassword }),
+      })
+    } catch { throw new Error('Não foi possível ligar ao servidor.') }
+    if (!response.ok) {
+      let data = null
+      try { data = await response.json() } catch { /* resposta sem JSON */ }
+      if (response.status === 401) throw new Error('A sessão expirou. Inicie sessão novamente.')
+      throw new Error(data?.error?.message || 'Não foi possível alterar a palavra-passe. Tente novamente.')
+    }
+  }
+
+  return <Context.Provider value={{ user: session?.user ?? null, token: session?.token ?? null, login, logout, changePassword }}>{children}</Context.Provider>
 }
 
 export function useAuth() { return useContext(Context) }

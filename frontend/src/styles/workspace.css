@@ -391,3 +391,6 @@ fieldset.request-field { margin: 0; padding: 0; border: 0; }
   .users-table .users-pill { justify-self: start; }
   .users-form-actions button { flex: 1 1 auto; }
 }
+.password-card { max-width: 560px; min-height: 0; }
+.password-link { display: inline-flex; align-items: center; justify-content: center; text-decoration: none; }
+.password-card > .password-link { margin-top: 8px; }
