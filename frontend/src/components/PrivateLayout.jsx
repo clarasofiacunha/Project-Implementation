@@ -7,12 +7,14 @@ import NewRequestPage from '../pages/NewRequestPage/NewRequestPage.jsx'
 import OverviewPage from '../pages/OverviewPage/OverviewPage.jsx'
 import ProfilePage from '../pages/ProfilePage/ProfilePage.jsx'
 import RequestsPage from '../pages/RequestsPage/RequestsPage.jsx'
+import GestaoUtilizadores from '../pages/GestaoUtilizadores/GestaoUtilizadores.jsx'
 
 function PageContent({ path, page, user, requestId }) {
   if (path === '/new-request') return <NewRequestPage />
   if (path === '/requests' || requestId) return <RequestsPage id={requestId} />
   if (path === '/profile') return <ProfilePage user={user} />
   if (path === '/help') return <HelpPage />
+  if (path === '/users') return <GestaoUtilizadores />
   return <OverviewPage path={path} page={page} user={user} />
 }
 
@@ -84,7 +86,7 @@ export default function PrivateLayout({ path, page, requestId }) {
       <main className="content">
         {new URLSearchParams(location.search).has('access') && <p className="notice" role="alert">Não tem permissão para aceder a esta página.</p>}
         {error && <p className="form-error" role="alert">{error}</p>}
-        <div className="page-heading">{path !== '/requests' && path !== '/new-request' && !requestId && <span className="section-label">{path === '/' ? 'VISÃO GERAL' : page.title.toUpperCase()}</span>}<h1>{path === '/' ? `Olá, ${user.nome.split(' ')[0]}.` : requestId ? `Pedido #${requestId}` : page.title}</h1>{path !== '/requests' && path !== '/new-request' && !requestId && <p>{path === '/' ? 'Bem-vindo à plataforma de pedidos de software.' : path === '/profile' ? 'Consulte as informações associadas à sua conta.' : path === '/help' ? 'Encontre respostas rápidas sobre a plataforma.' : 'Esta área está preparada para futuras funcionalidades.'}</p>}</div>
+        <div className="page-heading">{path !== '/requests' && path !== '/new-request' && !requestId && <span className="section-label">{path === '/' ? 'VISÃO GERAL' : page.title.toUpperCase()}</span>}<h1>{path === '/' ? `Olá, ${user.nome.split(' ')[0]}.` : requestId ? `Pedido #${requestId}` : page.title}</h1>{path !== '/requests' && path !== '/new-request' && !requestId && <p>{path === '/' ? 'Bem-vindo à plataforma de pedidos de software.' : path === '/profile' ? 'Consulte as informações associadas à sua conta.' : path === '/help' ? 'Encontre respostas rápidas sobre a plataforma.' : path === '/users' ? 'Consulte, crie, ative ou desative contas e reponha palavras-passe dos utilizadores da plataforma.' : 'Esta área está preparada para futuras funcionalidades.'}</p>}</div>
         <PageContent path={path} page={page} user={user} requestId={requestId} />
       </main>
       <footer className="site-footer">
