@@ -3,7 +3,8 @@ const { createAuthenticate } = require('../middleware/authenticate');
 const { criarExigirPerfil } = require('../middleware/perfis');
 const {
     atualizarEstadoPedidoSchema,
-    criarPedidoSchema
+    criarPedidoSchema,
+    criarAgendamentoSchema
 } = require('../schemas/pedidos');
 const { validarTransicaoPedido } = require('../services/maquinaEstadosPedidos');
 const { obterPedidoAtivo } = require('../services/pedidos');
@@ -211,6 +212,276 @@ function criarRouterPedidos({ pool, authConfig }) {
             res.json({ mensagem: 'Lista de todos os pedidos' });
         }
     );
+
+
+    // Criar agendamento: apenas Técnicos autenticados.
+    router.post(
+        '/:id/agendamentos',
+        autenticar,
+        exigirPerfil('tecnico'),
+        async (req, res) => {
+            const { id } = req.params;
+
+            if (
+                !/^[1-9]\d*$/.test(id) ||
+                !Number.isSafeInteger(Number(id))
+            ) {
+                return res.status(400).json({
+                    error: {
+                        code: 'INVALID_REQUEST_ID',
+                        message: 'O identificador do pedido é inválido.'
+                    }
+                });
+            }
+
+            const resultado = criarAgendamentoSchema.safeParse(req.body);
+
+            if (!resultado.success) {
+                return res.status(400).json({
+                    error: {
+                        code: 'INVALID_INPUT',
+                        message: 'Os dados enviados são inválidos.',
+                        campos: resultado.error.issues.map(issue => ({
+                            campo: issue.path.join('.') || 'body',
+                            mensagem: issue.message
+                        }))
+                    }
+                });
+            }
+
+            const idPedido = Number(id);
+
+            // O responsável é sempre o técnico autenticado.
+            const idResponsavel = req.auth.user.id_utilizador;
+
+            const { tipo, dataHora, local = null } = resultado.data;
+
+            let client;
+            let ownsClient = false;
+            let transactionStarted = false;
+
+            try {
+                const ligacao = await obterLigacao(pool);
+                client = ligacao.client;
+                ownsClient = ligacao.ownsClient;
+
+                await client.query('BEGIN');
+                transactionStarted = true;
+
+                // Bloquear o pedido para evitar alterações concorrentes.
+                const resultadoPedido = await client.query(
+                    `
+                    SELECT id_pedido, estado
+                    FROM pedido
+                    WHERE id_pedido = $1
+                    FOR UPDATE
+                    `,
+                    [idPedido]
+                );
+
+                if (resultadoPedido.rows.length === 0) {
+                    await client.query('ROLLBACK');
+                    transactionStarted = false;
+
+                    return res.status(404).json({
+                        error: {
+                            code: 'PEDIDO_NOT_FOUND',
+                            message: 'O pedido indicado não existe.'
+                        }
+                    });
+                }
+
+                const pedido = resultadoPedido.rows[0];
+
+                // Não permitir agendamentos para pedidos em estados terminais.
+                if (
+                    ['concluido', 'cancelado', 'recusado'].includes(pedido.estado)
+                ) {
+                    await client.query('ROLLBACK');
+                    transactionStarted = false;
+
+                    return res.status(409).json({
+                        error: {
+                            code: 'PEDIDO_CANNOT_BE_SCHEDULED',
+                            message: 'Não é possível criar agendamentos para pedidos concluídos, cancelados ou recusados.'
+                        }
+                    });
+                }
+
+                const { rows } = await client.query(
+                    `
+                    INSERT INTO agendamento (
+                        id_pedido,
+                        id_responsavel,
+                        tipo,
+                        data_hora,
+                        local,
+                        estado
+                    )
+                    VALUES ($1, $2, $3, $4, $5, 'agendado')
+                    RETURNING
+                        id_agendamento,
+                        id_pedido,
+                        id_responsavel,
+                        tipo,
+                        data_hora,
+                        local,
+                        estado
+                    `,
+                    [
+                        idPedido,
+                        idResponsavel,
+                        tipo,
+                        dataHora,
+                        local
+                    ]
+                );
+
+                await client.query('COMMIT');
+                transactionStarted = false;
+
+                return res.status(201).json({
+                    mensagem: 'Agendamento criado com sucesso.',
+                    agendamento: {
+                        ...rows[0],
+                        nome_responsavel: req.auth.user.nome
+                    }
+                });
+
+            } catch (error) {
+                if (transactionStarted && client) {
+                    try {
+                        await client.query('ROLLBACK');
+                    } catch (rollbackError) {
+                        console.error(
+                            'Erro ao reverter a criação do agendamento:',
+                            rollbackError.message
+                        );
+                    }
+                }
+
+                console.error('Erro ao criar agendamento:', error.message);
+
+                return res.status(500).json({
+                    error: {
+                        code: 'INTERNAL_ERROR',
+                        message: 'Ocorreu um erro interno ao criar o agendamento.'
+                    }
+                });
+            } finally {
+                if (
+                    ownsClient &&
+                    client &&
+                    typeof client.release === 'function'
+                ) {
+                    client.release();
+                }
+            }
+        }
+    );
+
+
+    // Consultar agendamentos: apenas Técnicos autenticados.
+    router.get(
+        '/:id/agendamentos',
+        autenticar,
+        exigirPerfil('tecnico'),
+        async (req, res) => {
+            const { id } = req.params;
+
+            if (
+                !/^[1-9]\d*$/.test(id) ||
+                !Number.isSafeInteger(Number(id))
+            ) {
+                return res.status(400).json({
+                    error: {
+                        code: 'INVALID_REQUEST_ID',
+                        message: 'O identificador do pedido é inválido.'
+                    }
+                });
+            }
+
+            const idPedido = Number(id);
+
+            let client;
+            let ownsClient = false;
+
+            try {
+                const ligacao = await obterLigacao(pool);
+                client = ligacao.client;
+                ownsClient = ligacao.ownsClient;
+
+                // Confirmar que o pedido existe.
+                const resultadoPedido = await client.query(
+                    `
+                    SELECT id_pedido
+                    FROM pedido
+                    WHERE id_pedido = $1
+                    `,
+                    [idPedido]
+                );
+
+                if (resultadoPedido.rows.length === 0) {
+                    return res.status(404).json({
+                        error: {
+                            code: 'PEDIDO_NOT_FOUND',
+                            message: 'O pedido indicado não existe.'
+                        }
+                    });
+                }
+
+                // Consultar agendamentos e respetivos responsáveis.
+                const { rows } = await client.query(
+                    `
+                    SELECT
+                        a.id_agendamento,
+                        a.id_pedido,
+                        a.id_responsavel,
+                        u.nome AS nome_responsavel,
+                        a.tipo,
+                        a.data_hora,
+                        a.local,
+                        a.estado
+                    FROM agendamento a
+                    LEFT JOIN utilizador u
+                        ON u.id_utilizador = a.id_responsavel
+                    WHERE a.id_pedido = $1
+                    ORDER BY
+                        a.data_hora ASC,
+                        a.id_agendamento ASC
+                    `,
+                    [idPedido]
+                );
+
+                return res.status(200).json({
+                    agendamentos: rows
+                });
+
+            } catch (error) {
+                console.error(
+                    'Erro ao consultar agendamentos:',
+                    error.message
+                );
+
+                return res.status(500).json({
+                    error: {
+                        code: 'INTERNAL_ERROR',
+                        message: 'Ocorreu um erro interno ao consultar os agendamentos.'
+                    }
+                });
+            } finally {
+                if (
+                    ownsClient &&
+                    client &&
+                    typeof client.release === 'function'
+                ) {
+                    client.release();
+                }
+            }
+        }
+    );
+
+
 
         // Consultar detalhes de um pedido.
     router.get('/:id', autenticar, async (req, res) => {
