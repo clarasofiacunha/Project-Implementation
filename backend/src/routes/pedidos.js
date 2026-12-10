@@ -74,12 +74,31 @@ function validarParametros(query) {
     return null;
 }
 
+// Obtém uma ligação exclusiva quando recebe um pg.Pool.
+// Se receber um pg.Client ou PoolClient, utiliza a ligação existente.
+async function obterLigacao(pool) {
+    if (
+        typeof pool.connect === 'function' &&
+        typeof pool.totalCount === 'number'
+    ) {
+        return {
+            client: await pool.connect(),
+            ownsClient: true
+        };
+    }
+
+    return {
+        client: pool,
+        ownsClient: false
+    };
+}
+
 function criarRouterPedidos({ pool, authConfig }) {
     const router = express.Router();
     const autenticar = createAuthenticate({ pool, authConfig });
     const exigirPerfil = criarExigirPerfil();
 
-    // Listagem de pedidos
+    // Listagem de pedidos.
     router.get('/', autenticar, async (req, res) => {
         const erroValidacao = validarParametros(req.query);
 
@@ -103,8 +122,6 @@ function criarRouterPedidos({ pool, authConfig }) {
             condicoes.push(condicao.replace('?', `$${valores.length}`));
         }
 
-        // O colaborador só pode consultar os seus próprios pedidos.
-        // Técnicos e administradores podem consultar todos os pedidos.
         if (perfil === 'colaborador') {
             adicionarCondicao('p.id_colaborador = ?', id_utilizador);
         } else if (!['tecnico', 'administrador'].includes(perfil)) {
@@ -134,13 +151,9 @@ function criarRouterPedidos({ pool, authConfig }) {
 
         const direcao = req.query.direcao || 'desc';
 
-        let ordenacao;
-
-        if (req.query.ordenar_por === 'data_criacao') {
-            ordenacao = `p.data_criacao_pedido ${direcao.toUpperCase()}, p.urgencia DESC`;
-        } else {
-            ordenacao = `p.urgencia ${direcao.toUpperCase()}, p.data_criacao_pedido DESC`;
-        }
+        const ordenacao = req.query.ordenar_por === 'data_criacao'
+            ? `p.data_criacao_pedido ${direcao.toUpperCase()}, p.urgencia DESC`
+            : `p.urgencia ${direcao.toUpperCase()}, p.data_criacao_pedido DESC`;
 
         try {
             const { rows } = await pool.query(`
@@ -181,7 +194,7 @@ function criarRouterPedidos({ pool, authConfig }) {
         }
     });
 
-    // Rota que qualquer utilizador autenticado pode ver
+    // Rota que qualquer utilizador autenticado pode ver.
     router.get('/meus-pedidos', autenticar, (req, res) => {
         res.json({
             mensagem: 'Lista dos meus pedidos',
@@ -235,23 +248,15 @@ function criarRouterPedidos({ pool, authConfig }) {
             let transactionStarted = false;
 
             try {
-                // Utiliza uma ligação dedicada quando recebe um Pool.
-                // Se receber um cliente já ligado (por exemplo, num teste),
-                // utiliza essa ligação sem a libertar no final.
-                if (pool.constructor.name === 'Pool') {
-                    client = await pool.connect();
-                    ownsClient = true;
-                } else {
-                    // O objeto recebido já é um Client ligado.
-                    client = pool;
-                }
+                const ligacao = await obterLigacao(pool);
+                client = ligacao.client;
+                ownsClient = ligacao.ownsClient;
 
                 await client.query('BEGIN');
                 transactionStarted = true;
 
-                // Serializa a criação de pedidos do mesmo colaborador.
-                // Evita que dois pedidos concorrentes passem simultaneamente
-                // pela verificação de duplicados.
+                // Bloqueia o registo do colaborador para evitar
+                // que pedidos concorrentes passem pela mesma verificação.
                 const utilizador = await client.query(
                     `
                     SELECT id_utilizador
@@ -262,7 +267,7 @@ function criarRouterPedidos({ pool, authConfig }) {
                     [idColaborador]
                 );
 
-                if (utilizador.rowCount === 0) {
+                if (utilizador.rows.length === 0) {
                     await client.query('ROLLBACK');
                     transactionStarted = false;
 
@@ -274,8 +279,9 @@ function criarRouterPedidos({ pool, authConfig }) {
                     });
                 }
 
-                // Só permite ignorar a verificação quando confirmar é true.
-                if (!confirmar) {
+                // Só permite ignorar a verificação de duplicados
+                // quando confirmar é explicitamente true.
+                if (confirmar !== true) {
                     const pedidoAtivo = await obterPedidoAtivo(
                         client,
                         idColaborador,
@@ -318,7 +324,12 @@ function criarRouterPedidos({ pool, authConfig }) {
                         estado,
                         data_criacao_pedido
                     `,
-                    [idColaborador, idSoftware, tipo, urgencia]
+                    [
+                        idColaborador,
+                        idSoftware,
+                        tipo,
+                        urgencia
+                    ]
                 );
 
                 await client.query('COMMIT');
@@ -361,13 +372,173 @@ function criarRouterPedidos({ pool, authConfig }) {
                     }
                 });
             } finally {
-                if (ownsClient && client) {
+                if (
+                    ownsClient &&
+                    client &&
+                    typeof client.release === 'function'
+                ) {
                     client.release();
                 }
             }
         }
     );
 
+    // Cancelar pedido: apenas o colaborador autor pode cancelar pedidos pendentes.
+    router.patch(
+        '/:id/cancelar',
+        autenticar,
+        exigirPerfil('colaborador'),
+        async (req, res) => {
+            const { id } = req.params;
+
+            if (
+                !/^[1-9]\d*$/.test(id) ||
+                !Number.isSafeInteger(Number(id))
+            ) {
+                return res.status(400).json({
+                    error: {
+                        code: 'INVALID_REQUEST_ID',
+                        message: 'O identificador do pedido é inválido.'
+                    }
+                });
+            }
+
+            const idPedido = Number(id);
+            const idColaborador = req.auth.user.id_utilizador;
+
+            let client;
+            let ownsClient = false;
+            let transactionStarted = false;
+
+            try {
+                const ligacao = await obterLigacao(pool);
+                client = ligacao.client;
+                ownsClient = ligacao.ownsClient;
+
+                await client.query('BEGIN');
+                transactionStarted = true;
+
+                const { rows } = await client.query(
+                    `
+                    SELECT id_pedido, id_colaborador, estado
+                    FROM pedido
+                    WHERE id_pedido = $1
+                    FOR UPDATE
+                    `,
+                    [idPedido]
+                );
+
+                if (rows.length === 0) {
+                    await client.query('ROLLBACK');
+                    transactionStarted = false;
+
+                    return res.status(404).json({
+                        error: {
+                            code: 'PEDIDO_NOT_FOUND',
+                            message: 'O pedido indicado não existe.'
+                        }
+                    });
+                }
+
+                const pedido = rows[0];
+
+                if (pedido.id_colaborador !== idColaborador) {
+                    await client.query('ROLLBACK');
+                    transactionStarted = false;
+
+                    return res.status(403).json({
+                        error: {
+                            code: 'FORBIDDEN',
+                            message: 'Não tens autorização para cancelar este pedido.'
+                        }
+                    });
+                }
+
+                const validacao = validarTransicaoPedido(
+                    pedido.estado,
+                    'cancelado'
+                );
+
+                if (!validacao.valida) {
+                    await client.query('ROLLBACK');
+                    transactionStarted = false;
+
+                    return res.status(409).json({
+                        error: {
+                            code: 'REQUEST_CANNOT_BE_CANCELLED',
+                            message: 'Só é possível cancelar pedidos no estado pendente.'
+                        }
+                    });
+                }
+
+                const atualizacao = await client.query(
+                    `
+                    UPDATE pedido
+                    SET estado = $1
+                    WHERE id_pedido = $2
+                      AND id_colaborador = $3
+                      AND estado = 'pendente'
+                    RETURNING *
+                    `,
+                    [
+                        validacao.alteracoes.estado,
+                        idPedido,
+                        idColaborador
+                    ]
+                );
+
+                if (atualizacao.rows.length === 0) {
+                    await client.query('ROLLBACK');
+                    transactionStarted = false;
+
+                    return res.status(409).json({
+                        error: {
+                            code: 'REQUEST_CANNOT_BE_CANCELLED',
+                            message: 'O pedido já não se encontra no estado pendente.'
+                        }
+                    });
+                }
+
+                await client.query('COMMIT');
+                transactionStarted = false;
+
+                return res.status(200).json({
+                    mensagem: 'Pedido cancelado com sucesso.',
+                    pedido: atualizacao.rows[0]
+                });
+            } catch (error) {
+                if (transactionStarted && client) {
+                    try {
+                        await client.query('ROLLBACK');
+                    } catch (rollbackError) {
+                        console.error(
+                            'Erro ao reverter o cancelamento do pedido:',
+                            rollbackError.message
+                        );
+                    }
+                }
+
+                console.error('Erro ao cancelar pedido:', error.message);
+
+                return res.status(500).json({
+                    error: {
+                        code: 'INTERNAL_ERROR',
+                        message: 'Ocorreu um erro interno ao cancelar o pedido.'
+                    }
+                });
+            } finally {
+                if (
+                    ownsClient &&
+                    client &&
+                    typeof client.release === 'function'
+                ) {
+                    client.release();
+                }
+            }
+        }
+    );
+
+    // Atualizar estado: apenas Administradores e Técnicos.
     router.patch(
         '/:id/estado',
         autenticar,
@@ -398,26 +569,26 @@ function criarRouterPedidos({ pool, authConfig }) {
             }
 
             const { estado, motivoRecusa } = resultado.data;
+
             let client;
             let ownsClient = false;
             let transactionStarted = false;
 
             try {
-                if (pool.constructor.name === 'Pool') {
-                    client = await pool.connect();
-                    ownsClient = true;
-                } else {
-                    client = pool;
-                }
+                const ligacao = await obterLigacao(pool);
+                client = ligacao.client;
+                ownsClient = ligacao.ownsClient;
 
                 await client.query('BEGIN');
                 transactionStarted = true;
 
                 const { rows } = await client.query(
-                    `SELECT estado
+                    `
+                    SELECT estado
                     FROM pedido
                     WHERE id_pedido = $1
-                    FOR UPDATE`,
+                    FOR UPDATE
+                    `,
                     [idPedido]
                 );
 
@@ -447,10 +618,13 @@ function criarRouterPedidos({ pool, authConfig }) {
                         ? 400
                         : 409;
 
-                    return res.status(status).json({ error: validacao.erro });
+                    return res.status(status).json({
+                        error: validacao.erro
+                    });
                 }
 
                 const { alteracoes } = validacao;
+
                 const parametros = [
                     alteracoes.estado,
                     alteracoes.motivo_recusa,
@@ -466,23 +640,25 @@ function criarRouterPedidos({ pool, authConfig }) {
                 }
 
                 const atualizacao = await client.query(
-                    `UPDATE pedido
+                    `
+                    UPDATE pedido
                     SET estado = $1,
                         motivo_recusa = $2${dataConclusaoSQL}
                     WHERE id_pedido = $3
-                    RETURNING id_pedido, estado, motivo_recusa, data_conclusao`,
+                    RETURNING id_pedido, estado, motivo_recusa, data_conclusao
+                    `,
                     parametros
                 );
 
                 await client.query('COMMIT');
                 transactionStarted = false;
 
-                return res.json({
+                return res.status(200).json({
                     mensagem: 'Estado do pedido atualizado com sucesso.',
                     pedido: atualizacao.rows[0]
                 });
             } catch (error) {
-                if (transactionStarted) {
+                if (transactionStarted && client) {
                     try {
                         await client.query('ROLLBACK');
                     } catch (rollbackError) {
@@ -502,7 +678,11 @@ function criarRouterPedidos({ pool, authConfig }) {
                     }
                 });
             } finally {
-                if (ownsClient && client) {
+                if (
+                    ownsClient &&
+                    client &&
+                    typeof client.release === 'function'
+                ) {
                     client.release();
                 }
             }
