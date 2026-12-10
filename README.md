@@ -356,6 +356,29 @@ relacionados, pelo que pode ser executado novamente sem duplicacoes. Nao executa
 em producao. Todas as contas do seed usam a password de desenvolvimento `Seed123!`
 e um hash Argon2id valido.
 
+### Exportação dos dados para CSV
+
+Os queries versionados por tabela estão em `backend/exports/queries/`. Para
+exportar os dados em ambiente de desenvolvimento, configurar `APP_ENV=development`
+e `DATABASE_URL`, e executar:
+
+```bash
+cd backend
+npm run export:csv
+```
+
+Os ficheiros são escritos em `backend/exports/csv/`, com separador `;`, codificação
+UTF-8 e datas em ISO 8601 UTC. O ficheiro `utilizador.csv` não inclui
+`palavra_passe`. O ficheiro `export-manifest.json` indica o número de registos
+por tabela.
+
+Para executar no Docker, é necessário que o backend esteja iniciado e que a
+variável `DATABASE_URL` aponte para a base de dados local. A exportação só é
+executada em `APP_ENV=development`.
+
+Pode ser necessário adicionar `auth_sessao.csv` em sistemas que tenham esta
+tabela aplicada pelas migrations. Este ficheiro não contém passwords.
+
 Para confirmar os pedidos de exemplo no `psql`:
 
 ```sql

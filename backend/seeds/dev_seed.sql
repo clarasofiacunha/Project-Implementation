@@ -41,7 +41,7 @@ WHERE id_pedido IN (
     )
 );
 
--- Eliminar os pedidos 
+-- Eliminar os pedidos
 
 DELETE FROM pedido
 WHERE id_colaborador IN (
@@ -69,8 +69,8 @@ INSERT INTO utilizador (nome, email, palavra_passe, cargo, equipa, setor, perfil
 VALUES
 ('Marta Silva','seed.marta@example.test','$argon2id$v=19$m=65536,t=3,p=4$Vu+Vx6KLpIeNWs82HGpHDw$lP/rz1Nlcg0R6w3YipeHmMHBt1zvOKVrKqFebmiZMx0','Analista','Finanças','Operações','colaborador',TRUE),
 ('Tiago Costa','seed.tiago@example.test','$argon2id$v=19$m=65536,t=3,p=4$Vu+Vx6KLpIeNWs82HGpHDw$lP/rz1Nlcg0R6w3YipeHmMHBt1zvOKVrKqFebmiZMx0','Gestor','Recursos Humanos','Pessoas','colaborador',TRUE),
-('Ines Rocha','seed.ines@example.test','$argon2id$v=19$m=65536,t=3,p=4$Vu+Vx6KLpIeNWs82HGpHDw$lP/rz1Nlcg0R6w3YipeHmMHBt1zvOKVrKqFebmiZMx0','Assistente','Jurídico','Conformidade','colaborador',TRUE),
-('Andre Santos','seed.andre@example.test','$argon2id$v=19$m=65536,t=3,p=4$Vu+Vx6KLpIeNWs82HGpHDw$lP/rz1Nlcg0R6w3YipeHmMHBt1zvOKVrKqFebmiZMx0','Analista','Finanças','Operações','colaborador',TRUE),
+('Inês Rocha','seed.ines@example.test','$argon2id$v=19$m=65536,t=3,p=4$Vu+Vx6KLpIeNWs82HGpHDw$lP/rz1Nlcg0R6w3YipeHmMHBt1zvOKVrKqFebmiZMx0','Assistente','Jurídico','Conformidade','colaborador',TRUE),
+('André Santos','seed.andre@example.test','$argon2id$v=19$m=65536,t=3,p=4$Vu+Vx6KLpIeNWs82HGpHDw$lP/rz1Nlcg0R6w3YipeHmMHBt1zvOKVrKqFebmiZMx0','Analista','Finanças','Operações','colaborador',TRUE),
 ('Beatriz Lima','seed.beatriz@example.test','$argon2id$v=19$m=65536,t=3,p=4$Vu+Vx6KLpIeNWs82HGpHDw$lP/rz1Nlcg0R6w3YipeHmMHBt1zvOKVrKqFebmiZMx0','Analista','Comercial','Comercial','colaborador',TRUE),
 ('Bruno Alves','seed.bruno@example.test','$argon2id$v=19$m=65536,t=3,p=4$Vu+Vx6KLpIeNWs82HGpHDw$lP/rz1Nlcg0R6w3YipeHmMHBt1zvOKVrKqFebmiZMx0','Gestor','Comercial','Comercial','colaborador',TRUE),
 ('Carolina Dias','seed.carolina@example.test','$argon2id$v=19$m=65536,t=3,p=4$Vu+Vx6KLpIeNWs82HGpHDw$lP/rz1Nlcg0R6w3YipeHmMHBt1zvOKVrKqFebmiZMx0','Designer','Marketing','Produto','colaborador',TRUE),
@@ -78,13 +78,13 @@ VALUES
 ('Daniela Tavares','seed.daniela@example.test','$argon2id$v=19$m=65536,t=3,p=4$Vu+Vx6KLpIeNWs82HGpHDw$lP/rz1Nlcg0R6w3YipeHmMHBt1zvOKVrKqFebmiZMx0','Assistente','Suporte ao Cliente','Operações','colaborador',TRUE),
 ('Duarte Martins','seed.duarte@example.test','$argon2id$v=19$m=65536,t=3,p=4$Vu+Vx6KLpIeNWs82HGpHDw$lP/rz1Nlcg0R6w3YipeHmMHBt1zvOKVrKqFebmiZMx0','Engenheiro de Software','Produto','Tecnologia','colaborador',TRUE),
 ('Eva Carvalho','seed.eva@example.test','$argon2id$v=19$m=65536,t=3,p=4$Vu+Vx6KLpIeNWs82HGpHDw$lP/rz1Nlcg0R6w3YipeHmMHBt1zvOKVrKqFebmiZMx0','Engenheiro de Dados','Dados e Analytics','Tecnologia','colaborador',TRUE),
-('Fabio Pires','seed.fabio@example.test','$argon2id$v=19$m=65536,t=3,p=4$Vu+Vx6KLpIeNWs82HGpHDw$lP/rz1Nlcg0R6w3YipeHmMHBt1zvOKVrKqFebmiZMx0','Engenheiro de Software','Engenharia','Tecnologia','colaborador',TRUE),
+('Fábio Pires','seed.fabio@example.test','$argon2id$v=19$m=65536,t=3,p=4$Vu+Vx6KLpIeNWs82HGpHDw$lP/rz1Nlcg0R6w3YipeHmMHBt1zvOKVrKqFebmiZMx0','Engenheiro de Software','Engenharia','Tecnologia','colaborador',TRUE),
 ('Francisca Gomes','seed.francisca@example.test','$argon2id$v=19$m=65536,t=3,p=4$Vu+Vx6KLpIeNWs82HGpHDw$lP/rz1Nlcg0R6w3YipeHmMHBt1zvOKVrKqFebmiZMx0','Assistente','Jurídico','Conformidade','colaborador',TRUE),
 ('Gabriel Sousa','seed.gabriel@example.test','$argon2id$v=19$m=65536,t=3,p=4$Vu+Vx6KLpIeNWs82HGpHDw$lP/rz1Nlcg0R6w3YipeHmMHBt1zvOKVrKqFebmiZMx0','Gestor','Comercial','Comercial','colaborador',TRUE),
 ('Helena Vieira','seed.helena@example.test','$argon2id$v=19$m=65536,t=3,p=4$Vu+Vx6KLpIeNWs82HGpHDw$lP/rz1Nlcg0R6w3YipeHmMHBt1zvOKVrKqFebmiZMx0','Assistente','Recursos Humanos','Pessoas','colaborador',TRUE),
 ('Hugo Faria','seed.hugo@example.test','$argon2id$v=19$m=65536,t=3,p=4$Vu+Vx6KLpIeNWs82HGpHDw$lP/rz1Nlcg0R6w3YipeHmMHBt1zvOKVrKqFebmiZMx0','Analista','Segurança','Conformidade','colaborador',TRUE),
 ('Joana Lopes','seed.joana@example.test','$argon2id$v=19$m=65536,t=3,p=4$Vu+Vx6KLpIeNWs82HGpHDw$lP/rz1Nlcg0R6w3YipeHmMHBt1zvOKVrKqFebmiZMx0','Designer','Marketing','Produto','colaborador',TRUE),
-('Leonor Cunha','seed.leonor@example.test','$argon2id$v=19$m=65536,t=3,p=4$Vu+Vx6KLpIeNWs82HGpHDw$lP/rz1Nlcg0R6w3YipeHmMHBt1zvOKVrKqFebmiZMx0','Product Manager','Produto','Produto','colaborador',TRUE),
+('Leonor Cunha','seed.leonor@example.test','$argon2id$v=19$m=65536,t=3,p=4$Vu+Vx6KLpIeNWs82HGpHDw$lP/rz1Nlcg0R6w3YipeHmMHBt1zvOKVrKqFebmiZMx0','Gestor de Produto','Produto','Produto','colaborador',TRUE),
 ('Lucas Pereira','seed.lucas@example.test','$argon2id$v=19$m=65536,t=3,p=4$Vu+Vx6KLpIeNWs82HGpHDw$lP/rz1Nlcg0R6w3YipeHmMHBt1zvOKVrKqFebmiZMx0','Técnico de Suporte','IT Support','Operações','colaborador',TRUE),
 ('Manuela Ramos','seed.manuela@example.test','$argon2id$v=19$m=65536,t=3,p=4$Vu+Vx6KLpIeNWs82HGpHDw$lP/rz1Nlcg0R6w3YipeHmMHBt1zvOKVrKqFebmiZMx0','Analista','Finanças','Financeiro','colaborador',TRUE),
 ('Nuno Barros','seed.nuno@example.test','$argon2id$v=19$m=65536,t=3,p=4$Vu+Vx6KLpIeNWs82HGpHDw$lP/rz1Nlcg0R6w3YipeHmMHBt1zvOKVrKqFebmiZMx0','Engenheiro de QA','QA','Tecnologia','colaborador',TRUE),
@@ -212,11 +212,11 @@ finalizados AS (
  ELSE NULL END data_conclusao,
  CASE WHEN estado='recusado'
  THEN (ARRAY[
-  'Licenca indisponivel para este perfil.',
-  'Pedido fora do catalogo aprovado.',
-  'Configuracao nao autorizada.',
-  'Ja existe uma instalacao equivalente.',
-  'A aprovacao da seguranca nao foi concedida.'
+  'Licença indisponível para este perfil.',
+  'Pedido fora do catálogo aprovado.',
+  'Configuração não autorizada.',
+  'Já existe uma instalação equivalente.',
+  'A aprovação da segurança não foi concedida.'
  ])[1+abs(hashtext('m'||i::text))%5] ELSE NULL END motivo_recusa
  FROM gerados g CROSS JOIN config cfg
 )
@@ -281,22 +281,22 @@ IF EXISTS (
  INSERT INTO intervencao (id_pedido,id_utilizador,data_hora,descricao)
  SELECT id_pedido,id_utilizador,data_intervencao,
  CASE ordem%5
-  WHEN 0 THEN 'Pedido validado e encaminhado para a equipa tecnica.'
-  WHEN 1 THEN 'Verificadas dependencias e configuracoes do equipamento.'
-  WHEN 2 THEN 'Instalacao ou ativacao executada junto do utilizador.'
-  WHEN 3 THEN 'Estado atualizado apos validacao tecnica.'
-  ELSE 'Intervencao registada com nota de acompanhamento.'
+  WHEN 0 THEN 'Pedido validado e encaminhado para a equipa técnica.'
+  WHEN 1 THEN 'Verificadas as dependências e configurações do equipamento.'
+  WHEN 2 THEN 'Instalação ou ativação executada junto do utilizador.'
+  WHEN 3 THEN 'Estado atualizado após validação técnica.'
+  ELSE 'Intervenção registada com nota de acompanhamento.'
  END
  FROM seed_intervencoes_geradas;
 ELSE
  INSERT INTO intervencao (id_pedido,data_hora,descricao)
  SELECT id_pedido,data_intervencao,
  CASE ordem%5
-  WHEN 0 THEN 'Pedido validado e encaminhado para a equipa tecnica.'
-  WHEN 1 THEN 'Verificadas dependencias e configuracoes do equipamento.'
-  WHEN 2 THEN 'Instalacao ou ativacao executada junto do utilizador.'
-  WHEN 3 THEN 'Estado atualizado apos validacao tecnica.'
-  ELSE 'Intervencao registada com nota de acompanhamento.'
+  WHEN 0 THEN 'Pedido validado e encaminhado para a equipa técnica.'
+  WHEN 1 THEN 'Verificadas as dependências e configurações do equipamento.'
+  WHEN 2 THEN 'Instalação ou ativação executada junto do utilizador.'
+  WHEN 3 THEN 'Estado atualizado após validação técnica.'
+  ELSE 'Intervenção registada com nota de acompanhamento.'
  END
  FROM seed_intervencoes_geradas;
 END IF;
@@ -327,11 +327,11 @@ IF EXISTS (
  WHERE table_schema='public' AND table_name='intervencao' AND column_name='id_utilizador'
 ) THEN
  INSERT INTO intervencao (id_pedido,id_utilizador,data_hora,descricao)
- SELECT id_pedido,id_utilizador,data_seg,'Seguimento concluido e informacao confirmada com o utilizador.'
+ SELECT id_pedido,id_utilizador,data_seg,'Seguimento concluído e informação confirmada com o utilizador.'
  FROM seed_intervencoes_segunda;
 ELSE
  INSERT INTO intervencao (id_pedido,data_hora,descricao)
- SELECT id_pedido,data_seg,'Seguimento concluido e informacao confirmada com o utilizador.'
+ SELECT id_pedido,data_seg,'Seguimento concluído e informação confirmada com o utilizador.'
  FROM seed_intervencoes_segunda;
 END IF;
 END;
@@ -383,9 +383,9 @@ INSERT INTO agendamento (id_pedido,id_responsavel,tipo,data_hora,local,estado)
 SELECT id_pedido,id_responsavel,
 CASE WHEN ordem%2=0 THEN 'levantamento' ELSE 'entrega' END::tipo_agendamento,
 data_agendamento,
-CASE WHEN ordem%3=0 THEN 'Rececao - Edificio A'
-     WHEN ordem%3=1 THEN 'Escritorio do colaborador'
-     ELSE 'Rececao - Edificio B' END,
+CASE WHEN ordem%3=0 THEN 'Receção - Edifício A'
+     WHEN ordem%3=1 THEN 'Escritório do colaborador'
+     ELSE 'Receção - Edifício B' END,
 estado_agendamento
 FROM gerados;
 
