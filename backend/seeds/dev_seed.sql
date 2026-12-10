@@ -244,7 +244,11 @@ BEGIN
 END;
 $$;
 
-WITH seed_pedidos AS (
+WITH config AS (
+ SELECT COALESCE(NULLIF(current_setting('app.seed_reference_date', true),'')::date,
+                 clock_timestamp()::date) ref_date
+),
+seed_pedidos AS (
  SELECT p.*, row_number() OVER (ORDER BY p.id_pedido) ordem
  FROM pedido p JOIN utilizador u ON u.id_utilizador=p.id_colaborador
  WHERE lower(u.email) LIKE 'seed.%@example.test'
@@ -252,12 +256,17 @@ WITH seed_pedidos AS (
 selecionados AS (
  SELECT *,
  COALESCE(id_tecnico,(SELECT id_utilizador FROM utilizador WHERE perfil='tecnico' AND lower(email) LIKE 'seed.%@example.test' ORDER BY id_utilizador LIMIT 1)) id_utilizador,
- CASE WHEN estado='concluido'
+ CASE
+      WHEN estado='concluido'
       THEN data_conclusao-((2+abs(hashtext('i'||id_pedido::text))%20)*interval '1 hour')
-      ELSE data_criacao_pedido+((1+abs(hashtext('i'||id_pedido::text))%72)*interval '1 hour')
+      ELSE LEAST(
+        (cfg.ref_date + 1)::timestamp AT TIME ZONE 'UTC' - interval '1 second',
+        data_criacao_pedido+((1+abs(hashtext('i'||id_pedido::text))%72)*interval '1 hour')
+        )
  END data_intervencao
- FROM seed_pedidos
- WHERE estado<> 'pendente' AND (ordem%4<>0 OR estado='concluido')
+ FROM seed_pedidos CROSS JOIN config cfg
+ WHERE estado IN ('em_analise','em_execucao','concluido')
+   AND (ordem%4<>0 OR estado='concluido')
 )
 SELECT *
 INTO TEMP seed_intervencoes_geradas
@@ -358,8 +367,9 @@ gerados AS (
       ELSE 'agendado' END::estado_agendamento estado_agendamento,
   CASE
    WHEN estado='concluido'
-   THEN GREATEST(data_criacao_pedido+interval '1 hour',
-        data_conclusao-((2+abs(hashtext('a'||id_pedido::text))%48)*interval '1 hour'))
+   THEN data_criacao_pedido
+     + (data_conclusao-data_criacao_pedido)
+     * (0.25+(abs(hashtext('a'||id_pedido::text))%50)/100.0)
    WHEN estado='cancelado'
    THEN data_criacao_pedido+((1+abs(hashtext('a'||id_pedido::text))%5)*interval '1 day')
    ELSE GREATEST(data_criacao_pedido+interval '1 day',
