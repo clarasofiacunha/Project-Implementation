@@ -10,7 +10,7 @@ function createAuthRouter(options) {
     const authenticate = createAuthenticate(options);
     const sessions = createAuthSessionsRepository(options.pool);
     const limitLogin = createLoginRateLimit(options.loginRateLimit);
-
+    
     router.use((_req, res, next) => {
         res.set('Cache-Control', 'no-store');
         next();
