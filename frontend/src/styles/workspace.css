@@ -3,7 +3,7 @@
 .site-header .logo-link { width: 40px; height: 40px; border-radius: 10px; }
 .site-header .logo-mark { width: 32px; height: 32px; }
 .site-header .logo-link[aria-current="page"] { background: #add8ef; color: #1c344b; }
-.header-top { display: flex; min-height: 60px; align-items: center; gap: 18px; padding: 7px clamp(12px, 2vw, 24px) 7px clamp(16px, 2.5vw, 36px); }
+.header-top { display: flex; min-height: 60px; align-items: center; gap: 18px; padding: 7px clamp(8px, 1vw, 12px) 7px clamp(16px, 2.5vw, 36px); }
 .account { display: flex; align-items: center; gap: 11px; margin-left: auto; }
 .account-menu { position: relative; }
 .account-profile { display: inline-flex; min-width: 0; align-items: center; gap: 9px; padding: 3px 5px; border: 0; border-radius: 9px; background: transparent; color: inherit; text-align: left; transition: background-color .22s ease; }
@@ -199,7 +199,7 @@
   .account-card { min-height: 215px; }
 }
 @media (max-width: 520px) {
-  .header-top { min-height: 56px; padding: 6px 12px 6px 16px; gap: 4px; }
+  .header-top { min-height: 56px; padding: 6px 8px 6px 16px; gap: 4px; }
   .account { margin-left: auto; }
   .account-menu .avatar { display: grid; }
   .account-text { max-width: 90px; }
