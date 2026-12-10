@@ -43,6 +43,7 @@ export default function NewRequestPage() {
   const busyRef = useRef(false)
   const firstSoftwareRef = useRef(null)
   const confirmationRef = useRef(null)
+  const confirmationOriginRef = useRef(null)
   const hasChanges = Object.values(values).some(Boolean)
   const softwareNames = [...new Set(software.map(item => item.nome))]
   const knownVersions = [...new Set(software.filter(item => item.nome === values.softwareName).map(item => item.versao).filter(Boolean))]
@@ -128,9 +129,9 @@ export default function NewRequestPage() {
     }
   }
 
-  function cancel() {
+  function cancel(event) {
     if (busyRef.current) return
-    if (hasChanges) { setPendingAction('cancel'); return }
+    if (hasChanges) { confirmationOriginRef.current = event.currentTarget; setPendingAction('cancel'); return }
     window.location.assign('/requests')
   }
 
@@ -143,10 +144,15 @@ export default function NewRequestPage() {
     firstSoftwareRef.current?.focus()
   }
 
-  function clear() {
+  function clear(event) {
     if (busyRef.current) return
-    if (hasChanges) { setPendingAction('clear'); return }
+    if (hasChanges) { confirmationOriginRef.current = event.currentTarget; setPendingAction('clear'); return }
     clearFields()
+  }
+
+  function dismissConfirmation() {
+    setPendingAction(null)
+    confirmationOriginRef.current?.focus()
   }
 
   function confirmAction() {
@@ -201,12 +207,16 @@ export default function NewRequestPage() {
         <section className="request-information" aria-label="Informação do pedido"><h3>Informação do pedido</h3><div className="request-information-grid"><div><span>Colaborador</span><strong>{user.nome}</strong></div><div><span>Data de criação</span><strong>Definida após a submissão</strong></div></div></section>
         {message && <p className="form-error" role="alert">{message}</p>}
         <div className="request-actions"><button type="button" className="request-secondary" disabled={busy} onClick={clear}>Limpar</button><button type="button" className="request-secondary" disabled={busy} onClick={cancel}>Cancelar</button><button type="submit" disabled={busy || loading || loadError || software.length === 0 || Boolean(duplicate) || Boolean(pendingAction)}>{busy ? 'A enviar…' : 'Submeter pedido'}</button></div>
-        {pendingAction && <section ref={confirmationRef} className="request-confirmation" role="alert" tabIndex={-1} aria-labelledby="request-confirmation-title">
-          <div><h3 id="request-confirmation-title">{pendingAction === 'clear' ? 'Limpar formulário?' : 'Cancelar pedido?'}</h3><p>Os dados introduzidos serão perdidos.</p></div>
-          <div className="request-confirmation-actions"><button type="button" className="request-secondary" onClick={() => setPendingAction(null)}>Voltar ao formulário</button><button type="button" onClick={confirmAction}>{pendingAction === 'clear' ? 'Confirmar limpeza' : 'Confirmar cancelamento'}</button></div>
-        </section>}
       </form>
     </section>
+    {pendingAction && <section ref={confirmationRef} className="request-confirmation" role="alertdialog" tabIndex={-1} aria-labelledby="request-confirmation-title" aria-describedby="request-confirmation-description" onKeyDown={event => { if (event.key === 'Escape') { event.preventDefault(); dismissConfirmation() } }}>
+      <div className="request-confirmation-main">
+        <span className="request-confirmation-icon" aria-hidden="true">!</span>
+        <div className="request-confirmation-copy"><span className="request-confirmation-kicker">CONFIRMAÇÃO</span><h3 id="request-confirmation-title">{pendingAction === 'clear' ? 'Limpar formulário?' : 'Cancelar pedido?'}</h3><p id="request-confirmation-description">Os dados introduzidos serão perdidos.</p></div>
+        <button type="button" className="request-confirmation-close" aria-label="Fechar confirmação" onClick={dismissConfirmation}>×</button>
+      </div>
+      <div className="request-confirmation-actions"><button type="button" className="request-secondary" onClick={dismissConfirmation}>Manter dados</button><button type="button" onClick={confirmAction}>{pendingAction === 'clear' ? 'Sim, limpar' : 'Sim, cancelar'}</button></div>
+    </section>}
     {duplicate && <section className="duplicate-notice" role="alert"><div className="duplicate-symbol" aria-hidden="true">!</div><div><h2>Pedido ativo encontrado</h2><p>Já existe um pedido ativo para este software.</p>{duplicate.id_pedido && <p>Pedido #{duplicate.id_pedido}{duplicate.estado ? ` · Estado: ${duplicate.estado.replaceAll('_', ' ')}` : ''}. <a href={`/requests/${duplicate.id_pedido}`}>Ver pedido existente</a></p>}<p>Deseja criar outro pedido para o mesmo software?</p><div className="request-actions"><button type="button" className="request-secondary" disabled={busy} onClick={() => setDuplicate(null)}>Voltar ao formulário</button><button type="button" disabled={busy} onClick={() => submit(true)}>Confirmar e criar</button></div></div></section>}
   </div>
 }
