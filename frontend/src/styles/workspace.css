@@ -119,6 +119,14 @@ fieldset.request-field { margin: 0; padding: 0; border: 0; }
 .request-actions { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 10px; padding-top: 22px; border-top: 1px solid #53627d; }
 .request-actions button { min-height: 43px; padding: 10px 19px; border: 1px solid #add8ef; border-radius: 9px; background: #add8ef; color: #1c344b; font-size: 13px; font-weight: 800; }
 .request-actions .request-secondary { border-color: #91a5bd; background: transparent; color: #eef4fa; }
+.request-confirmation { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 18px; padding: 18px 20px; border: 1px solid #e4c185; border-radius: 12px; background: #51493f; color: #fff3da; }
+.request-confirmation:focus-visible { outline: 2px solid #cceaf8; outline-offset: 3px; }
+.request-confirmation h3 { margin: 0 0 5px; font-size: 16px; }
+.request-confirmation p { margin: 0; font-size: 13px; }
+.request-confirmation-actions { display: flex; flex-wrap: wrap; gap: 10px; }
+.request-confirmation-actions button { min-height: 40px; padding: 9px 14px; border: 1px solid #add8ef; border-radius: 8px; background: #add8ef; color: #1c344b; font-size: 13px; font-weight: 800; }
+.request-confirmation-actions .request-secondary { border-color: #c1ccdc; background: transparent; color: #fff3da; }
+.request-confirmation-actions button:focus-visible { outline: 2px solid #cceaf8; outline-offset: 3px; }
 .duplicate-notice { display: flex; gap: 15px; margin-top: 20px; padding: 22px 26px; border: 1px solid #e4c185; border-radius: 16px; background: #51493f; color: #fff3da; font-size: 13px; line-height: 1.5; }
 .duplicate-symbol { display: grid; width: 31px; height: 31px; flex: 0 0 auto; place-items: center; border-radius: 50%; background: #f2c56b; color: #3a3021; font-weight: 900; }
 .duplicate-notice > div:last-child { flex: 1; }

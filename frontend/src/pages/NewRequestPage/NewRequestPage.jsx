@@ -38,9 +38,12 @@ export default function NewRequestPage() {
   const [errors, setErrors] = useState({})
   const [message, setMessage] = useState('')
   const [duplicate, setDuplicate] = useState(null)
+  const [pendingAction, setPendingAction] = useState(null)
   const [busy, setBusy] = useState(false)
   const busyRef = useRef(false)
   const firstSoftwareRef = useRef(null)
+  const confirmationRef = useRef(null)
+  const hasChanges = Object.values(values).some(Boolean)
   const softwareNames = [...new Set(software.map(item => item.nome))]
   const knownVersions = [...new Set(software.filter(item => item.nome === values.softwareName).map(item => item.versao).filter(Boolean))]
   const defaultSoftware = software.find(item => String(item.id_software) === values.idSoftware)
@@ -64,11 +67,16 @@ export default function NewRequestPage() {
     return () => controller.abort()
   }, [token])
 
+  useEffect(() => {
+    if (pendingAction) confirmationRef.current?.focus()
+  }, [pendingAction])
+
   function change(field, value) {
     setValues(current => ({ ...current, [field]: value }))
     setErrors(current => ({ ...current, [field]: '' }))
     setMessage('')
     setDuplicate(null)
+    setPendingAction(null)
   }
 
   function chooseSoftware(name) {
@@ -77,6 +85,7 @@ export default function NewRequestPage() {
     setErrors(current => ({ ...current, softwareName: '' }))
     setMessage('')
     setDuplicate(null)
+    setPendingAction(null)
   }
 
   function validate() {
@@ -89,7 +98,7 @@ export default function NewRequestPage() {
   }
 
   async function submit(confirmar = false) {
-    if (busyRef.current || !validate()) return
+    if (busyRef.current || pendingAction || !validate()) return
     busyRef.current = true
     setBusy(true)
     setMessage('')
@@ -121,17 +130,28 @@ export default function NewRequestPage() {
 
   function cancel() {
     if (busyRef.current) return
-    if (Object.values(values).some(Boolean) && !window.confirm('Abandonar o pedido? Os dados introduzidos serão perdidos.')) return
+    if (hasChanges) { setPendingAction('cancel'); return }
     window.location.assign('/requests')
   }
 
-  function clear() {
-    if (busyRef.current) return
+  function clearFields() {
     setValues(empty)
     setErrors({})
     setMessage('')
     setDuplicate(null)
+    setPendingAction(null)
     firstSoftwareRef.current?.focus()
+  }
+
+  function clear() {
+    if (busyRef.current) return
+    if (hasChanges) { setPendingAction('clear'); return }
+    clearFields()
+  }
+
+  function confirmAction() {
+    if (pendingAction === 'clear') clearFields()
+    if (pendingAction === 'cancel') window.location.assign('/requests')
   }
 
   if (user.perfil !== 'colaborador') return <section className="utility-card"><p role="alert">Apenas colaboradores podem criar pedidos.</p></section>
@@ -180,7 +200,11 @@ export default function NewRequestPage() {
         </div>
         <section className="request-information" aria-label="Informação do pedido"><h3>Informação do pedido</h3><div className="request-information-grid"><div><span>Colaborador</span><strong>{user.nome}</strong></div><div><span>Data de criação</span><strong>Definida após a submissão</strong></div></div></section>
         {message && <p className="form-error" role="alert">{message}</p>}
-        <div className="request-actions"><button type="button" className="request-secondary" disabled={busy} onClick={clear}>Limpar</button><button type="button" className="request-secondary" disabled={busy} onClick={cancel}>Cancelar</button><button type="submit" disabled={busy || loading || loadError || software.length === 0 || Boolean(duplicate)}>{busy ? 'A enviar…' : 'Submeter pedido'}</button></div>
+        <div className="request-actions"><button type="button" className="request-secondary" disabled={busy} onClick={clear}>Limpar</button><button type="button" className="request-secondary" disabled={busy} onClick={cancel}>Cancelar</button><button type="submit" disabled={busy || loading || loadError || software.length === 0 || Boolean(duplicate) || Boolean(pendingAction)}>{busy ? 'A enviar…' : 'Submeter pedido'}</button></div>
+        {pendingAction && <section ref={confirmationRef} className="request-confirmation" role="alert" tabIndex={-1} aria-labelledby="request-confirmation-title">
+          <div><h3 id="request-confirmation-title">{pendingAction === 'clear' ? 'Limpar formulário?' : 'Cancelar pedido?'}</h3><p>Os dados introduzidos serão perdidos.</p></div>
+          <div className="request-confirmation-actions"><button type="button" className="request-secondary" onClick={() => setPendingAction(null)}>Voltar ao formulário</button><button type="button" onClick={confirmAction}>{pendingAction === 'clear' ? 'Confirmar limpeza' : 'Confirmar cancelamento'}</button></div>
+        </section>}
       </form>
     </section>
     {duplicate && <section className="duplicate-notice" role="alert"><div className="duplicate-symbol" aria-hidden="true">!</div><div><h2>Pedido ativo encontrado</h2><p>Já existe um pedido ativo para este software.</p>{duplicate.id_pedido && <p>Pedido #{duplicate.id_pedido}{duplicate.estado ? ` · Estado: ${duplicate.estado.replaceAll('_', ' ')}` : ''}. <a href={`/requests/${duplicate.id_pedido}`}>Ver pedido existente</a></p>}<p>Deseja criar outro pedido para o mesmo software?</p><div className="request-actions"><button type="button" className="request-secondary" disabled={busy} onClick={() => setDuplicate(null)}>Voltar ao formulário</button><button type="button" disabled={busy} onClick={() => submit(true)}>Confirmar e criar</button></div></div></section>}
