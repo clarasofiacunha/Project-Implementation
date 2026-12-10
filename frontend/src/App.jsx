@@ -12,9 +12,10 @@ function Routes() {
     return null
   }
   if (path === '/login') return <LoginPage />
-  const page = routes[path]
+  const detail = path.match(/^\/requests\/([1-9]\d*)$/)
+  const page = detail ? routes['/requests'] : routes[path]
   if (!page) return <NotFoundPage />
-  return <ProtectedRoute path={path} page={page}><PrivateLayout path={path} page={page} /></ProtectedRoute>
+  return <ProtectedRoute path={path} page={page}><PrivateLayout path={path} page={page} requestId={detail?.[1]} /></ProtectedRoute>
 }
 
 export default function App() { return <AuthProvider><Routes /></AuthProvider> }

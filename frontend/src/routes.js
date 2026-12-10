@@ -1,12 +1,12 @@
-export const labels = { colaborador: 'Employee', tecnico: 'Technician', administrador: 'Administrator' }
+export const labels = { colaborador: 'Colaborador', tecnico: 'Técnico', administrador: 'Administrador' }
 export const routes = {
-  '/': { title: 'Home', profiles: Object.keys(labels) },
-  '/requests': { title: 'Requests', profiles: Object.keys(labels) },
-  '/new-request': { title: 'New request', profiles: Object.keys(labels) },
-  '/team': { title: 'Technical team', profiles: ['tecnico', 'administrador'] },
-  '/admin': { title: 'Administration', profiles: ['administrador'] },
-  '/profile': { title: 'My profile', profiles: Object.keys(labels) },
-  '/help': { title: 'Help', profiles: Object.keys(labels) },
+  '/': { title: 'Início', profiles: Object.keys(labels) },
+  '/requests': { title: 'Pedidos', profiles: Object.keys(labels) },
+  '/new-request': { title: 'Novo pedido', profiles: ['colaborador'] },
+  '/team': { title: 'Equipa técnica', profiles: ['tecnico', 'administrador'] },
+  '/admin': { title: 'Administração', profiles: ['administrador'] },
+  '/profile': { title: 'O meu perfil', profiles: Object.keys(labels) },
+  '/help': { title: 'Ajuda', profiles: Object.keys(labels) },
 }
 
 export const legacyRoutes = {
