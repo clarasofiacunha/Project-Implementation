@@ -4,6 +4,7 @@ import { useAuth } from '../../auth/AuthContext.jsx'
 const api = import.meta.env.VITE_API_URL || ''
 const empty = { softwareName: '', idSoftware: '', requestedVersion: '', tipo: '', urgencia: '' }
 const urgencyLabels = ['Muito baixa', 'Baixa', 'Normal', 'Alta', 'Muito alta']
+const requestStates = { pendente: 'Pendente', em_analise: 'Em análise', em_execucao: 'Em execução', concluido: 'Concluído', cancelado: 'Cancelado', recusado: 'Recusado' }
 const versionComparer = new Intl.Collator('pt-PT', { numeric: true, sensitivity: 'base' })
 
 function latestCatalogEntry(items) {
@@ -43,6 +44,8 @@ export default function NewRequestPage() {
   const busyRef = useRef(false)
   const firstSoftwareRef = useRef(null)
   const confirmationRef = useRef(null)
+  const duplicateRef = useRef(null)
+  const submitButtonRef = useRef(null)
   const confirmationOriginRef = useRef(null)
   const hasChanges = Object.values(values).some(Boolean)
   const softwareNames = [...new Set(software.map(item => item.nome))]
@@ -71,6 +74,10 @@ export default function NewRequestPage() {
   useEffect(() => {
     if (pendingAction) confirmationRef.current?.focus()
   }, [pendingAction])
+
+  useEffect(() => {
+    if (duplicate) duplicateRef.current?.focus()
+  }, [duplicate])
 
   function change(field, value) {
     setValues(current => ({ ...current, [field]: value }))
@@ -103,7 +110,7 @@ export default function NewRequestPage() {
     busyRef.current = true
     setBusy(true)
     setMessage('')
-    setDuplicate(null)
+    if (!confirmar) setDuplicate(null)
     try {
       const response = await fetch(`${api}/api/pedidos`, {
         method: 'POST',
@@ -114,14 +121,17 @@ export default function NewRequestPage() {
       if (response.status === 409 && data?.error?.code === 'ACTIVE_REQUEST_EXISTS') {
         setDuplicate(data.pedido ?? {})
       } else if (!response.ok) {
+        setDuplicate(null)
         if (Array.isArray(data?.error?.campos)) setErrors(Object.fromEntries(data.error.campos.map(({ campo, mensagem }) => [campo, mensagem])))
         setMessage(data?.error?.message || 'Não foi possível criar o pedido. Tente novamente.')
       } else if (Number.isSafeInteger(Number(data?.pedido?.id_pedido)) && Number(data.pedido.id_pedido) > 0) {
         window.location.assign(`/requests/${data.pedido.id_pedido}`)
       } else {
+        setDuplicate(null)
         setMessage('Resposta inesperada do servidor. Consulte os seus pedidos antes de tentar novamente.')
       }
     } catch {
+      setDuplicate(null)
       setMessage('Não foi possível comunicar com o servidor. Consulte os seus pedidos antes de tentar novamente.')
     } finally {
       busyRef.current = false
@@ -131,7 +141,7 @@ export default function NewRequestPage() {
 
   function cancel(event) {
     if (busyRef.current) return
-    if (hasChanges) { confirmationOriginRef.current = event.currentTarget; setPendingAction('cancel'); return }
+    if (hasChanges) { setDuplicate(null); confirmationOriginRef.current = event.currentTarget; setPendingAction('cancel'); return }
     window.location.assign('/requests')
   }
 
@@ -146,13 +156,18 @@ export default function NewRequestPage() {
 
   function clear(event) {
     if (busyRef.current) return
-    if (hasChanges) { confirmationOriginRef.current = event.currentTarget; setPendingAction('clear'); return }
+    if (hasChanges) { setDuplicate(null); confirmationOriginRef.current = event.currentTarget; setPendingAction('clear'); return }
     clearFields()
   }
 
   function dismissConfirmation() {
     setPendingAction(null)
     confirmationOriginRef.current?.focus()
+  }
+
+  function dismissDuplicate() {
+    setDuplicate(null)
+    requestAnimationFrame(() => submitButtonRef.current?.focus())
   }
 
   function confirmAction() {
@@ -206,7 +221,7 @@ export default function NewRequestPage() {
         </div>
         <section className="request-information" aria-label="Informação do pedido"><h3>Informação do pedido</h3><div className="request-information-grid"><div><span>Colaborador</span><strong>{user.nome}</strong></div><div><span>Data de criação</span><strong>Definida após a submissão</strong></div></div></section>
         {message && <p className="form-error" role="alert">{message}</p>}
-        <div className="request-actions"><button type="button" className="request-secondary" disabled={busy} onClick={clear}>Limpar</button><button type="button" className="request-secondary" disabled={busy} onClick={cancel}>Cancelar</button><button type="submit" disabled={busy || loading || loadError || software.length === 0 || Boolean(duplicate) || Boolean(pendingAction)}>{busy ? 'A enviar…' : 'Submeter pedido'}</button></div>
+        <div className="request-actions"><button type="button" className="request-secondary" disabled={busy} onClick={clear}>Limpar</button><button type="button" className="request-secondary" disabled={busy} onClick={cancel}>Cancelar</button><button ref={submitButtonRef} type="submit" disabled={busy || loading || loadError || software.length === 0 || Boolean(duplicate) || Boolean(pendingAction)}>{busy ? 'A enviar…' : 'Submeter pedido'}</button></div>
       </form>
     </section>
     {pendingAction && <section ref={confirmationRef} className="request-confirmation" role="alertdialog" tabIndex={-1} aria-labelledby="request-confirmation-title" aria-describedby="request-confirmation-description" onKeyDown={event => { if (event.key === 'Escape') { event.preventDefault(); dismissConfirmation() } }}>
@@ -217,6 +232,13 @@ export default function NewRequestPage() {
       </div>
       <div className="request-confirmation-actions"><button type="button" onClick={confirmAction}>{pendingAction === 'clear' ? 'Sim, limpar' : 'Sim, cancelar'}</button></div>
     </section>}
-    {duplicate && <section className="duplicate-notice" role="alert"><div className="duplicate-symbol" aria-hidden="true">!</div><div><h2>Pedido ativo encontrado</h2><p>Já existe um pedido ativo para este software.</p>{duplicate.id_pedido && <p>Pedido #{duplicate.id_pedido}{duplicate.estado ? ` · Estado: ${duplicate.estado.replaceAll('_', ' ')}` : ''}. <a href={`/requests/${duplicate.id_pedido}`}>Ver pedido existente</a></p>}<p>Deseja criar outro pedido para o mesmo software?</p><div className="request-actions"><button type="button" className="request-secondary" disabled={busy} onClick={() => setDuplicate(null)}>Voltar ao formulário</button><button type="button" disabled={busy} onClick={() => submit(true)}>Confirmar e criar</button></div></div></section>}
+    {duplicate && <section ref={duplicateRef} className="request-confirmation request-duplicate-toast" role="alertdialog" tabIndex={-1} aria-labelledby="duplicate-title" aria-describedby="duplicate-description" onKeyDown={event => { if (event.key === 'Escape' && !busy) { event.preventDefault(); dismissDuplicate() } }}>
+      <div className="request-confirmation-main">
+        <span className="request-confirmation-icon" aria-hidden="true">!</span>
+        <div className="request-confirmation-copy"><span className="request-confirmation-kicker">PEDIDO DUPLICADO</span><h2 id="duplicate-title">Pedido ativo encontrado</h2><p id="duplicate-description">Já existe um pedido ativo para este software.</p>{duplicate.id_pedido && <p>Pedido #{duplicate.id_pedido}{duplicate.estado ? ` · ${requestStates[duplicate.estado] || duplicate.estado}` : ''}. <a href={`/requests/${duplicate.id_pedido}`}>Ver pedido existente</a></p>}<p>Deseja criar outro pedido?</p></div>
+        <button type="button" className="request-confirmation-close" aria-label="Voltar ao formulário" disabled={busy} onClick={dismissDuplicate}>×</button>
+      </div>
+      <div className="request-confirmation-actions"><button type="button" className="request-secondary" disabled={busy} onClick={dismissDuplicate}>Voltar</button><button type="button" disabled={busy} onClick={() => submit(true)}>{busy ? 'A criar…' : 'Confirmar e criar'}</button></div>
+    </section>}
   </div>
 }
