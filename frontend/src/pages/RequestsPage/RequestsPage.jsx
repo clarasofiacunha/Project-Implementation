@@ -259,7 +259,7 @@ export default function RequestsPage({ id }) {
       setStatus('loading')
       setListRefresh(value => value + 1)
     } catch (error) {
-      setCancelError(error.message || 'Não foi possível comunicar com o servidor. Tente novamente.')
+      setCancelError(error instanceof TypeError ? 'Não foi possível comunicar com o servidor. Tente novamente.' : error instanceof SyntaxError ? 'Resposta inesperada do servidor. Consulte os pedidos antes de tentar novamente.' : error.message || 'Não foi possível cancelar o pedido.')
     } finally {
       cancelBusyRef.current = false
       setCancelBusy(false)
