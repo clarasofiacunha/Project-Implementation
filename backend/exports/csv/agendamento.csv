@@ -1,181 +1,630 @@
 ﻿id_agendamento;id_pedido;id_responsavel;tipo;data_hora;local;estado
-15;15;25;entrega;2026-12-11T00:00:00.000Z;Receção - Edifício A;agendado
-21;21;24;entrega;2026-12-11T00:00:00.000Z;Receção - Edifício A;agendado
-23;23;22;entrega;2026-12-11T00:00:00.000Z;Receção - Edifício B;agendado
-27;27;25;entrega;2026-12-11T00:00:00.000Z;Receção - Edifício A;agendado
-34;34;23;levantamento;2026-12-11T00:00:00.000Z;Escritório do colaborador;agendado
-49;104;25;levantamento;2026-12-11T00:00:00.000Z;Receção - Edifício B;agendado
-59;114;23;levantamento;2026-12-11T00:00:00.000Z;Receção - Edifício A;agendado
-78;133;23;entrega;2026-12-11T00:00:00.000Z;Escritório do colaborador;agendado
-95;205;25;entrega;2026-12-11T00:00:00.000Z;Escritório do colaborador;agendado
-140;305;22;entrega;2026-12-11T00:00:00.000Z;Receção - Edifício B;agendado
-161;326;25;levantamento;2026-12-11T00:00:00.000Z;Receção - Edifício B;agendado
-54;109;25;entrega;2026-12-12T00:00:00.000Z;Escritório do colaborador;agendado
-85;140;23;levantamento;2026-12-12T00:00:00.000Z;Receção - Edifício B;agendado
-93;203;23;entrega;2026-12-12T00:00:00.000Z;Receção - Edifício B;agendado
-100;210;25;levantamento;2026-12-12T00:00:00.000Z;Receção - Edifício A;agendado
-104;214;22;levantamento;2026-12-12T00:00:00.000Z;Escritório do colaborador;agendado
-122;232;24;levantamento;2026-12-12T00:00:00.000Z;Escritório do colaborador;agendado
-83;138;25;levantamento;2026-12-13T00:00:00.000Z;Receção - Edifício A;agendado
-123;233;25;entrega;2026-12-13T00:00:00.000Z;Receção - Edifício B;agendado
-126;236;25;levantamento;2026-12-13T00:00:00.000Z;Receção - Edifício B;agendado
-133;243;23;entrega;2026-12-13T00:00:00.000Z;Receção - Edifício A;agendado
-172;337;22;entrega;2026-12-13T00:00:00.000Z;Escritório do colaborador;agendado
-94;204;24;levantamento;2026-12-14T00:00:00.000Z;Receção - Edifício A;agendado
-96;206;22;levantamento;2026-12-14T00:00:00.000Z;Receção - Edifício B;agendado
-129;239;23;entrega;2026-12-14T00:00:00.000Z;Receção - Edifício B;agendado
-166;331;23;entrega;2026-12-14T00:00:00.000Z;Escritório do colaborador;agendado
-56;111;22;entrega;2026-12-15T00:00:00.000Z;Receção - Edifício A;agendado
-69;124;23;levantamento;2026-12-15T00:00:00.000Z;Escritório do colaborador;agendado
-82;137;25;entrega;2026-12-15T00:00:00.000Z;Receção - Edifício B;agendado
-108;218;25;levantamento;2026-12-15T00:00:00.000Z;Receção - Edifício B;agendado
-152;317;25;entrega;2026-12-15T00:00:00.000Z;Receção - Edifício B;agendado
-159;324;24;levantamento;2026-12-15T00:00:00.000Z;Receção - Edifício A;agendado
-170;335;25;entrega;2026-12-15T00:00:00.000Z;Receção - Edifício B;agendado
-20;20;23;levantamento;2026-12-16T00:00:00.000Z;Receção - Edifício B;agendado
-35;35;22;entrega;2026-12-16T00:00:00.000Z;Receção - Edifício B;agendado
-60;115;22;entrega;2026-12-16T00:00:00.000Z;Escritório do colaborador;agendado
-62;117;22;entrega;2026-12-16T00:00:00.000Z;Receção - Edifício A;agendado
-163;328;25;levantamento;2026-12-16T00:00:00.000Z;Escritório do colaborador;agendado
-5;5;23;entrega;2026-12-17T00:00:00.000Z;Receção - Edifício B;agendado
-47;102;23;levantamento;2026-12-17T00:00:00.000Z;Receção - Edifício A;agendado
-68;123;25;entrega;2026-12-17T00:00:00.000Z;Receção - Edifício A;agendado
-81;136;22;levantamento;2026-12-17T00:00:00.000Z;Escritório do colaborador;agendado
-134;244;24;levantamento;2026-12-17T00:00:00.000Z;Escritório do colaborador;agendado
-136;301;23;entrega;2026-12-17T00:00:00.000Z;Escritório do colaborador;agendado
-147;312;22;levantamento;2026-12-17T00:00:00.000Z;Receção - Edifício A;agendado
-157;322;23;levantamento;2026-12-17T00:00:00.000Z;Escritório do colaborador;agendado
-169;334;24;levantamento;2026-12-17T00:00:00.000Z;Escritório do colaborador;agendado
-9;9;22;entrega;2026-12-18T00:00:00.000Z;Receção - Edifício A;agendado
-11;11;25;entrega;2026-12-18T00:00:00.000Z;Receção - Edifício B;agendado
-42;42;23;levantamento;2026-12-18T00:00:00.000Z;Receção - Edifício A;agendado
-50;105;22;entrega;2026-12-18T00:00:00.000Z;Receção - Edifício A;agendado
-77;132;24;levantamento;2026-12-18T00:00:00.000Z;Receção - Edifício A;agendado
-113;223;23;entrega;2026-12-18T00:00:00.000Z;Escritório do colaborador;agendado
-143;308;25;levantamento;2026-12-18T00:00:00.000Z;Receção - Edifício B;agendado
-148;313;25;entrega;2026-12-18T00:00:00.000Z;Escritório do colaborador;agendado
-25;25;23;entrega;2026-12-19T00:00:00.000Z;Escritório do colaborador;agendado
-55;110;25;levantamento;2026-12-19T00:00:00.000Z;Receção - Edifício B;agendado
-98;208;22;levantamento;2026-12-19T00:00:00.000Z;Escritório do colaborador;agendado
-154;319;22;entrega;2026-12-19T00:00:00.000Z;Escritório do colaborador;agendado
-3;3;22;entrega;2026-12-20T00:00:00.000Z;Receção - Edifício A;agendado
-39;39;22;entrega;2026-12-20T00:00:00.000Z;Receção - Edifício A;agendado
-114;224;23;levantamento;2026-12-20T00:00:00.000Z;Receção - Edifício B;agendado
-153;318;25;levantamento;2026-12-20T00:00:00.000Z;Receção - Edifício A;agendado
-44;44;24;levantamento;2026-12-21T00:00:00.000Z;Receção - Edifício B;agendado
-79;134;24;levantamento;2026-12-21T00:00:00.000Z;Receção - Edifício B;agendado
-88;143;23;entrega;2026-12-21T00:00:00.000Z;Receção - Edifício B;agendado
-13;13;23;entrega;2026-12-22T00:00:00.000Z;Escritório do colaborador;agendado
-17;17;23;entrega;2026-12-22T00:00:00.000Z;Receção - Edifício B;agendado
-29;29;25;entrega;2026-12-22T00:00:00.000Z;Receção - Edifício B;agendado
-61;116;22;levantamento;2026-12-22T00:00:00.000Z;Receção - Edifício B;agendado
-92;202;24;levantamento;2026-12-22T00:00:00.000Z;Escritório do colaborador;agendado
-119;229;24;entrega;2026-12-22T00:00:00.000Z;Escritório do colaborador;agendado
-151;316;25;levantamento;2026-12-22T00:00:00.000Z;Escritório do colaborador;agendado
-165;330;25;levantamento;2026-12-22T00:00:00.000Z;Receção - Edifício A;agendado
-175;340;24;levantamento;2026-12-22T00:00:00.000Z;Escritório do colaborador;agendado
-38;38;23;levantamento;2026-12-23T00:00:00.000Z;Receção - Edifício B;agendado
-66;121;22;entrega;2026-12-23T00:00:00.000Z;Escritório do colaborador;agendado
-86;141;24;entrega;2026-12-23T00:00:00.000Z;Receção - Edifício A;agendado
-97;207;23;entrega;2026-12-23T00:00:00.000Z;Receção - Edifício A;agendado
-102;212;25;levantamento;2026-12-23T00:00:00.000Z;Receção - Edifício B;agendado
-130;240;23;levantamento;2026-12-23T00:00:00.000Z;Receção - Edifício A;agendado
-1;1;23;entrega;2026-12-24T00:00:00.000Z;Escritório do colaborador;agendado
-7;7;24;entrega;2026-12-24T00:00:00.000Z;Escritório do colaborador;agendado
-87;142;24;levantamento;2026-12-24T00:00:00.000Z;Escritório do colaborador;agendado
-142;307;25;entrega;2026-12-24T00:00:00.000Z;Escritório do colaborador;agendado
-12;12;22;levantamento;2026-12-25T00:00:00.000Z;Receção - Edifício A;agendado
-32;32;24;levantamento;2026-12-25T00:00:00.000Z;Receção - Edifício B;agendado
-41;41;24;entrega;2026-12-25T00:00:00.000Z;Receção - Edifício B;agendado
-72;127;24;entrega;2026-12-25T00:00:00.000Z;Escritório do colaborador;agendado
-155;320;23;levantamento;2026-12-25T00:00:00.000Z;Receção - Edifício B;agendado
-2;2;22;levantamento;2026-12-26T00:00:00.000Z;Receção - Edifício B;agendado
-46;101;25;entrega;2026-12-26T00:00:00.000Z;Receção - Edifício B;agendado
-107;217;25;entrega;2026-12-26T00:00:00.000Z;Escritório do colaborador;agendado
-116;226;24;levantamento;2026-12-26T00:00:00.000Z;Escritório do colaborador;agendado
-8;8;25;levantamento;2026-12-27T00:00:00.000Z;Receção - Edifício B;agendado
-10;10;25;levantamento;2026-12-27T00:00:00.000Z;Escritório do colaborador;agendado
-19;19;22;entrega;2026-12-27T00:00:00.000Z;Escritório do colaborador;agendado
-53;108;23;levantamento;2026-12-27T00:00:00.000Z;Receção - Edifício A;agendado
-71;126;23;levantamento;2026-12-27T00:00:00.000Z;Receção - Edifício A;agendado
-90;200;23;levantamento;2026-12-27T00:00:00.000Z;Receção - Edifício B;agendado
-131;241;23;entrega;2026-12-27T00:00:00.000Z;Escritório do colaborador;agendado
-150;315;25;entrega;2026-12-27T00:00:00.000Z;Receção - Edifício A;agendado
-168;333;25;entrega;2026-12-27T00:00:00.000Z;Receção - Edifício A;agendado
-177;342;23;levantamento;2026-12-27T00:00:00.000Z;Receção - Edifício A;agendado
-80;135;25;entrega;2026-12-28T00:00:00.000Z;Receção - Edifício A;agendado
-101;211;23;entrega;2026-12-28T00:00:00.000Z;Escritório do colaborador;agendado
-103;213;25;entrega;2026-12-28T00:00:00.000Z;Receção - Edifício A;agendado
-112;222;22;levantamento;2026-12-28T00:00:00.000Z;Receção - Edifício A;agendado
-125;235;23;entrega;2026-12-28T00:00:00.000Z;Escritório do colaborador;agendado
-6;6;24;levantamento;2026-12-29T00:00:00.000Z;Receção - Edifício A;agendado
-22;22;25;levantamento;2026-12-29T00:00:00.000Z;Escritório do colaborador;agendado
-110;220;23;levantamento;2026-12-29T00:00:00.000Z;Escritório do colaborador;agendado
-115;225;22;entrega;2026-12-29T00:00:00.000Z;Receção - Edifício A;agendado
-139;304;25;levantamento;2026-12-29T00:00:00.000Z;Escritório do colaborador;agendado
-156;321;22;entrega;2026-12-29T00:00:00.000Z;Receção - Edifício A;agendado
-84;139;23;entrega;2026-12-30T00:00:00.000Z;Escritório do colaborador;agendado
-120;230;23;levantamento;2026-12-30T00:00:00.000Z;Receção - Edifício B;agendado
-179;344;22;levantamento;2026-12-30T00:00:00.000Z;Receção - Edifício B;agendado
-58;113;23;entrega;2026-12-31T00:00:00.000Z;Receção - Edifício B;agendado
-65;120;23;levantamento;2026-12-31T00:00:00.000Z;Receção - Edifício A;agendado
-70;125;25;entrega;2026-12-31T00:00:00.000Z;Receção - Edifício B;agendado
-146;311;22;entrega;2026-12-31T00:00:00.000Z;Receção - Edifício B;agendado
-167;332;23;levantamento;2026-12-31T00:00:00.000Z;Receção - Edifício B;agendado
-18;18;24;levantamento;2027-01-01T00:00:00.000Z;Receção - Edifício A;agendado
-24;24;23;levantamento;2027-01-01T00:00:00.000Z;Receção - Edifício A;agendado
-111;221;24;entrega;2027-01-01T00:00:00.000Z;Receção - Edifício B;agendado
-28;28;25;levantamento;2027-01-02T00:00:00.000Z;Escritório do colaborador;agendado
-64;119;23;entrega;2027-01-02T00:00:00.000Z;Receção - Edifício B;agendado
-74;129;25;entrega;2027-01-02T00:00:00.000Z;Receção - Edifício A;agendado
-117;227;23;entrega;2027-01-02T00:00:00.000Z;Receção - Edifício B;agendado
-118;228;23;levantamento;2027-01-02T00:00:00.000Z;Receção - Edifício A;agendado
-137;302;23;levantamento;2027-01-02T00:00:00.000Z;Receção - Edifício B;agendado
-144;309;22;entrega;2027-01-02T00:00:00.000Z;Receção - Edifício A;agendado
-145;310;24;levantamento;2027-01-02T00:00:00.000Z;Escritório do colaborador;agendado
-26;26;22;levantamento;2027-01-03T00:00:00.000Z;Receção - Edifício B;agendado
-106;216;23;levantamento;2027-01-03T00:00:00.000Z;Receção - Edifício A;agendado
-124;234;24;levantamento;2027-01-03T00:00:00.000Z;Receção - Edifício A;agendado
-127;237;25;entrega;2027-01-03T00:00:00.000Z;Receção - Edifício A;agendado
-162;327;25;entrega;2027-01-03T00:00:00.000Z;Receção - Edifício A;agendado
-178;343;22;entrega;2027-01-03T00:00:00.000Z;Escritório do colaborador;agendado
-40;40;23;levantamento;2027-01-04T00:00:00.000Z;Escritório do colaborador;agendado
-43;43;22;entrega;2027-01-04T00:00:00.000Z;Escritório do colaborador;agendado
-48;103;24;entrega;2027-01-04T00:00:00.000Z;Escritório do colaborador;agendado
-52;107;25;entrega;2027-01-04T00:00:00.000Z;Receção - Edifício B;agendado
-57;112;23;levantamento;2027-01-04T00:00:00.000Z;Escritório do colaborador;agendado
-132;242;23;levantamento;2027-01-04T00:00:00.000Z;Receção - Edifício B;agendado
-138;303;24;entrega;2027-01-04T00:00:00.000Z;Receção - Edifício A;agendado
-164;329;25;entrega;2027-01-04T00:00:00.000Z;Receção - Edifício B;agendado
-171;336;24;levantamento;2027-01-04T00:00:00.000Z;Receção - Edifício A;agendado
-173;338;23;levantamento;2027-01-04T00:00:00.000Z;Receção - Edifício B;agendado
-174;339;22;entrega;2027-01-04T00:00:00.000Z;Receção - Edifício A;agendado
-16;16;25;levantamento;2027-01-05T00:00:00.000Z;Escritório do colaborador;agendado
-36;36;25;levantamento;2027-01-05T00:00:00.000Z;Receção - Edifício A;agendado
-73;128;22;levantamento;2027-01-05T00:00:00.000Z;Receção - Edifício B;agendado
-76;131;24;entrega;2027-01-05T00:00:00.000Z;Receção - Edifício B;agendado
-91;201;24;entrega;2027-01-05T00:00:00.000Z;Receção - Edifício A;agendado
-121;231;25;entrega;2027-01-05T00:00:00.000Z;Receção - Edifício A;agendado
-128;238;24;levantamento;2027-01-05T00:00:00.000Z;Escritório do colaborador;agendado
-160;325;24;entrega;2027-01-05T00:00:00.000Z;Escritório do colaborador;agendado
-14;14;23;levantamento;2027-01-06T00:00:00.000Z;Receção - Edifício B;agendado
-30;30;24;levantamento;2027-01-06T00:00:00.000Z;Receção - Edifício A;agendado
-37;37;25;entrega;2027-01-06T00:00:00.000Z;Escritório do colaborador;agendado
-51;106;23;levantamento;2027-01-06T00:00:00.000Z;Escritório do colaborador;agendado
-67;122;25;levantamento;2027-01-06T00:00:00.000Z;Receção - Edifício B;agendado
-75;130;24;levantamento;2027-01-06T00:00:00.000Z;Escritório do colaborador;agendado
-99;209;24;entrega;2027-01-06T00:00:00.000Z;Receção - Edifício B;agendado
-109;219;24;entrega;2027-01-06T00:00:00.000Z;Receção - Edifício A;agendado
-158;323;23;entrega;2027-01-06T00:00:00.000Z;Receção - Edifício B;agendado
-105;215;25;entrega;2027-01-07T00:00:00.000Z;Receção - Edifício B;agendado
-135;300;24;levantamento;2027-01-07T00:00:00.000Z;Receção - Edifício A;agendado
-180;400;22;levantamento;2027-01-07T00:00:00.000Z;Escritório do colaborador;agendado
-4;4;22;levantamento;2027-01-08T00:00:00.000Z;Escritório do colaborador;agendado
-31;31;24;entrega;2027-01-08T00:00:00.000Z;Escritório do colaborador;agendado
-45;100;22;levantamento;2027-01-08T00:00:00.000Z;Escritório do colaborador;agendado
-89;144;23;levantamento;2027-01-08T00:00:00.000Z;Receção - Edifício A;agendado
-33;33;22;entrega;2027-01-09T00:00:00.000Z;Receção - Edifício A;agendado
-63;118;23;levantamento;2027-01-09T00:00:00.000Z;Escritório do colaborador;agendado
-141;306;23;levantamento;2027-01-09T00:00:00.000Z;Receção - Edifício A;agendado
-149;314;22;levantamento;2027-01-09T00:00:00.000Z;Receção - Edifício B;agendado
-176;341;25;entrega;2027-01-09T00:00:00.000Z;Receção - Edifício B;agendado
+210;3;62;levantamento;2026-06-17T09:00:00.000Z;Receção - Edifício B;realizado
+211;3;62;entrega;2026-06-17T09:30:00.000Z;Posto de trabalho do colaborador;realizado
+212;2;62;levantamento;2026-06-18T09:00:00.000Z;Sala de IT - Piso 2;realizado
+213;2;62;entrega;2026-06-18T09:30:00.000Z;Sala de IT - Piso 2;cancelado
+214;2;62;entrega;2026-06-19T09:00:00.000Z;Sala de IT - Piso 2;realizado
+1;7;61;levantamento;2026-06-19T11:00:00.000Z;Receção - Edifício A;realizado
+2;7;61;entrega;2026-06-19T11:30:00.000Z;Posto de trabalho do colaborador;cancelado
+215;8;62;levantamento;2026-06-19T14:30:00.000Z;Sala de IT - Piso 2;realizado
+216;8;62;entrega;2026-06-19T15:00:00.000Z;Sala de IT - Piso 2;realizado
+3;9;61;levantamento;2026-06-19T15:30:00.000Z;Receção - Edifício B;realizado
+4;9;61;entrega;2026-06-19T16:00:00.000Z;Posto de trabalho do colaborador;cancelado
+5;11;61;levantamento;2026-06-22T09:00:00.000Z;Receção - Edifício A;realizado
+472;4;63;levantamento;2026-06-22T09:00:00.000Z;Receção - Edifício A;realizado
+6;11;61;entrega;2026-06-22T09:30:00.000Z;Receção - Edifício A;realizado
+9;7;61;entrega;2026-06-22T11:00:00.000Z;Posto de trabalho do colaborador;realizado
+10;9;61;entrega;2026-06-22T11:30:00.000Z;Posto de trabalho do colaborador;realizado
+473;4;63;entrega;2026-06-23T09:00:00.000Z;Receção - Edifício A;realizado
+7;5;61;levantamento;2026-06-23T10:00:00.000Z;Sala de IT - Piso 2;realizado
+8;5;61;entrega;2026-06-23T10:30:00.000Z;Posto de trabalho do colaborador;realizado
+217;15;62;levantamento;2026-06-25T09:00:00.000Z;Receção - Edifício A;realizado
+218;15;62;entrega;2026-06-25T09:30:00.000Z;Posto de trabalho do colaborador;realizado
+219;18;62;levantamento;2026-06-26T09:00:00.000Z;Receção - Edifício A;realizado
+220;18;62;entrega;2026-06-26T09:30:00.000Z;Receção - Edifício A;realizado
+221;19;62;levantamento;2026-06-26T10:00:00.000Z;Sala de IT - Piso 2;realizado
+222;19;62;entrega;2026-06-26T10:30:00.000Z;Posto de trabalho do colaborador;realizado
+223;8;62;levantamento;2026-06-26T11:00:00.000Z;Sala de IT - Piso 2;realizado
+224;8;62;entrega;2026-06-26T11:30:00.000Z;Sala de IT - Piso 2;cancelado
+11;27;61;levantamento;2026-06-26T15:30:00.000Z;Sala de IT - Piso 2;realizado
+12;16;61;levantamento;2026-06-26T16:00:00.000Z;Sala de IT - Piso 2;realizado
+225;28;62;levantamento;2026-06-26T16:00:00.000Z;Receção - Edifício B;realizado
+13;24;61;levantamento;2026-06-26T16:30:00.000Z;Sala de IT - Piso 2;realizado
+226;28;62;entrega;2026-06-26T16:30:00.000Z;Receção - Edifício B;cancelado
+14;24;61;entrega;2026-06-26T17:00:00.000Z;Sala de IT - Piso 2;cancelado
+15;27;61;entrega;2026-06-29T09:00:00.000Z;Posto de trabalho do colaborador;realizado
+227;32;62;levantamento;2026-06-29T09:00:00.000Z;Receção - Edifício B;realizado
+16;16;61;entrega;2026-06-29T09:30:00.000Z;Sala de IT - Piso 2;realizado
+228;28;62;entrega;2026-06-29T09:30:00.000Z;Receção - Edifício B;realizado
+17;24;61;entrega;2026-06-29T10:00:00.000Z;Sala de IT - Piso 2;realizado
+229;32;62;entrega;2026-06-29T10:00:00.000Z;Posto de trabalho do colaborador;realizado
+476;25;63;levantamento;2026-06-29T10:00:00.000Z;Receção - Edifício B;realizado
+18;13;61;levantamento;2026-06-29T10:30:00.000Z;Sala de IT - Piso 2;realizado
+230;8;62;entrega;2026-06-29T10:30:00.000Z;Sala de IT - Piso 2;realizado
+477;25;63;entrega;2026-06-29T10:30:00.000Z;Posto de trabalho do colaborador;realizado
+19;13;61;entrega;2026-06-29T11:00:00.000Z;Posto de trabalho do colaborador;realizado
+231;22;62;levantamento;2026-06-29T11:00:00.000Z;Receção - Edifício B;realizado
+232;22;62;entrega;2026-06-29T11:30:00.000Z;Receção - Edifício B;realizado
+233;29;62;levantamento;2026-06-29T12:00:00.000Z;Receção - Edifício A;realizado
+234;29;62;entrega;2026-06-29T14:00:00.000Z;Posto de trabalho do colaborador;realizado
+20;14;61;levantamento;2026-06-30T09:00:00.000Z;Receção - Edifício B;realizado
+474;23;63;levantamento;2026-06-30T09:00:00.000Z;Receção - Edifício A;realizado
+21;35;61;levantamento;2026-06-30T09:30:00.000Z;Sala de IT - Piso 2;realizado
+479;26;63;levantamento;2026-06-30T09:30:00.000Z;Receção - Edifício A;realizado
+475;23;63;entrega;2026-06-30T09:45:00.000Z;Posto de trabalho do colaborador;cancelado
+480;26;63;entrega;2026-06-30T10:00:00.000Z;Receção - Edifício A;realizado
+22;14;61;entrega;2026-07-01T09:00:00.000Z;Receção - Edifício B;realizado
+478;23;63;entrega;2026-07-01T09:00:00.000Z;Posto de trabalho do colaborador;realizado
+23;38;61;levantamento;2026-07-01T09:30:00.000Z;Receção - Edifício A;realizado
+24;38;61;entrega;2026-07-01T10:00:00.000Z;Posto de trabalho do colaborador;cancelado
+25;17;61;levantamento;2026-07-01T10:30:00.000Z;Receção - Edifício B;realizado
+26;35;61;entrega;2026-07-01T11:00:00.000Z;Posto de trabalho do colaborador;realizado
+27;31;61;levantamento;2026-07-01T11:30:00.000Z;Sala de IT - Piso 2;realizado
+28;31;61;entrega;2026-07-01T12:00:00.000Z;Sala de IT - Piso 2;realizado
+29;34;61;levantamento;2026-07-01T14:00:00.000Z;Receção - Edifício A;realizado
+30;34;61;entrega;2026-07-01T14:30:00.000Z;Receção - Edifício A;realizado
+31;38;61;entrega;2026-07-01T15:00:00.000Z;Posto de trabalho do colaborador;realizado
+32;17;61;entrega;2026-07-02T09:00:00.000Z;Posto de trabalho do colaborador;realizado
+33;41;61;levantamento;2026-07-02T12:00:00.000Z;Receção - Edifício A;realizado
+34;41;61;entrega;2026-07-02T14:00:00.000Z;Receção - Edifício A;realizado
+35;49;61;levantamento;2026-07-03T15:30:00.000Z;Receção - Edifício A;realizado
+36;49;61;entrega;2026-07-03T16:00:00.000Z;Receção - Edifício A;cancelado
+37;47;61;levantamento;2026-07-06T09:00:00.000Z;Sala de IT - Piso 2;realizado
+235;46;62;levantamento;2026-07-06T09:00:00.000Z;Receção - Edifício A;realizado
+38;47;61;entrega;2026-07-06T09:30:00.000Z;Sala de IT - Piso 2;realizado
+236;46;62;entrega;2026-07-06T09:30:00.000Z;Posto de trabalho do colaborador;realizado
+39;45;61;levantamento;2026-07-06T10:00:00.000Z;Receção - Edifício B;realizado
+40;45;61;entrega;2026-07-06T10:30:00.000Z;Receção - Edifício B;realizado
+41;51;61;levantamento;2026-07-06T11:00:00.000Z;Receção - Edifício B;realizado
+42;51;61;entrega;2026-07-06T11:30:00.000Z;Receção - Edifício B;realizado
+43;49;61;entrega;2026-07-06T12:00:00.000Z;Receção - Edifício A;realizado
+239;48;62;levantamento;2026-07-07T09:00:00.000Z;Receção - Edifício B;realizado
+481;6;63;levantamento;2026-07-07T09:00:00.000Z;Receção - Edifício B;realizado
+240;48;62;entrega;2026-07-07T09:30:00.000Z;Posto de trabalho do colaborador;realizado
+482;6;63;entrega;2026-07-07T09:30:00.000Z;Receção - Edifício B;realizado
+237;40;62;levantamento;2026-07-07T10:00:00.000Z;Receção - Edifício B;realizado
+238;40;62;entrega;2026-07-07T10:30:00.000Z;Posto de trabalho do colaborador;realizado
+241;53;62;levantamento;2026-07-08T09:00:00.000Z;Sala de IT - Piso 2;realizado
+483;52;63;levantamento;2026-07-08T09:00:00.000Z;Receção - Edifício A;realizado
+242;53;62;entrega;2026-07-08T09:30:00.000Z;Sala de IT - Piso 2;cancelado
+243;53;62;entrega;2026-07-09T09:00:00.000Z;Sala de IT - Piso 2;realizado
+484;52;63;entrega;2026-07-09T09:00:00.000Z;Posto de trabalho do colaborador;realizado
+485;57;63;levantamento;2026-07-09T09:30:00.000Z;Receção - Edifício B;realizado
+486;57;63;entrega;2026-07-09T10:00:00.000Z;Receção - Edifício B;realizado
+487;50;63;levantamento;2026-07-10T09:00:00.000Z;Sala de IT - Piso 2;realizado
+488;50;63;entrega;2026-07-10T09:30:00.000Z;Posto de trabalho do colaborador;realizado
+489;55;63;levantamento;2026-07-10T10:00:00.000Z;Receção - Edifício A;realizado
+490;55;63;entrega;2026-07-10T10:30:00.000Z;Receção - Edifício A;cancelado
+44;59;61;levantamento;2026-07-13T09:00:00.000Z;Sala de IT - Piso 2;realizado
+244;44;62;levantamento;2026-07-13T09:00:00.000Z;Sala de IT - Piso 2;realizado
+491;55;63;entrega;2026-07-13T09:00:00.000Z;Receção - Edifício A;realizado
+45;59;61;entrega;2026-07-13T09:30:00.000Z;Sala de IT - Piso 2;realizado
+245;44;62;entrega;2026-07-13T09:30:00.000Z;Posto de trabalho do colaborador;realizado
+492;54;63;levantamento;2026-07-13T09:30:00.000Z;Receção - Edifício B;realizado
+246;37;62;levantamento;2026-07-13T10:00:00.000Z;Receção - Edifício B;realizado
+493;54;63;entrega;2026-07-13T10:00:00.000Z;Posto de trabalho do colaborador;realizado
+247;37;62;entrega;2026-07-13T10:30:00.000Z;Receção - Edifício B;realizado
+248;62;62;levantamento;2026-07-13T11:00:00.000Z;Sala de IT - Piso 2;realizado
+249;62;62;entrega;2026-07-13T11:30:00.000Z;Posto de trabalho do colaborador;realizado
+250;60;62;levantamento;2026-07-13T12:00:00.000Z;Receção - Edifício B;realizado
+251;60;62;entrega;2026-07-13T14:00:00.000Z;Posto de trabalho do colaborador;realizado
+46;56;61;levantamento;2026-07-14T09:00:00.000Z;Sala de IT - Piso 2;realizado
+252;63;62;levantamento;2026-07-14T09:00:00.000Z;Receção - Edifício B;realizado
+253;63;62;entrega;2026-07-14T09:30:00.000Z;Receção - Edifício B;realizado
+47;56;61;entrega;2026-07-15T09:00:00.000Z;Posto de trabalho do colaborador;realizado
+48;64;61;levantamento;2026-07-15T09:30:00.000Z;Receção - Edifício A;realizado
+49;66;61;levantamento;2026-07-16T09:00:00.000Z;Receção - Edifício B;realizado
+494;70;63;levantamento;2026-07-16T09:00:00.000Z;Receção - Edifício A;realizado
+50;66;61;entrega;2026-07-16T09:30:00.000Z;Posto de trabalho do colaborador;realizado
+495;70;63;entrega;2026-07-16T09:30:00.000Z;Posto de trabalho do colaborador;realizado
+51;64;61;entrega;2026-07-16T10:00:00.000Z;Posto de trabalho do colaborador;realizado
+496;58;63;levantamento;2026-07-16T10:00:00.000Z;Receção - Edifício A;realizado
+497;58;63;entrega;2026-07-16T10:30:00.000Z;Posto de trabalho do colaborador;realizado
+254;75;62;levantamento;2026-07-17T11:30:00.000Z;Receção - Edifício B;realizado
+498;76;63;levantamento;2026-07-17T14:00:00.000Z;Receção - Edifício A;realizado
+499;76;63;entrega;2026-07-17T14:30:00.000Z;Posto de trabalho do colaborador;realizado
+500;39;63;levantamento;2026-07-17T15:00:00.000Z;Sala de IT - Piso 2;realizado
+501;39;63;entrega;2026-07-17T15:30:00.000Z;Sala de IT - Piso 2;cancelado
+255;75;62;entrega;2026-07-20T09:00:00.000Z;Receção - Edifício B;realizado
+502;39;63;entrega;2026-07-20T09:00:00.000Z;Sala de IT - Piso 2;realizado
+256;68;62;levantamento;2026-07-20T09:30:00.000Z;Sala de IT - Piso 2;realizado
+503;77;63;levantamento;2026-07-20T09:30:00.000Z;Sala de IT - Piso 2;realizado
+257;68;62;entrega;2026-07-20T10:00:00.000Z;Posto de trabalho do colaborador;realizado
+504;77;63;entrega;2026-07-20T10:00:00.000Z;Sala de IT - Piso 2;realizado
+258;69;62;levantamento;2026-07-20T10:30:00.000Z;Receção - Edifício B;realizado
+259;69;62;entrega;2026-07-20T11:00:00.000Z;Receção - Edifício B;realizado
+260;67;62;levantamento;2026-07-20T11:30:00.000Z;Receção - Edifício A;realizado
+261;67;62;entrega;2026-07-20T12:00:00.000Z;Receção - Edifício A;realizado
+505;73;63;levantamento;2026-07-21T09:00:00.000Z;Receção - Edifício A;realizado
+506;73;63;entrega;2026-07-21T09:30:00.000Z;Receção - Edifício A;cancelado
+52;66;61;levantamento;2026-07-22T09:00:00.000Z;Receção - Edifício B;realizado
+262;80;62;levantamento;2026-07-22T09:00:00.000Z;Receção - Edifício A;realizado
+507;73;63;entrega;2026-07-22T09:00:00.000Z;Receção - Edifício A;realizado
+53;66;61;entrega;2026-07-22T09:30:00.000Z;Posto de trabalho do colaborador;realizado
+263;80;62;entrega;2026-07-22T09:30:00.000Z;Receção - Edifício A;realizado
+508;65;63;levantamento;2026-07-22T09:30:00.000Z;Sala de IT - Piso 2;realizado
+509;65;63;entrega;2026-07-22T10:00:00.000Z;Sala de IT - Piso 2;realizado
+54;72;61;levantamento;2026-07-23T09:00:00.000Z;Receção - Edifício B;realizado
+264;74;62;levantamento;2026-07-23T09:00:00.000Z;Sala de IT - Piso 2;realizado
+510;82;63;levantamento;2026-07-23T09:00:00.000Z;Receção - Edifício B;realizado
+55;72;61;entrega;2026-07-23T09:30:00.000Z;Posto de trabalho do colaborador;cancelado
+265;74;62;entrega;2026-07-23T09:30:00.000Z;Posto de trabalho do colaborador;realizado
+511;82;63;entrega;2026-07-23T09:30:00.000Z;Receção - Edifício B;realizado
+56;72;61;entrega;2026-07-24T09:00:00.000Z;Posto de trabalho do colaborador;realizado
+268;88;62;levantamento;2026-07-24T14:00:00.000Z;Sala de IT - Piso 2;realizado
+269;85;62;levantamento;2026-07-24T14:30:00.000Z;Receção - Edifício B;realizado
+59;61;61;levantamento;2026-07-27T09:00:00.000Z;Receção - Edifício A;realizado
+270;88;62;entrega;2026-07-27T09:00:00.000Z;Posto de trabalho do colaborador;realizado
+60;61;61;entrega;2026-07-27T09:30:00.000Z;Receção - Edifício A;realizado
+271;85;62;entrega;2026-07-27T09:30:00.000Z;Posto de trabalho do colaborador;realizado
+514;89;63;levantamento;2026-07-27T09:30:00.000Z;Receção - Edifício B;realizado
+62;84;61;levantamento;2026-07-27T10:30:00.000Z;Sala de IT - Piso 2;realizado
+63;84;61;entrega;2026-07-27T11:00:00.000Z;Sala de IT - Piso 2;realizado
+272;75;62;levantamento;2026-07-28T09:00:00.000Z;Receção - Edifício B;realizado
+515;89;63;entrega;2026-07-28T09:00:00.000Z;Receção - Edifício B;realizado
+273;71;62;levantamento;2026-07-28T09:30:00.000Z;Sala de IT - Piso 2;realizado
+266;79;62;levantamento;2026-07-28T10:00:00.000Z;Receção - Edifício B;realizado
+267;79;62;entrega;2026-07-28T10:30:00.000Z;Posto de trabalho do colaborador;realizado
+57;91;61;levantamento;2026-07-28T17:30:00.000Z;Receção - Edifício A;realizado
+274;75;62;entrega;2026-07-29T09:00:00.000Z;Receção - Edifício B;realizado
+275;71;62;entrega;2026-07-29T09:30:00.000Z;Sala de IT - Piso 2;cancelado
+276;71;62;entrega;2026-07-30T09:00:00.000Z;Sala de IT - Piso 2;realizado
+58;91;61;entrega;2026-07-31T09:00:00.000Z;Posto de trabalho do colaborador;cancelado
+277;83;62;levantamento;2026-07-31T09:00:00.000Z;Receção - Edifício A;realizado
+61;91;61;entrega;2026-07-31T10:00:00.000Z;Posto de trabalho do colaborador;realizado
+64;95;61;levantamento;2026-07-31T11:30:00.000Z;Receção - Edifício A;realizado
+65;95;61;entrega;2026-08-03T09:00:00.000Z;Receção - Edifício A;realizado
+278;83;62;entrega;2026-08-03T09:00:00.000Z;Posto de trabalho do colaborador;realizado
+512;81;63;levantamento;2026-08-03T09:00:00.000Z;Sala de IT - Piso 2;realizado
+279;92;62;levantamento;2026-08-03T09:30:00.000Z;Sala de IT - Piso 2;realizado
+280;92;62;entrega;2026-08-03T10:00:00.000Z;Sala de IT - Piso 2;realizado
+281;98;62;levantamento;2026-08-03T10:30:00.000Z;Receção - Edifício B;realizado
+282;98;62;entrega;2026-08-03T11:00:00.000Z;Receção - Edifício B;realizado
+283;94;62;levantamento;2026-08-03T11:30:00.000Z;Receção - Edifício B;realizado
+284;94;62;entrega;2026-08-03T12:00:00.000Z;Posto de trabalho do colaborador;realizado
+66;99;61;levantamento;2026-08-04T09:00:00.000Z;Receção - Edifício A;realizado
+285;87;62;levantamento;2026-08-04T09:00:00.000Z;Receção - Edifício A;realizado
+67;99;61;entrega;2026-08-04T09:30:00.000Z;Posto de trabalho do colaborador;realizado
+286;87;62;entrega;2026-08-04T09:30:00.000Z;Receção - Edifício A;realizado
+287;96;62;levantamento;2026-08-05T09:00:00.000Z;Sala de IT - Piso 2;realizado
+288;96;62;entrega;2026-08-05T09:30:00.000Z;Posto de trabalho do colaborador;realizado
+68;105;61;levantamento;2026-08-05T14:00:00.000Z;Receção - Edifício B;realizado
+69;105;61;entrega;2026-08-05T14:30:00.000Z;Posto de trabalho do colaborador;cancelado
+70;106;61;levantamento;2026-08-05T15:00:00.000Z;Receção - Edifício A;realizado
+71;105;61;entrega;2026-08-06T09:00:00.000Z;Posto de trabalho do colaborador;realizado
+513;81;63;entrega;2026-08-06T09:00:00.000Z;Posto de trabalho do colaborador;realizado
+72;106;61;entrega;2026-08-06T09:30:00.000Z;Receção - Edifício A;cancelado
+73;106;61;entrega;2026-08-07T09:00:00.000Z;Receção - Edifício A;realizado
+516;81;63;levantamento;2026-08-08T09:00:00.000Z;Sala de IT - Piso 2;realizado
+517;81;63;entrega;2026-08-09T09:00:00.000Z;Posto de trabalho do colaborador;realizado
+289;102;62;levantamento;2026-08-10T09:00:00.000Z;Sala de IT - Piso 2;realizado
+518;108;63;levantamento;2026-08-10T09:00:00.000Z;Receção - Edifício B;realizado
+290;102;62;entrega;2026-08-10T09:30:00.000Z;Sala de IT - Piso 2;realizado
+519;108;63;entrega;2026-08-10T09:30:00.000Z;Receção - Edifício B;realizado
+74;112;61;levantamento;2026-08-11T09:00:00.000Z;Sala de IT - Piso 2;realizado
+520;107;63;levantamento;2026-08-11T09:00:00.000Z;Sala de IT - Piso 2;realizado
+75;112;61;entrega;2026-08-11T09:30:00.000Z;Sala de IT - Piso 2;realizado
+521;107;63;entrega;2026-08-11T09:30:00.000Z;Posto de trabalho do colaborador;realizado
+291;115;62;levantamento;2026-08-12T09:30:00.000Z;Receção - Edifício B;realizado
+292;115;62;entrega;2026-08-12T10:00:00.000Z;Posto de trabalho do colaborador;realizado
+293;116;62;levantamento;2026-08-14T09:00:00.000Z;Receção - Edifício A;realizado
+522;118;63;levantamento;2026-08-14T09:00:00.000Z;Sala de IT - Piso 2;realizado
+294;116;62;entrega;2026-08-14T09:30:00.000Z;Receção - Edifício A;cancelado
+523;118;63;entrega;2026-08-14T09:30:00.000Z;Posto de trabalho do colaborador;realizado
+524;111;63;levantamento;2026-08-14T10:00:00.000Z;Receção - Edifício A;realizado
+525;111;63;entrega;2026-08-14T10:30:00.000Z;Posto de trabalho do colaborador;realizado
+295;116;62;entrega;2026-08-17T09:00:00.000Z;Receção - Edifício A;realizado
+296;119;62;levantamento;2026-08-17T09:30:00.000Z;Receção - Edifício B;realizado
+297;119;62;entrega;2026-08-17T10:00:00.000Z;Receção - Edifício B;realizado
+298;121;62;levantamento;2026-08-17T10:30:00.000Z;Receção - Edifício A;realizado
+299;121;62;entrega;2026-08-17T11:00:00.000Z;Posto de trabalho do colaborador;realizado
+526;122;63;levantamento;2026-08-18T09:00:00.000Z;Sala de IT - Piso 2;realizado
+527;124;63;levantamento;2026-08-18T09:30:00.000Z;Receção - Edifício B;realizado
+528;124;63;entrega;2026-08-18T10:00:00.000Z;Posto de trabalho do colaborador;realizado
+529;122;63;entrega;2026-08-19T09:00:00.000Z;Sala de IT - Piso 2;realizado
+300;129;62;levantamento;2026-08-20T09:00:00.000Z;Receção - Edifício A;realizado
+530;133;63;levantamento;2026-08-20T09:00:00.000Z;Sala de IT - Piso 2;realizado
+301;129;62;entrega;2026-08-20T09:30:00.000Z;Receção - Edifício A;realizado
+531;133;63;entrega;2026-08-20T09:30:00.000Z;Sala de IT - Piso 2;cancelado
+532;133;63;entrega;2026-08-20T10:00:00.000Z;Sala de IT - Piso 2;realizado
+533;132;63;levantamento;2026-08-21T09:00:00.000Z;Receção - Edifício A;realizado
+302;141;62;levantamento;2026-08-21T16:30:00.000Z;Receção - Edifício B;realizado
+303;141;62;entrega;2026-08-21T17:00:00.000Z;Receção - Edifício B;cancelado
+76;137;61;levantamento;2026-08-24T09:00:00.000Z;Receção - Edifício B;realizado
+304;142;62;levantamento;2026-08-24T09:00:00.000Z;Receção - Edifício A;realizado
+534;132;63;entrega;2026-08-24T09:00:00.000Z;Posto de trabalho do colaborador;realizado
+77;137;61;entrega;2026-08-24T09:30:00.000Z;Posto de trabalho do colaborador;realizado
+305;142;62;entrega;2026-08-24T09:30:00.000Z;Posto de trabalho do colaborador;realizado
+306;141;62;entrega;2026-08-24T10:00:00.000Z;Receção - Edifício B;realizado
+307;138;62;levantamento;2026-08-24T10:30:00.000Z;Receção - Edifício A;realizado
+308;138;62;entrega;2026-08-24T11:00:00.000Z;Receção - Edifício A;realizado
+535;144;63;levantamento;2026-08-24T15:30:00.000Z;Receção - Edifício B;realizado
+536;144;63;entrega;2026-08-24T16:00:00.000Z;Posto de trabalho do colaborador;realizado
+309;140;62;levantamento;2026-08-25T09:00:00.000Z;Sala de IT - Piso 2;realizado
+537;146;63;levantamento;2026-08-25T16:00:00.000Z;Sala de IT - Piso 2;realizado
+538;146;63;entrega;2026-08-25T16:30:00.000Z;Posto de trabalho do colaborador;cancelado
+310;140;62;entrega;2026-08-26T09:00:00.000Z;Posto de trabalho do colaborador;realizado
+539;146;63;entrega;2026-08-26T09:00:00.000Z;Posto de trabalho do colaborador;realizado
+78;145;61;levantamento;2026-08-27T09:00:00.000Z;Receção - Edifício A;realizado
+540;131;63;levantamento;2026-08-27T09:00:00.000Z;Receção - Edifício B;realizado
+79;145;61;entrega;2026-08-27T09:30:00.000Z;Receção - Edifício A;realizado
+541;131;63;entrega;2026-08-27T09:30:00.000Z;Receção - Edifício B;realizado
+80;143;61;levantamento;2026-08-28T09:00:00.000Z;Sala de IT - Piso 2;realizado
+81;143;61;entrega;2026-08-28T09:30:00.000Z;Sala de IT - Piso 2;realizado
+82;150;61;levantamento;2026-08-28T10:00:00.000Z;Sala de IT - Piso 2;realizado
+83;150;61;entrega;2026-08-28T10:30:00.000Z;Sala de IT - Piso 2;realizado
+84;159;61;levantamento;2026-08-31T09:00:00.000Z;Sala de IT - Piso 2;realizado
+311;149;62;levantamento;2026-08-31T09:00:00.000Z;Receção - Edifício A;realizado
+85;159;61;entrega;2026-08-31T09:30:00.000Z;Posto de trabalho do colaborador;realizado
+312;149;62;entrega;2026-08-31T09:30:00.000Z;Posto de trabalho do colaborador;realizado
+86;155;61;levantamento;2026-08-31T10:00:00.000Z;Receção - Edifício A;realizado
+313;151;62;levantamento;2026-08-31T10:00:00.000Z;Receção - Edifício B;realizado
+87;155;61;entrega;2026-08-31T10:30:00.000Z;Posto de trabalho do colaborador;realizado
+314;151;62;entrega;2026-08-31T10:30:00.000Z;Posto de trabalho do colaborador;realizado
+315;158;62;levantamento;2026-09-01T09:00:00.000Z;Receção - Edifício A;realizado
+316;158;62;entrega;2026-09-01T09:30:00.000Z;Receção - Edifício A;realizado
+317;153;62;levantamento;2026-09-01T10:00:00.000Z;Sala de IT - Piso 2;realizado
+318;153;62;entrega;2026-09-01T10:30:00.000Z;Posto de trabalho do colaborador;realizado
+319;156;62;levantamento;2026-09-02T09:00:00.000Z;Sala de IT - Piso 2;realizado
+320;156;62;entrega;2026-09-02T09:30:00.000Z;Sala de IT - Piso 2;realizado
+88;145;61;levantamento;2026-09-03T09:00:00.000Z;Receção - Edifício A;realizado
+89;145;61;entrega;2026-09-03T09:30:00.000Z;Receção - Edifício A;realizado
+90;147;61;levantamento;2026-09-03T10:00:00.000Z;Receção - Edifício B;realizado
+542;157;63;levantamento;2026-09-04T09:00:00.000Z;Receção - Edifício B;realizado
+543;157;63;entrega;2026-09-04T09:30:00.000Z;Posto de trabalho do colaborador;realizado
+91;164;61;levantamento;2026-09-04T12:00:00.000Z;Sala de IT - Piso 2;realizado
+92;165;61;levantamento;2026-09-04T16:30:00.000Z;Receção - Edifício B;realizado
+93;147;61;entrega;2026-09-04T17:00:00.000Z;Receção - Edifício B;realizado
+94;164;61;entrega;2026-09-07T09:00:00.000Z;Sala de IT - Piso 2;realizado
+321;161;62;levantamento;2026-09-07T09:00:00.000Z;Receção - Edifício B;realizado
+544;154;63;levantamento;2026-09-07T09:00:00.000Z;Receção - Edifício B;realizado
+95;165;61;entrega;2026-09-07T09:30:00.000Z;Posto de trabalho do colaborador;realizado
+322;161;62;entrega;2026-09-07T09:30:00.000Z;Receção - Edifício B;realizado
+545;154;63;entrega;2026-09-07T09:30:00.000Z;Receção - Edifício B;realizado
+546;166;63;levantamento;2026-09-07T10:00:00.000Z;Receção - Edifício A;realizado
+547;166;63;entrega;2026-09-07T10:30:00.000Z;Receção - Edifício A;realizado
+96;152;61;levantamento;2026-09-08T09:00:00.000Z;Receção - Edifício A;realizado
+97;130;61;levantamento;2026-09-08T09:30:00.000Z;Sala de IT - Piso 2;realizado
+98;170;61;levantamento;2026-09-08T10:00:00.000Z;Sala de IT - Piso 2;realizado
+323;167;62;levantamento;2026-09-08T10:00:00.000Z;Sala de IT - Piso 2;realizado
+99;170;61;entrega;2026-09-08T10:30:00.000Z;Sala de IT - Piso 2;realizado
+324;167;62;entrega;2026-09-08T10:30:00.000Z;Posto de trabalho do colaborador;realizado
+100;173;61;levantamento;2026-09-08T17:30:00.000Z;Sala de IT - Piso 2;realizado
+101;152;61;entrega;2026-09-09T09:00:00.000Z;Receção - Edifício A;realizado
+102;130;61;entrega;2026-09-09T09:30:00.000Z;Posto de trabalho do colaborador;realizado
+103;163;61;levantamento;2026-09-09T10:00:00.000Z;Receção - Edifício A;realizado
+104;173;61;entrega;2026-09-09T10:30:00.000Z;Posto de trabalho do colaborador;realizado
+105;163;61;entrega;2026-09-10T09:00:00.000Z;Posto de trabalho do colaborador;realizado
+325;169;62;levantamento;2026-09-10T09:00:00.000Z;Receção - Edifício A;realizado
+548;174;63;levantamento;2026-09-10T09:00:00.000Z;Receção - Edifício B;realizado
+106;175;61;levantamento;2026-09-10T09:30:00.000Z;Receção - Edifício A;realizado
+326;169;62;entrega;2026-09-10T09:30:00.000Z;Posto de trabalho do colaborador;realizado
+549;174;63;entrega;2026-09-10T09:30:00.000Z;Receção - Edifício B;cancelado
+107;175;61;entrega;2026-09-10T10:00:00.000Z;Posto de trabalho do colaborador;realizado
+550;174;63;entrega;2026-09-10T10:00:00.000Z;Receção - Edifício B;realizado
+551;168;63;levantamento;2026-09-10T10:30:00.000Z;Receção - Edifício B;realizado
+552;168;63;entrega;2026-09-10T11:00:00.000Z;Receção - Edifício B;realizado
+108;170;61;levantamento;2026-09-11T09:00:00.000Z;Sala de IT - Piso 2;realizado
+327;172;62;levantamento;2026-09-11T09:00:00.000Z;Receção - Edifício A;realizado
+109;170;61;entrega;2026-09-11T09:30:00.000Z;Sala de IT - Piso 2;cancelado
+328;177;62;levantamento;2026-09-11T10:00:00.000Z;Receção - Edifício B;realizado
+329;177;62;entrega;2026-09-11T10:30:00.000Z;Posto de trabalho do colaborador;realizado
+330;176;62;levantamento;2026-09-11T11:00:00.000Z;Sala de IT - Piso 2;realizado
+331;176;62;entrega;2026-09-11T11:30:00.000Z;Sala de IT - Piso 2;cancelado
+110;170;61;entrega;2026-09-14T09:00:00.000Z;Sala de IT - Piso 2;realizado
+332;172;62;entrega;2026-09-14T09:00:00.000Z;Receção - Edifício A;realizado
+553;182;63;levantamento;2026-09-14T09:00:00.000Z;Sala de IT - Piso 2;realizado
+333;176;62;entrega;2026-09-14T09:30:00.000Z;Sala de IT - Piso 2;realizado
+554;182;63;entrega;2026-09-14T09:30:00.000Z;Sala de IT - Piso 2;realizado
+113;184;61;levantamento;2026-09-15T09:00:00.000Z;Receção - Edifício A;realizado
+334;178;62;levantamento;2026-09-15T09:00:00.000Z;Receção - Edifício A;realizado
+111;181;61;levantamento;2026-09-15T09:30:00.000Z;Receção - Edifício A;realizado
+335;178;62;entrega;2026-09-15T09:30:00.000Z;Receção - Edifício A;realizado
+112;181;61;entrega;2026-09-15T10:00:00.000Z;Posto de trabalho do colaborador;realizado
+114;184;61;entrega;2026-09-16T09:00:00.000Z;Receção - Edifício A;realizado
+336;185;62;levantamento;2026-09-16T09:00:00.000Z;Sala de IT - Piso 2;realizado
+115;171;61;levantamento;2026-09-16T09:30:00.000Z;Receção - Edifício B;realizado
+337;185;62;entrega;2026-09-16T09:30:00.000Z;Posto de trabalho do colaborador;realizado
+116;171;61;entrega;2026-09-16T10:00:00.000Z;Posto de trabalho do colaborador;cancelado
+117;171;61;entrega;2026-09-17T09:00:00.000Z;Posto de trabalho do colaborador;realizado
+338;179;62;levantamento;2026-09-17T09:00:00.000Z;Sala de IT - Piso 2;realizado
+339;179;62;entrega;2026-09-17T09:30:00.000Z;Posto de trabalho do colaborador;realizado
+118;189;61;levantamento;2026-09-18T09:00:00.000Z;Receção - Edifício B;realizado
+340;183;62;levantamento;2026-09-18T09:00:00.000Z;Receção - Edifício B;realizado
+341;183;62;entrega;2026-09-18T09:30:00.000Z;Posto de trabalho do colaborador;realizado
+342;180;62;levantamento;2026-09-18T10:00:00.000Z;Receção - Edifício B;realizado
+343;190;62;levantamento;2026-09-18T10:30:00.000Z;Receção - Edifício A;realizado
+119;189;61;entrega;2026-09-21T09:00:00.000Z;Posto de trabalho do colaborador;realizado
+344;180;62;entrega;2026-09-21T09:00:00.000Z;Receção - Edifício B;realizado
+555;187;63;levantamento;2026-09-21T09:00:00.000Z;Receção - Edifício A;realizado
+120;195;61;levantamento;2026-09-21T09:30:00.000Z;Receção - Edifício B;realizado
+345;190;62;entrega;2026-09-21T09:30:00.000Z;Receção - Edifício A;realizado
+556;187;63;entrega;2026-09-21T09:30:00.000Z;Posto de trabalho do colaborador;realizado
+121;195;61;entrega;2026-09-21T10:00:00.000Z;Posto de trabalho do colaborador;realizado
+122;193;61;levantamento;2026-09-22T09:00:00.000Z;Receção - Edifício A;realizado
+123;193;61;entrega;2026-09-22T09:30:00.000Z;Posto de trabalho do colaborador;realizado
+124;191;61;levantamento;2026-09-22T10:00:00.000Z;Sala de IT - Piso 2;realizado
+125;191;61;entrega;2026-09-22T10:30:00.000Z;Posto de trabalho do colaborador;realizado
+557;198;63;levantamento;2026-09-23T09:00:00.000Z;Receção - Edifício B;realizado
+558;198;63;entrega;2026-09-23T09:30:00.000Z;Receção - Edifício B;realizado
+559;192;63;levantamento;2026-09-24T09:00:00.000Z;Receção - Edifício B;realizado
+560;192;63;entrega;2026-09-24T09:30:00.000Z;Receção - Edifício B;realizado
+126;197;61;levantamento;2026-09-25T09:00:00.000Z;Sala de IT - Piso 2;realizado
+561;186;63;levantamento;2026-09-25T09:00:00.000Z;Receção - Edifício B;realizado
+127;197;61;entrega;2026-09-25T09:30:00.000Z;Posto de trabalho do colaborador;realizado
+128;188;61;levantamento;2026-09-25T10:00:00.000Z;Sala de IT - Piso 2;realizado
+129;188;61;entrega;2026-09-25T10:30:00.000Z;Sala de IT - Piso 2;cancelado
+130;201;61;levantamento;2026-09-25T11:00:00.000Z;Receção - Edifício A;realizado
+131;201;61;entrega;2026-09-25T11:30:00.000Z;Posto de trabalho do colaborador;cancelado
+346;204;62;levantamento;2026-09-25T14:00:00.000Z;Receção - Edifício A;realizado
+347;204;62;entrega;2026-09-25T14:30:00.000Z;Receção - Edifício A;cancelado
+348;203;62;levantamento;2026-09-25T15:00:00.000Z;Receção - Edifício B;realizado
+349;203;62;entrega;2026-09-25T15:30:00.000Z;Posto de trabalho do colaborador;cancelado
+132;188;61;entrega;2026-09-28T09:00:00.000Z;Sala de IT - Piso 2;realizado
+350;204;62;entrega;2026-09-28T09:00:00.000Z;Receção - Edifício A;realizado
+562;202;63;levantamento;2026-09-28T09:00:00.000Z;Sala de IT - Piso 2;realizado
+133;201;61;entrega;2026-09-28T09:30:00.000Z;Posto de trabalho do colaborador;realizado
+351;203;62;entrega;2026-09-28T09:30:00.000Z;Posto de trabalho do colaborador;realizado
+563;202;63;entrega;2026-09-28T09:30:00.000Z;Sala de IT - Piso 2;realizado
+564;186;63;entrega;2026-09-28T10:00:00.000Z;Receção - Edifício B;realizado
+565;210;63;levantamento;2026-09-29T14:00:00.000Z;Receção - Edifício B;realizado
+566;210;63;entrega;2026-09-29T14:30:00.000Z;Posto de trabalho do colaborador;cancelado
+567;196;63;levantamento;2026-09-30T09:00:00.000Z;Receção - Edifício A;realizado
+568;210;63;entrega;2026-09-30T09:30:00.000Z;Posto de trabalho do colaborador;realizado
+352;209;62;levantamento;2026-10-01T09:00:00.000Z;Sala de IT - Piso 2;realizado
+569;196;63;entrega;2026-10-01T09:00:00.000Z;Receção - Edifício A;realizado
+353;209;62;entrega;2026-10-01T09:30:00.000Z;Sala de IT - Piso 2;cancelado
+354;209;62;entrega;2026-10-02T09:00:00.000Z;Sala de IT - Piso 2;realizado
+570;205;63;levantamento;2026-10-02T09:00:00.000Z;Sala de IT - Piso 2;realizado
+571;205;63;entrega;2026-10-02T09:30:00.000Z;Posto de trabalho do colaborador;cancelado
+572;206;63;levantamento;2026-10-02T10:00:00.000Z;Receção - Edifício B;realizado
+573;206;63;entrega;2026-10-02T10:30:00.000Z;Receção - Edifício B;cancelado
+574;219;63;levantamento;2026-10-02T17:00:00.000Z;Sala de IT - Piso 2;realizado
+575;219;63;entrega;2026-10-02T17:30:00.000Z;Posto de trabalho do colaborador;cancelado
+355;217;62;levantamento;2026-10-05T09:00:00.000Z;Receção - Edifício B;realizado
+576;215;63;levantamento;2026-10-05T09:00:00.000Z;Receção - Edifício A;realizado
+578;219;63;entrega;2026-10-05T09:15:00.000Z;Posto de trabalho do colaborador;realizado
+356;217;62;entrega;2026-10-05T09:30:00.000Z;Posto de trabalho do colaborador;realizado
+579;205;63;entrega;2026-10-05T09:30:00.000Z;Posto de trabalho do colaborador;realizado
+577;215;63;entrega;2026-10-05T09:45:00.000Z;Posto de trabalho do colaborador;cancelado
+580;213;63;levantamento;2026-10-05T10:00:00.000Z;Sala de IT - Piso 2;realizado
+581;213;63;entrega;2026-10-05T10:30:00.000Z;Posto de trabalho do colaborador;realizado
+582;206;63;entrega;2026-10-05T11:00:00.000Z;Receção - Edifício B;realizado
+583;215;63;entrega;2026-10-05T11:30:00.000Z;Posto de trabalho do colaborador;realizado
+134;194;61;levantamento;2026-10-06T09:00:00.000Z;Sala de IT - Piso 2;realizado
+357;208;62;levantamento;2026-10-06T09:00:00.000Z;Receção - Edifício A;realizado
+584;216;63;levantamento;2026-10-06T09:00:00.000Z;Sala de IT - Piso 2;realizado
+135;194;61;entrega;2026-10-06T09:30:00.000Z;Sala de IT - Piso 2;realizado
+358;208;62;entrega;2026-10-06T09:30:00.000Z;Posto de trabalho do colaborador;realizado
+585;216;63;entrega;2026-10-06T09:30:00.000Z;Sala de IT - Piso 2;realizado
+359;218;62;levantamento;2026-10-06T10:00:00.000Z;Receção - Edifício A;realizado
+360;218;62;entrega;2026-10-06T10:30:00.000Z;Receção - Edifício A;realizado
+361;214;62;levantamento;2026-10-06T11:00:00.000Z;Receção - Edifício B;realizado
+362;214;62;entrega;2026-10-06T11:30:00.000Z;Receção - Edifício B;realizado
+136;220;61;levantamento;2026-10-09T09:00:00.000Z;Receção - Edifício B;realizado
+137;220;61;entrega;2026-10-09T09:30:00.000Z;Receção - Edifício B;cancelado
+138;220;61;entrega;2026-10-12T09:00:00.000Z;Receção - Edifício B;realizado
+586;227;63;levantamento;2026-10-12T09:00:00.000Z;Receção - Edifício B;realizado
+139;222;61;levantamento;2026-10-12T09:30:00.000Z;Receção - Edifício A;realizado
+587;227;63;entrega;2026-10-12T09:30:00.000Z;Receção - Edifício B;realizado
+140;222;61;entrega;2026-10-12T10:00:00.000Z;Posto de trabalho do colaborador;realizado
+588;224;63;levantamento;2026-10-12T10:00:00.000Z;Receção - Edifício B;realizado
+589;224;63;entrega;2026-10-12T10:30:00.000Z;Posto de trabalho do colaborador;realizado
+363;223;62;levantamento;2026-10-13T09:00:00.000Z;Sala de IT - Piso 2;realizado
+364;223;62;entrega;2026-10-13T09:30:00.000Z;Sala de IT - Piso 2;cancelado
+141;225;61;levantamento;2026-10-14T09:00:00.000Z;Receção - Edifício A;realizado
+365;223;62;entrega;2026-10-14T09:00:00.000Z;Sala de IT - Piso 2;realizado
+142;225;61;entrega;2026-10-14T09:30:00.000Z;Receção - Edifício A;realizado
+366;226;62;levantamento;2026-10-15T09:00:00.000Z;Sala de IT - Piso 2;realizado
+367;226;62;entrega;2026-10-15T09:30:00.000Z;Posto de trabalho do colaborador;realizado
+590;232;63;levantamento;2026-10-15T11:30:00.000Z;Sala de IT - Piso 2;realizado
+591;232;63;entrega;2026-10-15T12:00:00.000Z;Posto de trabalho do colaborador;cancelado
+143;230;61;levantamento;2026-10-16T09:00:00.000Z;Receção - Edifício B;realizado
+368;229;62;levantamento;2026-10-16T09:00:00.000Z;Sala de IT - Piso 2;realizado
+592;232;63;entrega;2026-10-16T09:00:00.000Z;Posto de trabalho do colaborador;realizado
+144;230;61;entrega;2026-10-16T09:30:00.000Z;Posto de trabalho do colaborador;realizado
+369;229;62;entrega;2026-10-16T09:30:00.000Z;Sala de IT - Piso 2;cancelado
+370;231;62;levantamento;2026-10-19T09:00:00.000Z;Receção - Edifício A;realizado
+593;233;63;levantamento;2026-10-19T09:00:00.000Z;Receção - Edifício B;realizado
+371;231;62;entrega;2026-10-19T09:30:00.000Z;Receção - Edifício A;realizado
+594;233;63;entrega;2026-10-19T09:30:00.000Z;Receção - Edifício B;realizado
+372;229;62;entrega;2026-10-19T10:00:00.000Z;Sala de IT - Piso 2;realizado
+373;212;62;levantamento;2026-10-21T09:00:00.000Z;Receção - Edifício A;realizado
+374;212;62;entrega;2026-10-22T09:00:00.000Z;Receção - Edifício A;realizado
+145;230;61;levantamento;2026-10-23T09:00:00.000Z;Receção - Edifício B;realizado
+595;245;63;levantamento;2026-10-23T15:00:00.000Z;Sala de IT - Piso 2;realizado
+146;230;61;entrega;2026-10-26T09:00:00.000Z;Posto de trabalho do colaborador;realizado
+375;246;62;levantamento;2026-10-26T09:00:00.000Z;Receção - Edifício B;realizado
+147;244;61;levantamento;2026-10-26T09:30:00.000Z;Receção - Edifício A;realizado
+376;246;62;entrega;2026-10-26T09:30:00.000Z;Receção - Edifício B;realizado
+377;240;62;levantamento;2026-10-26T10:00:00.000Z;Sala de IT - Piso 2;realizado
+598;245;63;entrega;2026-10-26T10:00:00.000Z;Posto de trabalho do colaborador;cancelado
+378;240;62;entrega;2026-10-26T10:30:00.000Z;Sala de IT - Piso 2;realizado
+150;244;61;entrega;2026-10-27T09:00:00.000Z;Receção - Edifício A;realizado
+596;238;63;levantamento;2026-10-27T09:00:00.000Z;Receção - Edifício A;realizado
+599;245;63;entrega;2026-10-27T09:15:00.000Z;Posto de trabalho do colaborador;realizado
+597;238;63;entrega;2026-10-27T09:30:00.000Z;Posto de trabalho do colaborador;realizado
+381;228;62;levantamento;2026-10-28T09:00:00.000Z;Receção - Edifício A;realizado
+379;247;62;levantamento;2026-10-28T09:15:00.000Z;Receção - Edifício A;realizado
+382;228;62;entrega;2026-10-28T09:30:00.000Z;Posto de trabalho do colaborador;realizado
+380;247;62;entrega;2026-10-28T09:45:00.000Z;Posto de trabalho do colaborador;realizado
+383;248;62;levantamento;2026-10-29T09:00:00.000Z;Sala de IT - Piso 2;realizado
+384;248;62;entrega;2026-10-29T09:30:00.000Z;Sala de IT - Piso 2;realizado
+148;242;61;levantamento;2026-10-29T10:00:00.000Z;Receção - Edifício B;realizado
+149;242;61;entrega;2026-10-29T10:30:00.000Z;Posto de trabalho do colaborador;realizado
+151;254;61;levantamento;2026-11-02T09:00:00.000Z;Receção - Edifício A;realizado
+385;252;62;levantamento;2026-11-02T09:00:00.000Z;Sala de IT - Piso 2;realizado
+152;254;61;entrega;2026-11-02T09:30:00.000Z;Posto de trabalho do colaborador;realizado
+386;252;62;entrega;2026-11-02T09:30:00.000Z;Posto de trabalho do colaborador;realizado
+387;255;62;levantamento;2026-11-03T09:00:00.000Z;Sala de IT - Piso 2;realizado
+388;255;62;entrega;2026-11-04T09:00:00.000Z;Sala de IT - Piso 2;realizado
+389;258;62;levantamento;2026-11-04T09:30:00.000Z;Sala de IT - Piso 2;realizado
+390;258;62;entrega;2026-11-04T10:00:00.000Z;Posto de trabalho do colaborador;realizado
+391;249;62;levantamento;2026-11-04T10:30:00.000Z;Receção - Edifício B;realizado
+153;263;61;levantamento;2026-11-05T09:00:00.000Z;Receção - Edifício A;realizado
+392;249;62;entrega;2026-11-05T09:00:00.000Z;Posto de trabalho do colaborador;realizado
+600;238;63;levantamento;2026-11-05T09:00:00.000Z;Receção - Edifício A;realizado
+154;263;61;entrega;2026-11-05T09:30:00.000Z;Receção - Edifício A;realizado
+393;260;62;levantamento;2026-11-05T09:30:00.000Z;Receção - Edifício A;realizado
+601;238;63;entrega;2026-11-05T09:30:00.000Z;Posto de trabalho do colaborador;realizado
+394;260;62;entrega;2026-11-05T10:00:00.000Z;Posto de trabalho do colaborador;realizado
+155;257;61;levantamento;2026-11-06T09:00:00.000Z;Receção - Edifício A;realizado
+395;264;62;levantamento;2026-11-06T09:00:00.000Z;Sala de IT - Piso 2;realizado
+156;257;61;entrega;2026-11-06T09:30:00.000Z;Receção - Edifício A;cancelado
+396;264;62;entrega;2026-11-06T09:30:00.000Z;Posto de trabalho do colaborador;realizado
+157;259;61;levantamento;2026-11-09T09:00:00.000Z;Receção - Edifício B;realizado
+602;262;63;levantamento;2026-11-09T09:00:00.000Z;Receção - Edifício B;realizado
+158;259;61;entrega;2026-11-09T09:30:00.000Z;Receção - Edifício B;realizado
+603;262;63;entrega;2026-11-09T09:30:00.000Z;Posto de trabalho do colaborador;realizado
+159;257;61;entrega;2026-11-09T10:00:00.000Z;Receção - Edifício A;realizado
+397;268;62;levantamento;2026-11-10T12:00:00.000Z;Sala de IT - Piso 2;realizado
+398;268;62;entrega;2026-11-10T14:00:00.000Z;Sala de IT - Piso 2;realizado
+399;278;62;levantamento;2026-11-12T12:00:00.000Z;Receção - Edifício A;realizado
+400;278;62;entrega;2026-11-12T14:00:00.000Z;Receção - Edifício A;realizado
+401;266;62;levantamento;2026-11-13T09:00:00.000Z;Receção - Edifício B;realizado
+402;266;62;entrega;2026-11-13T09:30:00.000Z;Receção - Edifício B;cancelado
+403;275;62;levantamento;2026-11-13T10:00:00.000Z;Receção - Edifício A;realizado
+404;276;62;levantamento;2026-11-13T10:30:00.000Z;Sala de IT - Piso 2;realizado
+405;276;62;entrega;2026-11-13T11:00:00.000Z;Sala de IT - Piso 2;cancelado
+160;288;61;levantamento;2026-11-16T09:00:00.000Z;Receção - Edifício B;realizado
+406;253;62;levantamento;2026-11-16T09:00:00.000Z;Receção - Edifício B;realizado
+407;253;62;entrega;2026-11-16T09:30:00.000Z;Receção - Edifício B;realizado
+408;266;62;entrega;2026-11-16T10:00:00.000Z;Receção - Edifício B;realizado
+163;290;61;levantamento;2026-11-16T10:30:00.000Z;Receção - Edifício A;realizado
+409;275;62;entrega;2026-11-16T10:30:00.000Z;Posto de trabalho do colaborador;realizado
+164;290;61;entrega;2026-11-16T11:00:00.000Z;Posto de trabalho do colaborador;realizado
+410;276;62;entrega;2026-11-16T11:00:00.000Z;Sala de IT - Piso 2;realizado
+165;267;61;levantamento;2026-11-16T11:30:00.000Z;Receção - Edifício A;realizado
+411;277;62;levantamento;2026-11-16T11:30:00.000Z;Receção - Edifício B;realizado
+166;267;61;entrega;2026-11-16T12:00:00.000Z;Posto de trabalho do colaborador;realizado
+412;279;62;levantamento;2026-11-16T12:00:00.000Z;Sala de IT - Piso 2;realizado
+167;288;61;entrega;2026-11-16T14:00:00.000Z;Receção - Edifício B;realizado
+413;277;62;entrega;2026-11-16T14:00:00.000Z;Posto de trabalho do colaborador;realizado
+414;279;62;entrega;2026-11-16T14:30:00.000Z;Posto de trabalho do colaborador;realizado
+168;291;61;levantamento;2026-11-17T09:00:00.000Z;Sala de IT - Piso 2;realizado
+161;285;61;levantamento;2026-11-17T09:30:00.000Z;Receção - Edifício A;realizado
+162;285;61;entrega;2026-11-17T10:00:00.000Z;Receção - Edifício A;realizado
+169;261;61;levantamento;2026-11-18T09:00:00.000Z;Sala de IT - Piso 2;realizado
+170;261;61;entrega;2026-11-18T09:30:00.000Z;Sala de IT - Piso 2;realizado
+171;291;61;entrega;2026-11-18T10:00:00.000Z;Sala de IT - Piso 2;realizado
+172;282;61;levantamento;2026-11-19T09:00:00.000Z;Sala de IT - Piso 2;realizado
+173;282;61;entrega;2026-11-19T09:30:00.000Z;Sala de IT - Piso 2;realizado
+174;272;61;levantamento;2026-11-20T09:00:00.000Z;Sala de IT - Piso 2;cancelado
+415;256;62;levantamento;2026-11-20T09:00:00.000Z;Receção - Edifício B;cancelado
+175;273;61;levantamento;2026-11-20T09:30:00.000Z;Receção - Edifício B;cancelado
+416;299;62;levantamento;2026-11-20T09:30:00.000Z;Receção - Edifício A;realizado
+176;283;61;levantamento;2026-11-20T10:00:00.000Z;Receção - Edifício B;realizado
+177;283;61;entrega;2026-11-23T09:00:00.000Z;Posto de trabalho do colaborador;realizado
+417;299;62;entrega;2026-11-23T09:00:00.000Z;Receção - Edifício A;realizado
+178;259;61;levantamento;2026-11-24T09:00:00.000Z;Receção - Edifício B;realizado
+418;296;62;levantamento;2026-11-24T09:00:00.000Z;Receção - Edifício A;cancelado
+179;297;61;levantamento;2026-11-24T09:30:00.000Z;Sala de IT - Piso 2;realizado
+180;259;61;entrega;2026-11-24T10:00:00.000Z;Receção - Edifício B;realizado
+181;297;61;entrega;2026-11-24T10:30:00.000Z;Sala de IT - Piso 2;realizado
+604;286;63;levantamento;2026-11-26T09:00:00.000Z;Sala de IT - Piso 2;cancelado
+605;293;63;levantamento;2026-11-26T09:30:00.000Z;Receção - Edifício A;realizado
+606;293;63;entrega;2026-11-26T10:00:00.000Z;Receção - Edifício A;realizado
+419;300;62;levantamento;2026-11-27T09:00:00.000Z;Sala de IT - Piso 2;realizado
+420;300;62;entrega;2026-11-27T09:30:00.000Z;Posto de trabalho do colaborador;realizado
+182;311;61;levantamento;2026-11-30T09:00:00.000Z;Receção - Edifício B;realizado
+421;306;62;levantamento;2026-11-30T09:00:00.000Z;Receção - Edifício A;realizado
+607;310;63;levantamento;2026-11-30T09:00:00.000Z;Sala de IT - Piso 2;realizado
+183;311;61;entrega;2026-11-30T09:30:00.000Z;Posto de trabalho do colaborador;realizado
+422;306;62;entrega;2026-11-30T09:30:00.000Z;Receção - Edifício A;realizado
+608;310;63;entrega;2026-11-30T09:30:00.000Z;Sala de IT - Piso 2;realizado
+184;308;61;levantamento;2026-11-30T10:00:00.000Z;Receção - Edifício B;realizado
+185;308;61;entrega;2026-11-30T10:30:00.000Z;Receção - Edifício B;realizado
+186;309;61;levantamento;2026-11-30T11:00:00.000Z;Receção - Edifício A;realizado
+187;309;61;entrega;2026-11-30T11:30:00.000Z;Posto de trabalho do colaborador;realizado
+423;317;62;levantamento;2026-12-01T09:00:00.000Z;Receção - Edifício B;realizado
+424;317;62;entrega;2026-12-01T09:30:00.000Z;Posto de trabalho do colaborador;realizado
+425;307;62;levantamento;2026-12-01T10:00:00.000Z;Sala de IT - Piso 2;cancelado
+188;315;61;levantamento;2026-12-02T09:00:00.000Z;Receção - Edifício A;cancelado
+426;330;62;levantamento;2026-12-02T09:00:00.000Z;Receção - Edifício A;realizado
+609;323;63;levantamento;2026-12-02T09:00:00.000Z;Receção - Edifício B;realizado
+427;330;62;entrega;2026-12-02T09:30:00.000Z;Receção - Edifício A;realizado
+610;323;63;entrega;2026-12-02T09:30:00.000Z;Posto de trabalho do colaborador;realizado
+428;320;62;levantamento;2026-12-03T09:00:00.000Z;Receção - Edifício B;cancelado
+611;314;63;levantamento;2026-12-03T09:00:00.000Z;Receção - Edifício B;cancelado
+429;335;62;levantamento;2026-12-03T09:30:00.000Z;Sala de IT - Piso 2;cancelado
+430;331;62;levantamento;2026-12-03T10:00:00.000Z;Sala de IT - Piso 2;realizado
+431;331;62;entrega;2026-12-03T10:30:00.000Z;Posto de trabalho do colaborador;realizado
+432;319;62;levantamento;2026-12-03T11:00:00.000Z;Sala de IT - Piso 2;cancelado
+189;350;61;levantamento;2026-12-04T09:00:00.000Z;Receção - Edifício A;cancelado
+433;328;62;levantamento;2026-12-04T09:00:00.000Z;Sala de IT - Piso 2;cancelado
+612;351;63;levantamento;2026-12-04T09:00:00.000Z;Sala de IT - Piso 2;cancelado
+190;342;61;levantamento;2026-12-04T09:30:00.000Z;Receção - Edifício B;realizado
+434;349;62;levantamento;2026-12-04T09:30:00.000Z;Receção - Edifício B;cancelado
+191;342;61;entrega;2026-12-04T10:00:00.000Z;Receção - Edifício B;realizado
+192;371;61;levantamento;2026-12-07T09:00:00.000Z;Receção - Edifício A;cancelado
+613;346;63;levantamento;2026-12-07T09:00:00.000Z;Receção - Edifício B;realizado
+614;346;63;entrega;2026-12-07T09:30:00.000Z;Posto de trabalho do colaborador;realizado
+615;373;63;levantamento;2026-12-07T10:00:00.000Z;Sala de IT - Piso 2;cancelado
+193;358;61;levantamento;2026-12-08T09:00:00.000Z;Receção - Edifício A;cancelado
+435;382;62;levantamento;2026-12-08T09:00:00.000Z;Sala de IT - Piso 2;realizado
+436;382;62;entrega;2026-12-08T09:30:00.000Z;Posto de trabalho do colaborador;realizado
+616;389;63;levantamento;2026-12-08T09:30:00.000Z;Receção - Edifício A;cancelado
+194;324;61;levantamento;2026-12-09T09:00:00.000Z;Receção - Edifício A;realizado
+437;325;62;levantamento;2026-12-09T09:00:00.000Z;Sala de IT - Piso 2;realizado
+617;250;63;levantamento;2026-12-09T09:00:00.000Z;Receção - Edifício A;realizado
+195;301;61;levantamento;2026-12-09T09:30:00.000Z;Receção - Edifício B;realizado
+438;327;62;levantamento;2026-12-09T09:30:00.000Z;Receção - Edifício A;realizado
+618;313;63;levantamento;2026-12-09T09:30:00.000Z;Sala de IT - Piso 2;realizado
+196;318;61;levantamento;2026-12-09T10:00:00.000Z;Receção - Edifício A;realizado
+439;312;62;levantamento;2026-12-09T10:00:00.000Z;Receção - Edifício A;realizado
+440;376;62;levantamento;2026-12-09T10:30:00.000Z;Receção - Edifício A;realizado
+441;292;62;levantamento;2026-12-09T23:30:00.000Z;Receção - Edifício B;realizado
+197;301;61;entrega;2026-12-11T09:00:00.000Z;Receção - Edifício B;agendado
+442;331;62;levantamento;2026-12-11T09:00:00.000Z;Sala de IT - Piso 2;agendado
+619;314;63;levantamento;2026-12-11T09:00:00.000Z;Receção - Edifício B;agendado
+198;318;61;entrega;2026-12-11T09:30:00.000Z;Receção - Edifício A;agendado
+443;366;62;levantamento;2026-12-11T09:30:00.000Z;Receção - Edifício B;agendado
+620;313;63;entrega;2026-12-11T09:30:00.000Z;Posto de trabalho do colaborador;agendado
+199;309;61;levantamento;2026-12-11T10:00:00.000Z;Receção - Edifício A;agendado
+444;382;62;levantamento;2026-12-11T10:00:00.000Z;Sala de IT - Piso 2;agendado
+621;346;63;levantamento;2026-12-11T10:00:00.000Z;Receção - Edifício B;agendado
+200;324;61;entrega;2026-12-11T10:30:00.000Z;Receção - Edifício A;agendado
+445;270;62;levantamento;2026-12-11T10:30:00.000Z;Receção - Edifício A;agendado
+622;250;63;entrega;2026-12-11T10:30:00.000Z;Receção - Edifício A;agendado
+446;312;62;entrega;2026-12-11T11:00:00.000Z;Receção - Edifício A;agendado
+447;325;62;entrega;2026-12-11T11:30:00.000Z;Posto de trabalho do colaborador;agendado
+448;327;62;entrega;2026-12-11T12:00:00.000Z;Posto de trabalho do colaborador;agendado
+449;253;62;levantamento;2026-12-11T14:00:00.000Z;Receção - Edifício B;agendado
+450;292;62;entrega;2026-12-11T14:30:00.000Z;Posto de trabalho do colaborador;agendado
+451;376;62;entrega;2026-12-11T15:00:00.000Z;Receção - Edifício A;agendado
+201;315;61;levantamento;2026-12-14T09:00:00.000Z;Receção - Edifício A;agendado
+452;395;62;levantamento;2026-12-14T09:00:00.000Z;Receção - Edifício B;agendado
+623;298;63;levantamento;2026-12-14T09:00:00.000Z;Receção - Edifício B;agendado
+202;342;61;levantamento;2026-12-14T09:30:00.000Z;Receção - Edifício B;agendado
+453;307;62;levantamento;2026-12-14T09:30:00.000Z;Sala de IT - Piso 2;agendado
+624;286;63;levantamento;2026-12-14T09:30:00.000Z;Sala de IT - Piso 2;agendado
+203;261;61;levantamento;2026-12-14T10:00:00.000Z;Sala de IT - Piso 2;agendado
+454;281;62;levantamento;2026-12-14T10:00:00.000Z;Receção - Edifício A;agendado
+625;310;63;levantamento;2026-12-14T10:00:00.000Z;Sala de IT - Piso 2;agendado
+204;371;61;levantamento;2026-12-14T10:30:00.000Z;Receção - Edifício A;agendado
+455;319;62;levantamento;2026-12-14T10:30:00.000Z;Sala de IT - Piso 2;agendado
+626;323;63;levantamento;2026-12-14T10:30:00.000Z;Receção - Edifício B;agendado
+205;358;61;levantamento;2026-12-14T11:00:00.000Z;Receção - Edifício A;agendado
+456;328;62;levantamento;2026-12-14T11:00:00.000Z;Sala de IT - Piso 2;agendado
+627;373;63;levantamento;2026-12-14T11:00:00.000Z;Sala de IT - Piso 2;agendado
+457;316;62;levantamento;2026-12-14T11:30:00.000Z;Sala de IT - Piso 2;agendado
+458;330;62;levantamento;2026-12-14T12:00:00.000Z;Receção - Edifício A;agendado
+459;320;62;levantamento;2026-12-14T14:00:00.000Z;Receção - Edifício B;agendado
+206;375;61;levantamento;2026-12-15T09:00:00.000Z;Receção - Edifício B;agendado
+460;300;62;levantamento;2026-12-15T09:00:00.000Z;Sala de IT - Piso 2;agendado
+628;293;63;levantamento;2026-12-15T09:00:00.000Z;Receção - Edifício A;agendado
+207;311;61;levantamento;2026-12-15T09:30:00.000Z;Receção - Edifício B;agendado
+461;317;62;levantamento;2026-12-15T09:30:00.000Z;Receção - Edifício B;agendado
+208;308;61;levantamento;2026-12-15T10:00:00.000Z;Receção - Edifício B;agendado
+462;340;62;levantamento;2026-12-15T10:00:00.000Z;Sala de IT - Piso 2;agendado
+463;349;62;levantamento;2026-12-15T10:30:00.000Z;Receção - Edifício B;agendado
+464;306;62;levantamento;2026-12-15T11:00:00.000Z;Receção - Edifício A;agendado
+465;256;62;levantamento;2026-12-16T09:00:00.000Z;Receção - Edifício B;agendado
+209;329;61;levantamento;2026-12-17T09:00:00.000Z;Receção - Edifício B;agendado
+466;355;62;levantamento;2026-12-17T09:00:00.000Z;Receção - Edifício B;agendado
+467;305;62;levantamento;2026-12-17T09:30:00.000Z;Receção - Edifício B;agendado
+468;347;62;levantamento;2026-12-21T09:00:00.000Z;Receção - Edifício A;agendado
+629;321;63;levantamento;2026-12-21T09:00:00.000Z;Receção - Edifício A;agendado
+469;302;62;levantamento;2026-12-21T09:30:00.000Z;Receção - Edifício A;agendado
+470;326;62;levantamento;2026-12-21T10:00:00.000Z;Receção - Edifício B;agendado
+471;269;62;levantamento;2026-12-21T10:30:00.000Z;Receção - Edifício B;agendado
