@@ -7,7 +7,7 @@
 .account { display: flex; align-items: center; gap: 11px; margin-left: auto; }
 .account-menu { position: relative; }
 .account-profile { display: inline-flex; min-width: 0; align-items: center; gap: 9px; padding: 3px 5px; border: 0; border-radius: 9px; background: transparent; color: inherit; text-align: left; transition: background-color .22s ease; }
-.account-profile:hover { background: #415169; }
+.account-profile:hover { background: #526782; }
 .account-chevron { width: 14px; height: 14px; flex: 0 0 auto; margin-left: 4px; color: #c4cce1; transition: transform .15s ease; }
 .account-chevron.open { transform: rotate(180deg); }
 .account-dropdown { position: absolute; z-index: 10; top: calc(100% + 10px); right: 0; display: grid; min-width: 190px; padding: 7px; border: 1px solid #61708d; border-radius: 10px; background: #34415b; box-shadow: 0 12px 30px #18223688; }
