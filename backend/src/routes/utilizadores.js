@@ -16,9 +16,18 @@ function criarRouterUtilizadores({ pool, authConfig }) {
             const { nome, email, palavra_passe, perfil } = req.body;
             const cargo = req.body.cargo || 'por definir';
 
-            // Validação básica
-            if (!nome || !email || !palavra_passe || !perfil) {
-                return res.status(400).json({ error: 'Campos obrigatorios em falta.' });
+            // Validação dos dados recebidos
+            if (
+                typeof nome !== 'string' || !nome.trim() ||
+                typeof email !== 'string' ||
+                !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) ||
+                typeof palavra_passe !== 'string' ||
+                palavra_passe.length < 8 ||
+                typeof perfil !== 'string' || !perfil.trim()
+            ) {
+                return res.status(400).json({
+                    error: 'Dados inválidos. Verifica nome, email, palavra-passe e perfil.'
+                });
             }
 
             try {
@@ -44,22 +53,56 @@ function criarRouterUtilizadores({ pool, authConfig }) {
             }
         }
     );
-
+    
     // 2. LISTAR UTILIZADORES (GET)
-    router.get('/', 
-        autenticar, 
-        exigirPerfil('administrador'), 
+    router.get('/',
+        autenticar,
+        exigirPerfil('administrador'),
         async (req, res) => {
+            const { perfil, ativo } = req.query;
+
             try {
-                // Buscar apenas os dados necessários
-                const resultado = await pool.query('SELECT id_utilizador, nome, email, cargo, perfil, ativo FROM utilizador ORDER BY id_utilizador');
+                const condicoes = [];
+                const valores = [];
+
+                if (perfil) {
+                    valores.push(perfil);
+                    condicoes.push(`perfil = $${valores.length}`);
+                }
+
+                if (ativo !== undefined) {
+                    if (ativo !== 'true' && ativo !== 'false') {
+                        return res.status(400).json({
+                            error: 'O filtro ativo deve ser true ou false.'
+                        });
+                    }
+
+                    valores.push(ativo === 'true');
+                    condicoes.push(`ativo = $${valores.length}`);
+                }
+
+                const where = condicoes.length
+                    ? `WHERE ${condicoes.join(' AND ')}`
+                    : '';
+
+                const resultado = await pool.query(
+                    `SELECT id_utilizador, nome, email, cargo, perfil, ativo
+                    FROM utilizador
+                    ${where}
+                    ORDER BY id_utilizador`,
+                    valores
+                );
+
                 res.json(resultado.rows);
             } catch (erro) {
                 console.error(erro);
-                res.status(500).json({ error: 'Erro ao listar utilizadores.' });
+                res.status(500).json({
+                    error: 'Erro ao listar utilizadores.'
+                });
             }
         }
     );
+
 
     // 3. ATIVAR/DESATIVAR UTILIZADOR (PATCH)
     router.patch('/:id/estado',
