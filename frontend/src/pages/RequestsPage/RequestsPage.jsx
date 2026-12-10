@@ -334,14 +334,15 @@ export default function RequestsPage({ id }) {
           <button className="request-drawer-close" type="button" aria-label="Fechar detalhe" disabled={cancelBusy} onClick={() => detailRef.current?.close()}><svg aria-hidden="true" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round"><path d="M3 3l10 10M13 3 3 13" /></svg></button>
         </div>
         <div className={`request-drawer-summary request-drawer-summary-${selected.estado}`}><div><span className="requests-eyebrow">ESTADO ATUAL</span><strong>{states[selected.estado] || selected.estado}</strong></div><span className={`request-urgency request-urgency-${selected.urgencia}`}>Urgência {selected.urgencia}</span></div>
-        {selected.estado === 'pendente' && user?.perfil === 'colaborador' && Number(selected.id_colaborador) === Number(user.id_utilizador) && !cancelOpen && <button className="request-cancel-trigger" type="button" onClick={() => { setCancelError(''); setCancelOpen(true) }}>Cancelar pedido</button>}
-        {cancelOpen && <section className="request-cancel-confirmation" aria-labelledby="request-cancel-title">
-          <div className="request-cancel-heading"><div><h3 id="request-cancel-title">Cancelar este pedido?</h3><p>O pedido deixará de estar ativo.</p></div><button type="button" aria-label="Fechar confirmação" disabled={cancelBusy} onClick={() => setCancelOpen(false)}>×</button></div>
-          <button className="request-cancel-confirm" type="button" disabled={cancelBusy} onClick={cancelRequest}>{cancelBusy ? 'A cancelar…' : 'Confirmar cancelamento'}</button>
-        </section>}
-        {cancelError && <p className="request-cancel-message request-cancel-error" role="alert">{cancelError}</p>}
-        {cancelSuccess && <p className="request-cancel-message" role="status">Pedido cancelado.</p>}
-        <section className="request-drawer-section"><h3>Pedido</h3><dl>
+        <section className="request-drawer-section">
+          <div className="request-drawer-section-heading"><h3>Pedido</h3>{selected.estado === 'pendente' && user?.perfil === 'colaborador' && Number(selected.id_colaborador) === Number(user.id_utilizador) && !cancelOpen && <button className="request-cancel-trigger" type="button" onClick={() => { setCancelError(''); setCancelOpen(true) }}>Cancelar pedido</button>}</div>
+          {cancelOpen && <section className="request-cancel-confirmation" aria-labelledby="request-cancel-title">
+            <div className="request-cancel-heading"><div><h3 id="request-cancel-title">Cancelar este pedido?</h3><p>O pedido deixará de estar ativo.</p></div><button type="button" aria-label="Fechar confirmação" disabled={cancelBusy} onClick={() => setCancelOpen(false)}>×</button></div>
+            <button className="request-cancel-confirm" type="button" disabled={cancelBusy} onClick={cancelRequest}>{cancelBusy ? 'A cancelar…' : 'Confirmar cancelamento'}</button>
+          </section>}
+          {cancelError && <p className="request-cancel-message request-cancel-error" role="alert">{cancelError}</p>}
+          {cancelSuccess && <p className="request-cancel-message" role="status">Pedido cancelado.</p>}
+          <dl>
           <div><dt>Software</dt><dd>{selected.nome_software}</dd></div>
           <div><dt>Versão</dt><dd>{selected.versao_pretendida || selected.versao_software || 'Não especificada'}</dd></div>
           <div><dt>Tipo</dt><dd>{types[selected.tipo] || selected.tipo}</dd></div>

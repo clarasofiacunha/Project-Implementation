@@ -235,7 +235,7 @@ fieldset.request-field { margin: 0; padding: 0; border: 0; }
 .request-drawer-summary-cancelado { border-left: 3px solid #bca3c1; }
 .request-drawer-summary-recusado { border-left: 3px solid #d69aab; }
 .request-drawer-summary strong { display: block; margin-top: 4px; font-size: 16px; }
-.request-cancel-trigger { margin-top: 14px; padding: 8px 0; border: 0; background: transparent; color: #ffd2d4; font-size: 12px; font-weight: 800; text-decoration: underline; cursor: pointer; }
+.request-cancel-trigger { padding: 5px 0; border: 0; background: transparent; color: #ffd2d4; font-size: 12px; font-weight: 800; text-decoration: underline; cursor: pointer; }
 .request-cancel-trigger:hover { color: #fff; }
 .request-cancel-confirmation { margin-top: 14px; padding: 14px; border: 1px solid #b98589; border-radius: 10px; background: #4b3b4a; }
 .request-cancel-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
@@ -249,6 +249,8 @@ fieldset.request-field { margin: 0; padding: 0; border: 0; }
 .request-cancel-trigger:focus-visible, .request-cancel-heading button:focus-visible, .request-cancel-confirm:focus-visible { outline: 2px solid #cceaf8; outline-offset: 3px; }
 .request-drawer-section { margin-top: 16px; }
 .request-drawer-section h3 { margin: 0 0 4px; color: #c5ddec; font-size: 12px; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; }
+.request-drawer-section-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.request-drawer-section .request-cancel-heading h3 { margin: 0 0 5px; color: #fff; font-size: 14px; letter-spacing: normal; text-transform: none; }
 .request-drawer dl { margin: 0; }
 .request-drawer dl > div { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; padding: 8px 0; border-bottom: 1px solid #4a5872; }
 .request-drawer dt { flex: 0 0 115px; color: #aab9cc; font-size: 12px; font-weight: 700; }
