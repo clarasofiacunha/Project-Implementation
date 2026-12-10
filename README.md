@@ -309,6 +309,27 @@ Sem token valido, a rota devolve `401` (`UNAUTHORIZED`). Se a base de dados
 estiver indisponivel, devolve `503` (`DATABASE_UNAVAILABLE`). Os erros seguem
 o formato `{"error":{"code":"...","message":"..."}}`.
 
+### Agendamentos de um pedido
+
+`GET /api/pedidos/:id/agendamentos` exige um token Bearer. Devolve `200` com
+`{"agendamentos":[...]}`, ordenados por data e identificador. Cada agendamento
+inclui `id_agendamento`, `tipo` (`levantamento` ou `entrega`), `data_hora`,
+`local`, `estado` (`agendado`, `realizado` ou `cancelado`) e `nome_responsavel`.
+`local` e `nome_responsavel` podem ser `null`; sem agendamentos, a lista e vazia.
+
+Colaboradores consultam apenas os seus pedidos; tecnicos e administradores
+consultam qualquer pedido. Um pedido inexistente ou sem acesso devolve `404`.
+Um identificador invalido devolve `400`, falta de autenticacao devolve `401` e
+falha da base de dados devolve `503`.
+
+### Intervencoes de um pedido
+
+`GET /api/pedidos/:id/intervencoes` exige um token Bearer e devolve `200` com
+`{"intervencoes":[...]}`, ordenadas da mais recente para a mais antiga. Cada
+intervencao inclui `id_intervencao`, `data_hora` e `descricao` (que pode ser
+`null`). Sem intervencoes, a lista e vazia. As regras de acesso e os erros sao
+os mesmos da rota de agendamentos acima.
+
 ### Verificacao final do backend
 
 ```powershell
