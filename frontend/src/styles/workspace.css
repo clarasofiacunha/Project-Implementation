@@ -131,7 +131,6 @@ fieldset.request-field { margin: 0; padding: 0; border: 0; }
 .request-confirmation-close:hover { background: #455b75; color: #fff; }
 .request-confirmation-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 17px; }
 .request-confirmation-actions button { min-height: 38px; padding: 8px 12px; border: 1px solid #add8ef; border-radius: 8px; background: #add8ef; color: #1c344b; font-size: 12px; font-weight: 800; cursor: pointer; }
-.request-confirmation-actions .request-secondary { border-color: #7288a3; background: transparent; color: #edf0fb; }
 .request-confirmation-actions button:focus-visible, .request-confirmation-close:focus-visible { outline: 2px solid #cceaf8; outline-offset: 3px; }
 @keyframes request-toast-in { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: translateY(0); } }
 @media (prefers-reduced-motion: reduce) { .request-confirmation { animation: none; } }

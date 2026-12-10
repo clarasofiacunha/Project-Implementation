@@ -215,7 +215,7 @@ export default function NewRequestPage() {
         <div className="request-confirmation-copy"><span className="request-confirmation-kicker">CONFIRMAÇÃO</span><h3 id="request-confirmation-title">{pendingAction === 'clear' ? 'Limpar formulário?' : 'Cancelar pedido?'}</h3><p id="request-confirmation-description">Os dados introduzidos serão perdidos.</p></div>
         <button type="button" className="request-confirmation-close" aria-label="Fechar confirmação" onClick={dismissConfirmation}>×</button>
       </div>
-      <div className="request-confirmation-actions"><button type="button" className="request-secondary" onClick={dismissConfirmation}>Manter dados</button><button type="button" onClick={confirmAction}>{pendingAction === 'clear' ? 'Sim, limpar' : 'Sim, cancelar'}</button></div>
+      <div className="request-confirmation-actions"><button type="button" onClick={confirmAction}>{pendingAction === 'clear' ? 'Sim, limpar' : 'Sim, cancelar'}</button></div>
     </section>}
     {duplicate && <section className="duplicate-notice" role="alert"><div className="duplicate-symbol" aria-hidden="true">!</div><div><h2>Pedido ativo encontrado</h2><p>Já existe um pedido ativo para este software.</p>{duplicate.id_pedido && <p>Pedido #{duplicate.id_pedido}{duplicate.estado ? ` · Estado: ${duplicate.estado.replaceAll('_', ' ')}` : ''}. <a href={`/requests/${duplicate.id_pedido}`}>Ver pedido existente</a></p>}<p>Deseja criar outro pedido para o mesmo software?</p><div className="request-actions"><button type="button" className="request-secondary" disabled={busy} onClick={() => setDuplicate(null)}>Voltar ao formulário</button><button type="button" disabled={busy} onClick={() => submit(true)}>Confirmar e criar</button></div></div></section>}
   </div>
