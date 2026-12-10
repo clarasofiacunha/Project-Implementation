@@ -26,4 +26,12 @@ const atualizarEstadoPedidoSchema = z.object({
     motivoRecusa: z.string().optional()
 }).strict();
 
-module.exports = { criarPedidoSchema, atualizarEstadoPedidoSchema };
+const recusarPedidoSchema = z.object({
+    motivoRecusa: z.string().optional()
+}).strict();
+
+module.exports = {
+    criarPedidoSchema,
+    atualizarEstadoPedidoSchema,
+    recusarPedidoSchema
+};

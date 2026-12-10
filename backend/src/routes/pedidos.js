@@ -3,7 +3,8 @@ const { createAuthenticate } = require('../middleware/authenticate');
 const { criarExigirPerfil } = require('../middleware/perfis');
 const {
     atualizarEstadoPedidoSchema,
-    criarPedidoSchema
+    criarPedidoSchema,
+    recusarPedidoSchema
 } = require('../schemas/pedidos');
 const { validarTransicaoPedido } = require('../services/maquinaEstadosPedidos');
 const { obterPedidoAtivo } = require('../services/pedidos');
@@ -875,6 +876,168 @@ function criarRouterPedidos({ pool, authConfig }) {
                     error: {
                         code: 'INTERNAL_ERROR',
                         message: 'Ocorreu um erro interno ao atualizar o pedido.'
+                    }
+                });
+            } finally {
+                if (
+                    ownsClient &&
+                    client &&
+                    typeof client.release === 'function'
+                ) {
+                    client.release();
+                }
+            }
+        }
+    );
+
+    // Recusar pedido: apenas Técnicos.
+    router.post(
+        '/:id/recusar',
+        autenticar,
+        exigirPerfil('tecnico'),
+        async (req, res) => {
+            const idPedidoValido =
+                /^[1-9]\d*$/.test(req.params.id) &&
+                Number.isSafeInteger(Number(req.params.id));
+            const resultado = recusarPedidoSchema.safeParse(req.body);
+
+            if (!idPedidoValido || !resultado.success) {
+                return res.status(400).json({
+                    error: {
+                        code: 'INVALID_INPUT',
+                        message: 'Os dados enviados são inválidos.',
+                        ...(resultado.success
+                            ? {}
+                            : {
+                                campos: resultado.error.issues.map(issue => ({
+                                    campo: issue.path.join('.') || 'body',
+                                    mensagem: issue.message
+                                }))
+                            })
+                    }
+                });
+            }
+
+            const idPedido = Number(req.params.id);
+            const { motivoRecusa } = resultado.data;
+            const idTecnico = req.auth.user.id_utilizador;
+            let client;
+            let ownsClient = false;
+            let transactionStarted = false;
+
+            try {
+                const ligacao = await obterLigacao(pool);
+                client = ligacao.client;
+                ownsClient = ligacao.ownsClient;
+
+                await client.query('BEGIN');
+                transactionStarted = true;
+
+                const { rows } = await client.query(
+                    `
+                    SELECT estado
+                    FROM pedido
+                    WHERE id_pedido = $1
+                    FOR UPDATE
+                    `,
+                    [idPedido]
+                );
+
+                if (rows.length === 0) {
+                    await client.query('ROLLBACK');
+                    transactionStarted = false;
+
+                    return res.status(404).json({
+                        error: {
+                            code: 'PEDIDO_NOT_FOUND',
+                            message: 'O pedido indicado não existe.'
+                        }
+                    });
+                }
+
+                const validacao = validarTransicaoPedido(
+                    rows[0].estado,
+                    'recusado',
+                    { motivoRecusa }
+                );
+
+                if (!validacao.valida) {
+                    await client.query('ROLLBACK');
+                    transactionStarted = false;
+
+                    return res.status(
+                        validacao.erro.code === 'MOTIVO_RECUSA_REQUIRED'
+                            ? 400
+                            : 409
+                    ).json({
+                        error: validacao.erro
+                    });
+                }
+
+                const atualizacao = await client.query(
+                    `
+                    UPDATE pedido
+                    SET estado = $1,
+                        motivo_recusa = $2,
+                        id_tecnico = $3
+                    WHERE id_pedido = $4
+                    RETURNING id_pedido, id_tecnico, estado, motivo_recusa,
+                              data_conclusao
+                    `,
+                    [
+                        validacao.alteracoes.estado,
+                        validacao.alteracoes.motivo_recusa,
+                        idTecnico,
+                        idPedido
+                    ]
+                );
+
+                if (atualizacao.rows.length === 0) {
+                    await client.query('ROLLBACK');
+                    transactionStarted = false;
+
+                    return res.status(409).json({
+                        error: {
+                            code: 'PEDIDO_UPDATE_CONFLICT',
+                            message: 'O pedido foi alterado por outra operação.'
+                        }
+                    });
+                }
+
+                await client.query('COMMIT');
+                transactionStarted = false;
+
+                return res.status(200).json({
+                    mensagem: 'Pedido recusado com sucesso.',
+                    pedido: atualizacao.rows[0]
+                });
+            } catch (error) {
+                if (transactionStarted && client) {
+                    try {
+                        await client.query('ROLLBACK');
+                    } catch (rollbackError) {
+                        console.error(
+                            'Erro ao reverter a recusa do pedido:',
+                            rollbackError.message
+                        );
+                    }
+                }
+
+                console.error('Erro ao recusar pedido:', error.message);
+
+                if (['40001', '40P01', '55P03'].includes(error.code)) {
+                    return res.status(409).json({
+                        error: {
+                            code: 'PEDIDO_UPDATE_CONFLICT',
+                            message: 'O pedido foi alterado por outra operação.'
+                        }
+                    });
+                }
+
+                return res.status(500).json({
+                    error: {
+                        code: 'INTERNAL_ERROR',
+                        message: 'Ocorreu um erro interno ao recusar o pedido.'
                     }
                 });
             } finally {

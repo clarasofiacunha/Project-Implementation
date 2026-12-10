@@ -30,7 +30,7 @@ async function iniciarServidor(t, estadoInicial, perfil = 'tecnico') {
                 return { rows: [utilizador] };
             }
 
-            if (sql.includes('SELECT estado, urgencia') && sql.includes('FOR UPDATE')) {
+            if (sql.includes('SELECT estado') && sql.includes('FOR UPDATE')) {
                 return { rows: [{ estado: estadoInicial, urgencia: 2 }] };
             }
 
@@ -89,9 +89,76 @@ async function iniciarServidor(t, estadoInicial, perfil = 'tecnico') {
                     body: JSON.stringify(body)
                 }
             );
+        },
+        async recusar(body, id = 12) {
+            return fetch(
+                `http://127.0.0.1:${server.address().port}/api/pedidos/${id}/recusar`,
+                {
+                    method: 'POST',
+                    headers: {
+                        Authorization: `Bearer ${token}`,
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify(body)
+                }
+            );
         }
     };
 }
+
+test('POST recusa pedido em análise com motivo e técnico autenticado', async t => {
+    const { recusar, queries } = await iniciarServidor(t, 'em_analise');
+    const response = await recusar({ motivoRecusa: '  Não autorizado  ' });
+    const { pedido } = await response.json();
+
+    assert.equal(response.status, 200);
+    assert.equal(pedido.estado, 'recusado');
+    assert.equal(pedido.motivo_recusa, 'Não autorizado');
+    assert.equal(pedido.id_tecnico, 42);
+
+    const update = queries.find(query => query.sql.includes('UPDATE pedido'));
+    assert.deepEqual(update.parametros, ['recusado', 'Não autorizado', 42, 12]);
+    assert.ok(queries.some(query => query.sql.includes('BEGIN')));
+    assert.ok(queries.some(query => query.sql.includes('COMMIT')));
+});
+
+test('POST recusar exige motivo e rejeita corpos com campos adicionais', async t => {
+    const { recusar, queries } = await iniciarServidor(t, 'em_analise');
+    const missingReason = await recusar({});
+    const emptyReason = await recusar({ motivoRecusa: '   ' });
+    const extraFields = await recusar({
+        motivoRecusa: 'Não autorizado',
+        id_tecnico: 99,
+        estado: 'recusado'
+    });
+
+    assert.equal(missingReason.status, 400);
+    assert.equal(emptyReason.status, 400);
+    assert.equal(extraFields.status, 400);
+    assert.equal(queries.some(query => query.sql.includes('UPDATE pedido')), false);
+    assert.ok(queries.some(query => query.sql.includes('ROLLBACK')));
+});
+
+test('POST recusar rejeita pedidos fora de análise e reverte a transação', async t => {
+    const { recusar, queries } = await iniciarServidor(t, 'pendente');
+    const response = await recusar({ motivoRecusa: 'Não autorizado' });
+
+    assert.equal(response.status, 409);
+    assert.equal(queries.some(query => query.sql.includes('UPDATE pedido')), false);
+    assert.ok(queries.some(query => query.sql.includes('ROLLBACK')));
+});
+
+test('POST recusar valida o ID e exige perfil de técnico', async t => {
+    const tecnico = await iniciarServidor(t, 'em_analise');
+    const invalidId = await tecnico.recusar({ motivoRecusa: 'Motivo' }, 'abc');
+    assert.equal(invalidId.status, 400);
+    assert.equal(tecnico.queries.some(query => query.sql.includes('BEGIN')), false);
+
+    const administrador = await iniciarServidor(t, 'em_analise', 'administrador');
+    const forbidden = await administrador.recusar({ motivoRecusa: 'Motivo' });
+    assert.equal(forbidden.status, 403);
+    assert.equal(administrador.queries.some(query => query.sql.includes('BEGIN')), false);
+});
 
 test('PATCH conclui pedido e define data_conclusao no servidor', async t => {
     const { atualizar, queries } = await iniciarServidor(t, 'em_execucao');

@@ -320,6 +320,24 @@ test('GET /pedidos/:id devolve os detalhes do pedido e respeita as permissões',
         dataConclusao: '2026-01-12T12:30:00Z'
     });
 
+    const pedidoRecusado = await criarPedido(client, {
+        colaboradorId: colaborador.id_utilizador,
+        tecnicoId: tecnico.id_utilizador,
+        softwareId,
+        urgencia: 2,
+        estado: 'recusado',
+        dataCriacao: '2026-01-13T10:00:00Z',
+        motivoRecusa: 'Pedido fora do âmbito de suporte'
+    });
+
+    const pedidoPorRecusar = await criarPedido(client, {
+        colaboradorId: colaborador.id_utilizador,
+        softwareId,
+        urgencia: 3,
+        estado: 'em_analise',
+        dataCriacao: '2026-01-14T10:00:00Z'
+    });
+
     // INTERVENÇÕES DO PEDIDO PRÓPRIO
 
     await criarIntervencao(
@@ -556,6 +574,43 @@ test('GET /pedidos/:id devolve os detalhes do pedido e respeita as permissões',
         assert.equal(response.status, 200);
         assert.equal(response.body.pedido.id_tecnico, null);
         assert.equal(response.body.pedido.nome_tecnico, null);
+    });
+
+    await t.test('colaborador consegue consultar o motivo de recusa do seu pedido', async () => {
+        const response = await request(
+            'GET',
+            `/api/pedidos/${pedidoRecusado.id_pedido}`,
+            tokens.colaborador
+        );
+
+        assert.equal(response.status, 200);
+        assert.equal(response.body.pedido.estado, 'recusado');
+        assert.equal(
+            response.body.pedido.motivo_recusa,
+            'Pedido fora do âmbito de suporte'
+        );
+    });
+
+    await t.test('POST /recusar persiste o motivo visível para o colaborador', async () => {
+        const recusa = await request(
+            'POST',
+            `/api/pedidos/${pedidoPorRecusar.id_pedido}/recusar`,
+            tokens.tecnico,
+            { motivoRecusa: 'Software não suportado' }
+        );
+
+        assert.equal(recusa.status, 200);
+        assert.equal(recusa.body.pedido.estado, 'recusado');
+        assert.equal(recusa.body.pedido.id_tecnico, tecnico.id_utilizador);
+        assert.equal(recusa.body.pedido.motivo_recusa, 'Software não suportado');
+
+        const detalhes = await request(
+            'GET',
+            `/api/pedidos/${pedidoPorRecusar.id_pedido}`,
+            tokens.colaborador
+        );
+        assert.equal(detalhes.status, 200);
+        assert.equal(detalhes.body.pedido.motivo_recusa, 'Software não suportado');
     });
 
     // DURAÇÃO DE RESOLUÇÃO
