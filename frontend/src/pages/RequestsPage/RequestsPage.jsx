@@ -13,7 +13,7 @@ const states = {
   recusado: 'Recusado',
 }
 const types = { instalacao: 'Instalação', ativacao: 'Ativação' }
-const appointmentTypes = { levantamento: 'Levantamento', entrega: 'Entrega' }
+const appointmentTypes = { levantamento: 'Recolha', entrega: 'Devolução' }
 const appointmentStates = { agendado: 'Agendado', realizado: 'Realizado', cancelado: 'Cancelado' }
 
 function date(value) {

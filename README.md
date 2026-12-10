@@ -39,7 +39,7 @@ Este sistema pretende centralizar todo o processo, permitindo registar pedidos, 
 - Definição de níveis de urgência.
 - Acompanhamento e atualização do estado dos pedidos.
 - Registo de intervenções com observações.
-- Gestão de agendamentos para levantamento e entrega de equipamento.
+- Gestão de agendamentos para recolha e devolução de equipamento.
 - Registo de motivos de recusa.
 
 ---
@@ -360,7 +360,7 @@ Para inserir dados de exemplo apenas em desenvolvimento:
 docker compose exec postgres sh -c 'psql -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d "$POSTGRES_DB" -f /seeds/dev_seed.sql'
 ```
 
-O seed cria 25 utilizadores (21 colaboradores, 3 tecnicos e 1 administrador),
+O seed cria 64 utilizadores (60 colaboradores, 3 deles com a conta inativa, 3 tecnicos e 1 administrador),
 12 softwares e aproximadamente 400 pedidos distribuidos pelos ultimos seis meses.
 Inclui intervencoes e agendamentos coerentes com os estados dos pedidos. Para
 executar fora do Docker, definir `APP_ENV=development` e `DATABASE_URL`, depois:
