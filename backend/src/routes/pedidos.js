@@ -523,7 +523,7 @@ function criarRouterPedidos({ pool, authConfig }) {
     );
 
 
-    // Consultar detalhes de um pedido.
+    // Consultar detalhe de um pedido.
     router.get('/:id', autenticar, async (req, res) => {
         const { id } = req.params;
         const idPedido = Number(id);
@@ -552,7 +552,8 @@ function criarRouterPedidos({ pool, authConfig }) {
         }
 
         try {
-            const { rows } = await pool.query(`
+            // Primeiro, consultar o pedido sem filtrar pelo colaborador.
+            const resultadoPedido = await pool.query(`
                 SELECT
                     p.id_pedido,
                     p.id_colaborador,
@@ -569,9 +570,13 @@ function criarRouterPedidos({ pool, authConfig }) {
                     p.data_conclusao,
                     CASE
                         WHEN p.data_conclusao IS NOT NULL
-                        THEN EXTRACT(EPOCH FROM (
-                            p.data_conclusao - p.data_criacao_pedido
-                        )) * 1000
+                        THEN (
+                            EXTRACT(
+                                EPOCH FROM (
+                                    p.data_conclusao - p.data_criacao_pedido
+                                )
+                            ) * 1000
+                        )::double precision
                         ELSE NULL
                     END AS duracao_resolucao_ms
                 FROM pedido p
@@ -584,7 +589,7 @@ function criarRouterPedidos({ pool, authConfig }) {
                 WHERE p.id_pedido = $1
             `, [idPedido]);
 
-            if (rows.length === 0) {
+            if (resultadoPedido.rows.length === 0) {
                 return res.status(404).json({
                     error: {
                         code: 'PEDIDO_NOT_FOUND',
@@ -593,9 +598,9 @@ function criarRouterPedidos({ pool, authConfig }) {
                 });
             }
 
-            const pedido = rows[0];
+            const pedido = resultadoPedido.rows[0];
 
-            // O colaborador só pode consultar os próprios pedidos.
+            // Um colaborador só pode consultar os seus próprios pedidos.
             if (
                 perfil === 'colaborador' &&
                 Number(pedido.id_colaborador) !== Number(id_utilizador)
@@ -603,49 +608,48 @@ function criarRouterPedidos({ pool, authConfig }) {
                 return res.status(403).json({
                     error: {
                         code: 'FORBIDDEN',
-                        message: 'Sem permissões para aceder a este recurso.'
+                        message: 'Não tens autorização para consultar este pedido.'
                     }
                 });
             }
 
-            const [resultadoIntervencoes, resultadoAgendamentos] =
-                await Promise.all([
-                    pool.query(`
-                        SELECT
-                            id_intervencao,
-                            id_pedido,
-                            data_hora,
-                            descricao
-                        FROM intervencao
-                        WHERE id_pedido = $1
-                        ORDER BY data_hora ASC, id_intervencao ASC
-                    `, [idPedido]),
+            // Consultar intervenções separadamente para evitar duplicações.
+            const resultadoIntervencoes = await pool.query(`
+                SELECT
+                    i.id_intervencao,
+                    i.data_hora,
+                    i.descricao
+                FROM intervencao i
+                WHERE i.id_pedido = $1
+                ORDER BY i.data_hora ASC, i.id_intervencao ASC
+            `, [idPedido]);
 
-                    pool.query(`
-                        SELECT
-                            a.id_agendamento,
-                            a.id_pedido,
-                            a.id_responsavel,
-                            responsavel.nome AS nome_responsavel,
-                            a.tipo,
-                            a.data_hora,
-                            a.local,
-                            a.estado
-                        FROM agendamento a
-                        LEFT JOIN utilizador responsavel
-                            ON responsavel.id_utilizador = a.id_responsavel
-                        WHERE a.id_pedido = $1
-                        ORDER BY a.data_hora ASC, a.id_agendamento ASC
-                    `, [idPedido])
-                ]);
+            // Consultar agendamentos separadamente.
+            const resultadoAgendamentos = await pool.query(`
+                SELECT
+                    a.id_agendamento,
+                    a.id_pedido,
+                    a.id_responsavel,
+                    a.tipo,
+                    a.data_hora,
+                    a.local,
+                    a.estado,
+                    responsavel.nome AS nome_responsavel
+                FROM agendamento a
+                LEFT JOIN utilizador responsavel
+                    ON responsavel.id_utilizador = a.id_responsavel
+                WHERE a.id_pedido = $1
+                ORDER BY a.data_hora ASC, a.id_agendamento ASC
+            `, [idPedido]);
 
             return res.status(200).json({
                 pedido,
                 intervencoes: resultadoIntervencoes.rows,
                 agendamentos: resultadoAgendamentos.rows
             });
+
         } catch (error) {
-            console.error('Erro ao consultar pedido:', error.message);
+            console.error('Erro ao consultar detalhe do pedido:', error.message);
 
             return res.status(503).json({
                 error: {
@@ -655,6 +659,7 @@ function criarRouterPedidos({ pool, authConfig }) {
             });
         }
     });
+
 
 
     router.get('/:id/agendamentos', autenticar, async (req, res) => {
@@ -677,13 +682,14 @@ function criarRouterPedidos({ pool, authConfig }) {
         try {
             const { rows } = await pool.query(`
                 SELECT
-                a.id_agendamento,
-                a.id_pedido,
-                a.tipo,
-                a.data_hora,
-                a.local,
-                a.estado,
-                responsavel.nome AS nome_responsavel
+                    a.id_agendamento,
+                    a.id_pedido,
+                    a.id_responsavel,
+                    a.tipo,
+                    a.data_hora,
+                    a.local,
+                    a.estado,
+                    responsavel.nome AS nome_responsavel
                 FROM pedido p
                 LEFT JOIN agendamento a ON a.id_pedido = p.id_pedido
                 LEFT JOIN utilizador responsavel ON responsavel.id_utilizador = a.id_responsavel
