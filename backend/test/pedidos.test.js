@@ -601,6 +601,61 @@ test('rotas de pedidos aplicam autenticação, permissões, listagem, criação,
         assert.deepEqual(response.body, { pedidos: [] });
     });
 
+    await t.test('lista agendamentos do pedido com as mesmas permissões da listagem', async () => {
+        const path = `/api/pedidos/${pedidos[0].id_pedido}/agendamentos`;
+
+        await client.query(`
+            INSERT INTO agendamento (id_pedido, id_responsavel, tipo, data_hora, local, estado)
+            VALUES ($1, $2, 'entrega', '2026-01-04T10:00:00Z', 'Sala B', 'agendado'),
+                   ($1, $2, 'levantamento', '2026-01-03T10:00:00Z', 'Sala A', 'agendado')
+        `, [pedidos[0].id_pedido, tecnico.id_utilizador]);
+
+        assert.equal((await request('GET', path)).status, 401);
+        assert.equal((await request('GET', path, tokens.segundoColaborador)).status, 404);
+        assert.equal((await request('GET', '/api/pedidos/abc/agendamentos', tokens.colaborador)).status, 400);
+        assert.equal((await request('GET', '/api/pedidos/1e3/agendamentos', tokens.colaborador)).status, 400);
+        assert.equal((await request('GET', '/api/pedidos/999999/agendamentos', tokens.administrador)).status, 404);
+
+        for (const token of [tokens.colaborador, tokens.tecnico, tokens.administrador]) {
+            const response = await request('GET', path, token);
+            assert.equal(response.status, 200);
+            assert.deepEqual(response.body.agendamentos.map(item => item.tipo), ['levantamento', 'entrega']);
+            assert.equal(response.body.agendamentos[0].nome_responsavel, tecnico.nome);
+            assert.equal(response.body.agendamentos[0].local, 'Sala A');
+            assert.equal(response.body.agendamentos[0].estado, 'agendado');
+        }
+
+        const empty = await request('GET', `/api/pedidos/${pedidos[1].id_pedido}/agendamentos`, tokens.colaborador);
+        assert.deepEqual(empty, { status: 200, body: { agendamentos: [] } });
+    });
+
+    await t.test('lista intervenções do pedido da mais recente para a mais antiga', async () => {
+        const path = `/api/pedidos/${pedidos[0].id_pedido}/intervencoes`;
+
+        await client.query(`
+            INSERT INTO intervencao (id_pedido, data_hora, descricao)
+            VALUES ($1, '2026-01-03T10:00:00Z', 'Primeira intervenção'),
+                   ($1, '2026-01-04T10:00:00Z', 'Segunda intervenção')
+        `, [pedidos[0].id_pedido]);
+
+        assert.equal((await request('GET', path)).status, 401);
+        assert.equal((await request('GET', path, tokens.segundoColaborador)).status, 404);
+        assert.equal((await request('GET', '/api/pedidos/abc/intervencoes', tokens.colaborador)).status, 400);
+        assert.equal((await request('GET', '/api/pedidos/999999/intervencoes', tokens.administrador)).status, 404);
+
+        for (const token of [tokens.colaborador, tokens.tecnico, tokens.administrador]) {
+            const response = await request('GET', path, token);
+            assert.equal(response.status, 200);
+            assert.deepEqual(response.body.intervencoes.map(item => item.descricao), [
+                'Segunda intervenção', 'Primeira intervenção'
+            ]);
+            assert.equal(typeof response.body.intervencoes[0].id_intervencao, 'number');
+        }
+
+        const empty = await request('GET', `/api/pedidos/${pedidos[1].id_pedido}/intervencoes`, tokens.colaborador);
+        assert.deepEqual(empty, { status: 200, body: { intervencoes: [] } });
+    });
+
     // ROTAS AUXILIARES
 
     await t.test('GET /meus-pedidos exige autenticação', async () => {

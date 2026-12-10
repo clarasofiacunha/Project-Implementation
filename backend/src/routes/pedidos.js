@@ -194,6 +194,94 @@ function criarRouterPedidos({ pool, authConfig }) {
         }
     });
 
+    router.get('/:id/agendamentos', autenticar, async (req, res) => {
+        const idPedido = Number(req.params.id);
+
+        if (!/^[1-9]\d*$/.test(req.params.id) || !Number.isSafeInteger(idPedido)) {
+            return res.status(400).json({
+                error: { code: 'INVALID_ID', message: 'O identificador do pedido é inválido.' }
+            });
+        }
+
+        const { perfil, id_utilizador } = req.auth.user;
+
+        if (!['colaborador', 'tecnico', 'administrador'].includes(perfil)) {
+            return res.status(403).json({
+                error: { code: 'FORBIDDEN', message: 'Sem permissões para aceder a este recurso.' }
+            });
+        }
+
+        try {
+            const { rows } = await pool.query(`
+                SELECT a.id_agendamento, a.tipo, a.data_hora, a.local, a.estado,
+                       responsavel.nome AS nome_responsavel
+                FROM pedido p
+                LEFT JOIN agendamento a ON a.id_pedido = p.id_pedido
+                LEFT JOIN utilizador responsavel ON responsavel.id_utilizador = a.id_responsavel
+                WHERE p.id_pedido = $1 AND ($2::boolean OR p.id_colaborador = $3)
+                ORDER BY a.data_hora ASC NULLS LAST, a.id_agendamento ASC
+            `, [idPedido, perfil !== 'colaborador', id_utilizador]);
+
+            if (rows.length === 0) {
+                return res.status(404).json({
+                    error: { code: 'PEDIDO_NOT_FOUND', message: 'O pedido indicado não existe.' }
+                });
+            }
+
+            return res.status(200).json({
+                agendamentos: rows.filter(row => row.id_agendamento !== null)
+            });
+        } catch (error) {
+            console.error('Erro ao consultar agendamentos:', error.message);
+            return res.status(503).json({
+                error: { code: 'DATABASE_UNAVAILABLE', message: 'Não foi possível consultar os agendamentos.' }
+            });
+        }
+    });
+
+    router.get('/:id/intervencoes', autenticar, async (req, res) => {
+        const idPedido = Number(req.params.id);
+
+        if (!/^[1-9]\d*$/.test(req.params.id) || !Number.isSafeInteger(idPedido)) {
+            return res.status(400).json({
+                error: { code: 'INVALID_ID', message: 'O identificador do pedido é inválido.' }
+            });
+        }
+
+        const { perfil, id_utilizador } = req.auth.user;
+
+        if (!['colaborador', 'tecnico', 'administrador'].includes(perfil)) {
+            return res.status(403).json({
+                error: { code: 'FORBIDDEN', message: 'Sem permissões para aceder a este recurso.' }
+            });
+        }
+
+        try {
+            const { rows } = await pool.query(`
+                SELECT i.id_intervencao, i.data_hora, i.descricao
+                FROM pedido p
+                LEFT JOIN intervencao i ON i.id_pedido = p.id_pedido
+                WHERE p.id_pedido = $1 AND ($2::boolean OR p.id_colaborador = $3)
+                ORDER BY i.data_hora DESC NULLS LAST, i.id_intervencao DESC
+            `, [idPedido, perfil !== 'colaborador', id_utilizador]);
+
+            if (rows.length === 0) {
+                return res.status(404).json({
+                    error: { code: 'PEDIDO_NOT_FOUND', message: 'O pedido indicado não existe.' }
+                });
+            }
+
+            return res.status(200).json({
+                intervencoes: rows.filter(row => row.id_intervencao !== null)
+            });
+        } catch (error) {
+            console.error('Erro ao consultar intervenções:', error.message);
+            return res.status(503).json({
+                error: { code: 'DATABASE_UNAVAILABLE', message: 'Não foi possível consultar as intervenções.' }
+            });
+        }
+    });
+
     // Rota que qualquer utilizador autenticado pode ver.
     router.get('/meus-pedidos', autenticar, (req, res) => {
         res.json({
