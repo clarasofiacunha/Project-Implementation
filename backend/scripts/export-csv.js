@@ -52,20 +52,6 @@ async function tableExists(client, tableName) {
     return rows[0].exists;
 }
 
-async function columnExists(client, tableName, columnName) {
-    const { rows } = await client.query(
-        `SELECT EXISTS (
-            SELECT 1
-            FROM information_schema.columns
-            WHERE table_schema = current_schema()
-              AND table_name = $1
-              AND column_name = $2
-        ) AS exists`,
-        [tableName, columnName]
-    );
-    return rows[0].exists;
-}
-
 async function exportTables({ pool, outputDirectory = defaultOutputDirectory }) {
     fs.mkdirSync(outputDirectory, { recursive: true });
 
@@ -79,14 +65,13 @@ async function exportTables({ pool, outputDirectory = defaultOutputDirectory }) 
 
     try {
         await client.query('BEGIN');
-        await client.query('SET LOCAL TRANSACTION ISOLATION LEVEL REPEATABLE READ');
+        await client.query("SET LOCAL TIME ZONE 'UTC'");
 
         const tableFiles = [
             ['utilizador', 'utilizador.sql'],
             ['software', 'software.sql'],
             ['pedido', 'pedido.sql'],
             ['intervencao', 'intervencao.sql'],
-            ['intervencao', 'intervencao-com-utilizador.sql'],
             ['agendamento', 'agendamento.sql'],
             ['auth_sessao', 'auth-sessao.sql']
         ];
@@ -95,21 +80,12 @@ async function exportTables({ pool, outputDirectory = defaultOutputDirectory }) 
         for (const [tableName, fileName] of tableFiles) {
             if (exportedTables.has(tableName)) continue;
 
-            if (!await tableExists(client, tableName)) continue;
-
-            let selectedFileName = fileName;
-            if (tableName === 'intervencao'
-                && await columnExists(client, 'intervencao', 'id_utilizador')) {
-                selectedFileName = 'intervencao-com-utilizador.sql';
-            }
-
-            if (tableName === 'intervencao'
-                && !await columnExists(client, 'intervencao', 'id_utilizador')) {
-                selectedFileName = 'intervencao.sql';
+            if (!await tableExists(client, tableName)) {
+                throw new Error(`A tabela ${tableName} não existe na base de dados.`);
             }
 
             const query = fs.readFileSync(
-                path.join(queriesDirectory, selectedFileName),
+                path.join(queriesDirectory, fileName),
                 'utf8'
             );
             const result = await client.query(query);
@@ -133,7 +109,7 @@ async function exportTables({ pool, outputDirectory = defaultOutputDirectory }) 
             manifest.tables[tableName] = {
                 file: `${tableName}.csv`,
                 records: result.rowCount,
-                query: `exports/queries/${selectedFileName}`
+                query: `exports/queries/${fileName}`
             };
             exportedTables.add(tableName);
         }

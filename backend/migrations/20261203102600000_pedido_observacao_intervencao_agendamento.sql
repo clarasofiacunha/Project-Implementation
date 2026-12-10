@@ -56,6 +56,6 @@ CREATE INDEX idx_agendamento_responsavel ON agendamento (id_responsavel);
 -- Down Migration
 
 DROP TABLE IF EXISTS agendamento;
-DROP TABLE IF EXISTS intervencao
+DROP TABLE IF EXISTS intervencao;
 DROP TABLE IF EXISTS pedido;
 DROP TYPE IF EXISTS tipo_agendamento;
