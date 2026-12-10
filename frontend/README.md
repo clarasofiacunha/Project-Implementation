@@ -1,24 +1,26 @@
-# SIPIAS Frontend
+# Frontend do SIPIAS
 
-## Development
+## Desenvolvimento
 
-1. Start the backend and database as described in the [main README](../README.md).
-2. In `frontend`, run `npm ci` and `npm run dev`.
-3. Open the address shown by Vite. The development server proxies `/auth` to `http://localhost:3000`.
+1. Inicie o backend e a base de dados conforme descrito no [README principal](../README.md).
+2. Na pasta `frontend`, execute `npm ci` e `npm run dev`.
+3. Abra o endereço apresentado pelo Vite. O servidor de desenvolvimento encaminha `/auth`, `/software` e `/api` para `http://localhost:3000`.
 
-## Structure
+## Estrutura
 
-- `src/App.jsx` and `src/routes.js`: application setup and navigation.
-- `src/auth/`: session state, authentication and route protection.
-- `src/components/`: shared elements and the signed-in layout.
-- `src/pages/PageName/`: one folder for each page component.
-- `src/styles/`: global, login and signed-in area styles.
-- `public/images/`: images served directly by Vite.
+- `src/App.jsx` e `src/routes.js`: configuração da aplicação e navegação.
+- `src/auth/`: sessão, autenticação e proteção de rotas.
+- `src/components/`: componentes partilhados e estrutura das páginas autenticadas.
+- `src/pages/`: componentes das páginas.
+- `src/styles/`: estilos globais, do login e da área autenticada.
+- `public/images/`: imagens servidas diretamente pelo Vite.
 
-To use a backend at another address, set `VITE_API_URL` (for example, `http://localhost:3000`) before starting or building the frontend. In production, serve `index.html` as the fallback for internal routes and proxy `/auth` to the backend, or configure `VITE_API_URL` and CORS.
+Para usar o backend noutro endereço, defina `VITE_API_URL` (por exemplo, `http://localhost:3000`) antes de iniciar ou compilar o frontend. Em produção, configure `index.html` como resposta para rotas internas e encaminhe `/auth`, `/software` e `/api` para o backend, ou configure `VITE_API_URL` e CORS.
 
-The token and public user details are stored in `sessionStorage` until the tab closes or the session expires. Refreshing the page keeps the session in that tab. Signing out calls `POST /auth/logout` before clearing local session state. Frontend role checks control navigation; future data endpoints must also validate sessions and permissions on the backend.
+O token e os dados públicos do utilizador ficam em `sessionStorage` até fechar o separador ou a sessão expirar. Atualizar a página mantém a sessão nesse separador. Terminar sessão chama `POST /auth/logout` antes de limpar a sessão local. As verificações de perfil no frontend controlam a navegação; os endpoints de dados também devem validar sessão e permissões no backend.
 
-The requests, team and administration pages are initial visual placeholders. The New request page outlines the planned flow but cannot submit requests until an endpoint exists. My profile displays the public user details returned at login, and Help explains how to use the platform. Older Portuguese URLs redirect to their English equivalents.
+A página Novo pedido carrega as aplicações com `GET /software`. O colaborador escolhe uma aplicação e o campo de versão é preenchido com a versão numericamente mais alta do catálogo. Pode alterar esse texto para pré-visualização, mas a alteração não é enviada nem guardada: a API recebe apenas o `idSoftware` do registo do catálogo. Sem datas de lançamento, a ordenação numérica não garante que essa seja a versão mais recente publicada. Os cartões das aplicações usam ícones guardados em `public/images` e mostram iniciais quando não há ícone. A associação entre nome e ícone está em `NewRequestPage.jsx`, sem alterações à base de dados.
 
-The animated tickets on the login page are visual examples and do not call the API. The login background image (`public/images/office-background.png`) was generated as a conceptual scene and does not depict real premises.
+A criação usa `POST /api/pedidos` e trata pedidos duplicados devolvidos com `409 Conflict`. A lista e os detalhes usam `GET /api/pedidos` e `GET /api/pedidos/:id`. As páginas da equipa e de administração ainda são exemplos visuais. O perfil apresenta os dados públicos devolvidos no login e a Ajuda explica como usar a plataforma. Os URLs antigos em português redirecionam para os URLs atuais em inglês.
+
+Os pedidos animados na página de login são exemplos visuais e não chamam a API. A imagem de fundo (`public/images/office-background.png`) foi gerada como cena conceptual e não representa instalações reais.
