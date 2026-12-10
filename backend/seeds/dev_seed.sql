@@ -194,7 +194,7 @@ gerados AS (
   WHEN n.i%100<95 THEN 'cancelado' ELSE 'recusado'
  END::estado_pedido estado,
  cfg.ref_date::timestamp AT TIME ZONE 'UTC'
-  - ((abs(hashtext('d'||n.i::text))%183)*interval '1 day')
+  - ((abs(hashtext('d'||n.i::text))%180)*interval '1 day')
   - ((abs(hashtext('h'||n.i::text))%16)*interval '1 hour') data_criacao
  FROM numeros n CROSS JOIN config cfg
  JOIN colaboradores c ON c.pos=1+(abs(hashtext('c'||n.i::text))%21)
@@ -204,7 +204,11 @@ gerados AS (
 finalizados AS (
  SELECT g.*,
  CASE WHEN estado='concluido'
- THEN data_criacao+((1+abs(hashtext('r'||i::text))%14)*interval '1 day')
+ THEN data_criacao+
+      LEAST(
+       (1+abs(hashtext('r'||i::text))%14)*interval '1 day',
+       cfg.ref_date::timestamp AT TIME ZONE 'UTC'-data_criacao
+      )
  ELSE NULL END data_conclusao,
  CASE WHEN estado='recusado'
  THEN (ARRAY[
@@ -214,7 +218,7 @@ finalizados AS (
   'Ja existe uma instalacao equivalente.',
   'A aprovacao da seguranca nao foi concedida.'
  ])[1+abs(hashtext('m'||i::text))%5] ELSE NULL END motivo_recusa
- FROM gerados g
+ FROM gerados g CROSS JOIN config cfg
 )
 SELECT *
 INTO TEMP seed_pedidos_gerados
