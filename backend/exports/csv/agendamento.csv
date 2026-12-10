@@ -1,0 +1,181 @@
+﻿id_agendamento;id_pedido;id_responsavel;tipo;data_hora;local;estado
+15;15;25;entrega;2026-12-11T00:00:00.000Z;Receção - Edifício A;agendado
+21;21;24;entrega;2026-12-11T00:00:00.000Z;Receção - Edifício A;agendado
+23;23;22;entrega;2026-12-11T00:00:00.000Z;Receção - Edifício B;agendado
+27;27;25;entrega;2026-12-11T00:00:00.000Z;Receção - Edifício A;agendado
+34;34;23;levantamento;2026-12-11T00:00:00.000Z;Escritório do colaborador;agendado
+49;104;25;levantamento;2026-12-11T00:00:00.000Z;Receção - Edifício B;agendado
+59;114;23;levantamento;2026-12-11T00:00:00.000Z;Receção - Edifício A;agendado
+78;133;23;entrega;2026-12-11T00:00:00.000Z;Escritório do colaborador;agendado
+95;205;25;entrega;2026-12-11T00:00:00.000Z;Escritório do colaborador;agendado
+140;305;22;entrega;2026-12-11T00:00:00.000Z;Receção - Edifício B;agendado
+161;326;25;levantamento;2026-12-11T00:00:00.000Z;Receção - Edifício B;agendado
+54;109;25;entrega;2026-12-12T00:00:00.000Z;Escritório do colaborador;agendado
+85;140;23;levantamento;2026-12-12T00:00:00.000Z;Receção - Edifício B;agendado
+93;203;23;entrega;2026-12-12T00:00:00.000Z;Receção - Edifício B;agendado
+100;210;25;levantamento;2026-12-12T00:00:00.000Z;Receção - Edifício A;agendado
+104;214;22;levantamento;2026-12-12T00:00:00.000Z;Escritório do colaborador;agendado
+122;232;24;levantamento;2026-12-12T00:00:00.000Z;Escritório do colaborador;agendado
+83;138;25;levantamento;2026-12-13T00:00:00.000Z;Receção - Edifício A;agendado
+123;233;25;entrega;2026-12-13T00:00:00.000Z;Receção - Edifício B;agendado
+126;236;25;levantamento;2026-12-13T00:00:00.000Z;Receção - Edifício B;agendado
+133;243;23;entrega;2026-12-13T00:00:00.000Z;Receção - Edifício A;agendado
+172;337;22;entrega;2026-12-13T00:00:00.000Z;Escritório do colaborador;agendado
+94;204;24;levantamento;2026-12-14T00:00:00.000Z;Receção - Edifício A;agendado
+96;206;22;levantamento;2026-12-14T00:00:00.000Z;Receção - Edifício B;agendado
+129;239;23;entrega;2026-12-14T00:00:00.000Z;Receção - Edifício B;agendado
+166;331;23;entrega;2026-12-14T00:00:00.000Z;Escritório do colaborador;agendado
+56;111;22;entrega;2026-12-15T00:00:00.000Z;Receção - Edifício A;agendado
+69;124;23;levantamento;2026-12-15T00:00:00.000Z;Escritório do colaborador;agendado
+82;137;25;entrega;2026-12-15T00:00:00.000Z;Receção - Edifício B;agendado
+108;218;25;levantamento;2026-12-15T00:00:00.000Z;Receção - Edifício B;agendado
+152;317;25;entrega;2026-12-15T00:00:00.000Z;Receção - Edifício B;agendado
+159;324;24;levantamento;2026-12-15T00:00:00.000Z;Receção - Edifício A;agendado
+170;335;25;entrega;2026-12-15T00:00:00.000Z;Receção - Edifício B;agendado
+20;20;23;levantamento;2026-12-16T00:00:00.000Z;Receção - Edifício B;agendado
+35;35;22;entrega;2026-12-16T00:00:00.000Z;Receção - Edifício B;agendado
+60;115;22;entrega;2026-12-16T00:00:00.000Z;Escritório do colaborador;agendado
+62;117;22;entrega;2026-12-16T00:00:00.000Z;Receção - Edifício A;agendado
+163;328;25;levantamento;2026-12-16T00:00:00.000Z;Escritório do colaborador;agendado
+5;5;23;entrega;2026-12-17T00:00:00.000Z;Receção - Edifício B;agendado
+47;102;23;levantamento;2026-12-17T00:00:00.000Z;Receção - Edifício A;agendado
+68;123;25;entrega;2026-12-17T00:00:00.000Z;Receção - Edifício A;agendado
+81;136;22;levantamento;2026-12-17T00:00:00.000Z;Escritório do colaborador;agendado
+134;244;24;levantamento;2026-12-17T00:00:00.000Z;Escritório do colaborador;agendado
+136;301;23;entrega;2026-12-17T00:00:00.000Z;Escritório do colaborador;agendado
+147;312;22;levantamento;2026-12-17T00:00:00.000Z;Receção - Edifício A;agendado
+157;322;23;levantamento;2026-12-17T00:00:00.000Z;Escritório do colaborador;agendado
+169;334;24;levantamento;2026-12-17T00:00:00.000Z;Escritório do colaborador;agendado
+9;9;22;entrega;2026-12-18T00:00:00.000Z;Receção - Edifício A;agendado
+11;11;25;entrega;2026-12-18T00:00:00.000Z;Receção - Edifício B;agendado
+42;42;23;levantamento;2026-12-18T00:00:00.000Z;Receção - Edifício A;agendado
+50;105;22;entrega;2026-12-18T00:00:00.000Z;Receção - Edifício A;agendado
+77;132;24;levantamento;2026-12-18T00:00:00.000Z;Receção - Edifício A;agendado
+113;223;23;entrega;2026-12-18T00:00:00.000Z;Escritório do colaborador;agendado
+143;308;25;levantamento;2026-12-18T00:00:00.000Z;Receção - Edifício B;agendado
+148;313;25;entrega;2026-12-18T00:00:00.000Z;Escritório do colaborador;agendado
+25;25;23;entrega;2026-12-19T00:00:00.000Z;Escritório do colaborador;agendado
+55;110;25;levantamento;2026-12-19T00:00:00.000Z;Receção - Edifício B;agendado
+98;208;22;levantamento;2026-12-19T00:00:00.000Z;Escritório do colaborador;agendado
+154;319;22;entrega;2026-12-19T00:00:00.000Z;Escritório do colaborador;agendado
+3;3;22;entrega;2026-12-20T00:00:00.000Z;Receção - Edifício A;agendado
+39;39;22;entrega;2026-12-20T00:00:00.000Z;Receção - Edifício A;agendado
+114;224;23;levantamento;2026-12-20T00:00:00.000Z;Receção - Edifício B;agendado
+153;318;25;levantamento;2026-12-20T00:00:00.000Z;Receção - Edifício A;agendado
+44;44;24;levantamento;2026-12-21T00:00:00.000Z;Receção - Edifício B;agendado
+79;134;24;levantamento;2026-12-21T00:00:00.000Z;Receção - Edifício B;agendado
+88;143;23;entrega;2026-12-21T00:00:00.000Z;Receção - Edifício B;agendado
+13;13;23;entrega;2026-12-22T00:00:00.000Z;Escritório do colaborador;agendado
+17;17;23;entrega;2026-12-22T00:00:00.000Z;Receção - Edifício B;agendado
+29;29;25;entrega;2026-12-22T00:00:00.000Z;Receção - Edifício B;agendado
+61;116;22;levantamento;2026-12-22T00:00:00.000Z;Receção - Edifício B;agendado
+92;202;24;levantamento;2026-12-22T00:00:00.000Z;Escritório do colaborador;agendado
+119;229;24;entrega;2026-12-22T00:00:00.000Z;Escritório do colaborador;agendado
+151;316;25;levantamento;2026-12-22T00:00:00.000Z;Escritório do colaborador;agendado
+165;330;25;levantamento;2026-12-22T00:00:00.000Z;Receção - Edifício A;agendado
+175;340;24;levantamento;2026-12-22T00:00:00.000Z;Escritório do colaborador;agendado
+38;38;23;levantamento;2026-12-23T00:00:00.000Z;Receção - Edifício B;agendado
+66;121;22;entrega;2026-12-23T00:00:00.000Z;Escritório do colaborador;agendado
+86;141;24;entrega;2026-12-23T00:00:00.000Z;Receção - Edifício A;agendado
+97;207;23;entrega;2026-12-23T00:00:00.000Z;Receção - Edifício A;agendado
+102;212;25;levantamento;2026-12-23T00:00:00.000Z;Receção - Edifício B;agendado
+130;240;23;levantamento;2026-12-23T00:00:00.000Z;Receção - Edifício A;agendado
+1;1;23;entrega;2026-12-24T00:00:00.000Z;Escritório do colaborador;agendado
+7;7;24;entrega;2026-12-24T00:00:00.000Z;Escritório do colaborador;agendado
+87;142;24;levantamento;2026-12-24T00:00:00.000Z;Escritório do colaborador;agendado
+142;307;25;entrega;2026-12-24T00:00:00.000Z;Escritório do colaborador;agendado
+12;12;22;levantamento;2026-12-25T00:00:00.000Z;Receção - Edifício A;agendado
+32;32;24;levantamento;2026-12-25T00:00:00.000Z;Receção - Edifício B;agendado
+41;41;24;entrega;2026-12-25T00:00:00.000Z;Receção - Edifício B;agendado
+72;127;24;entrega;2026-12-25T00:00:00.000Z;Escritório do colaborador;agendado
+155;320;23;levantamento;2026-12-25T00:00:00.000Z;Receção - Edifício B;agendado
+2;2;22;levantamento;2026-12-26T00:00:00.000Z;Receção - Edifício B;agendado
+46;101;25;entrega;2026-12-26T00:00:00.000Z;Receção - Edifício B;agendado
+107;217;25;entrega;2026-12-26T00:00:00.000Z;Escritório do colaborador;agendado
+116;226;24;levantamento;2026-12-26T00:00:00.000Z;Escritório do colaborador;agendado
+8;8;25;levantamento;2026-12-27T00:00:00.000Z;Receção - Edifício B;agendado
+10;10;25;levantamento;2026-12-27T00:00:00.000Z;Escritório do colaborador;agendado
+19;19;22;entrega;2026-12-27T00:00:00.000Z;Escritório do colaborador;agendado
+53;108;23;levantamento;2026-12-27T00:00:00.000Z;Receção - Edifício A;agendado
+71;126;23;levantamento;2026-12-27T00:00:00.000Z;Receção - Edifício A;agendado
+90;200;23;levantamento;2026-12-27T00:00:00.000Z;Receção - Edifício B;agendado
+131;241;23;entrega;2026-12-27T00:00:00.000Z;Escritório do colaborador;agendado
+150;315;25;entrega;2026-12-27T00:00:00.000Z;Receção - Edifício A;agendado
+168;333;25;entrega;2026-12-27T00:00:00.000Z;Receção - Edifício A;agendado
+177;342;23;levantamento;2026-12-27T00:00:00.000Z;Receção - Edifício A;agendado
+80;135;25;entrega;2026-12-28T00:00:00.000Z;Receção - Edifício A;agendado
+101;211;23;entrega;2026-12-28T00:00:00.000Z;Escritório do colaborador;agendado
+103;213;25;entrega;2026-12-28T00:00:00.000Z;Receção - Edifício A;agendado
+112;222;22;levantamento;2026-12-28T00:00:00.000Z;Receção - Edifício A;agendado
+125;235;23;entrega;2026-12-28T00:00:00.000Z;Escritório do colaborador;agendado
+6;6;24;levantamento;2026-12-29T00:00:00.000Z;Receção - Edifício A;agendado
+22;22;25;levantamento;2026-12-29T00:00:00.000Z;Escritório do colaborador;agendado
+110;220;23;levantamento;2026-12-29T00:00:00.000Z;Escritório do colaborador;agendado
+115;225;22;entrega;2026-12-29T00:00:00.000Z;Receção - Edifício A;agendado
+139;304;25;levantamento;2026-12-29T00:00:00.000Z;Escritório do colaborador;agendado
+156;321;22;entrega;2026-12-29T00:00:00.000Z;Receção - Edifício A;agendado
+84;139;23;entrega;2026-12-30T00:00:00.000Z;Escritório do colaborador;agendado
+120;230;23;levantamento;2026-12-30T00:00:00.000Z;Receção - Edifício B;agendado
+179;344;22;levantamento;2026-12-30T00:00:00.000Z;Receção - Edifício B;agendado
+58;113;23;entrega;2026-12-31T00:00:00.000Z;Receção - Edifício B;agendado
+65;120;23;levantamento;2026-12-31T00:00:00.000Z;Receção - Edifício A;agendado
+70;125;25;entrega;2026-12-31T00:00:00.000Z;Receção - Edifício B;agendado
+146;311;22;entrega;2026-12-31T00:00:00.000Z;Receção - Edifício B;agendado
+167;332;23;levantamento;2026-12-31T00:00:00.000Z;Receção - Edifício B;agendado
+18;18;24;levantamento;2027-01-01T00:00:00.000Z;Receção - Edifício A;agendado
+24;24;23;levantamento;2027-01-01T00:00:00.000Z;Receção - Edifício A;agendado
+111;221;24;entrega;2027-01-01T00:00:00.000Z;Receção - Edifício B;agendado
+28;28;25;levantamento;2027-01-02T00:00:00.000Z;Escritório do colaborador;agendado
+64;119;23;entrega;2027-01-02T00:00:00.000Z;Receção - Edifício B;agendado
+74;129;25;entrega;2027-01-02T00:00:00.000Z;Receção - Edifício A;agendado
+117;227;23;entrega;2027-01-02T00:00:00.000Z;Receção - Edifício B;agendado
+118;228;23;levantamento;2027-01-02T00:00:00.000Z;Receção - Edifício A;agendado
+137;302;23;levantamento;2027-01-02T00:00:00.000Z;Receção - Edifício B;agendado
+144;309;22;entrega;2027-01-02T00:00:00.000Z;Receção - Edifício A;agendado
+145;310;24;levantamento;2027-01-02T00:00:00.000Z;Escritório do colaborador;agendado
+26;26;22;levantamento;2027-01-03T00:00:00.000Z;Receção - Edifício B;agendado
+106;216;23;levantamento;2027-01-03T00:00:00.000Z;Receção - Edifício A;agendado
+124;234;24;levantamento;2027-01-03T00:00:00.000Z;Receção - Edifício A;agendado
+127;237;25;entrega;2027-01-03T00:00:00.000Z;Receção - Edifício A;agendado
+162;327;25;entrega;2027-01-03T00:00:00.000Z;Receção - Edifício A;agendado
+178;343;22;entrega;2027-01-03T00:00:00.000Z;Escritório do colaborador;agendado
+40;40;23;levantamento;2027-01-04T00:00:00.000Z;Escritório do colaborador;agendado
+43;43;22;entrega;2027-01-04T00:00:00.000Z;Escritório do colaborador;agendado
+48;103;24;entrega;2027-01-04T00:00:00.000Z;Escritório do colaborador;agendado
+52;107;25;entrega;2027-01-04T00:00:00.000Z;Receção - Edifício B;agendado
+57;112;23;levantamento;2027-01-04T00:00:00.000Z;Escritório do colaborador;agendado
+132;242;23;levantamento;2027-01-04T00:00:00.000Z;Receção - Edifício B;agendado
+138;303;24;entrega;2027-01-04T00:00:00.000Z;Receção - Edifício A;agendado
+164;329;25;entrega;2027-01-04T00:00:00.000Z;Receção - Edifício B;agendado
+171;336;24;levantamento;2027-01-04T00:00:00.000Z;Receção - Edifício A;agendado
+173;338;23;levantamento;2027-01-04T00:00:00.000Z;Receção - Edifício B;agendado
+174;339;22;entrega;2027-01-04T00:00:00.000Z;Receção - Edifício A;agendado
+16;16;25;levantamento;2027-01-05T00:00:00.000Z;Escritório do colaborador;agendado
+36;36;25;levantamento;2027-01-05T00:00:00.000Z;Receção - Edifício A;agendado
+73;128;22;levantamento;2027-01-05T00:00:00.000Z;Receção - Edifício B;agendado
+76;131;24;entrega;2027-01-05T00:00:00.000Z;Receção - Edifício B;agendado
+91;201;24;entrega;2027-01-05T00:00:00.000Z;Receção - Edifício A;agendado
+121;231;25;entrega;2027-01-05T00:00:00.000Z;Receção - Edifício A;agendado
+128;238;24;levantamento;2027-01-05T00:00:00.000Z;Escritório do colaborador;agendado
+160;325;24;entrega;2027-01-05T00:00:00.000Z;Escritório do colaborador;agendado
+14;14;23;levantamento;2027-01-06T00:00:00.000Z;Receção - Edifício B;agendado
+30;30;24;levantamento;2027-01-06T00:00:00.000Z;Receção - Edifício A;agendado
+37;37;25;entrega;2027-01-06T00:00:00.000Z;Escritório do colaborador;agendado
+51;106;23;levantamento;2027-01-06T00:00:00.000Z;Escritório do colaborador;agendado
+67;122;25;levantamento;2027-01-06T00:00:00.000Z;Receção - Edifício B;agendado
+75;130;24;levantamento;2027-01-06T00:00:00.000Z;Escritório do colaborador;agendado
+99;209;24;entrega;2027-01-06T00:00:00.000Z;Receção - Edifício B;agendado
+109;219;24;entrega;2027-01-06T00:00:00.000Z;Receção - Edifício A;agendado
+158;323;23;entrega;2027-01-06T00:00:00.000Z;Receção - Edifício B;agendado
+105;215;25;entrega;2027-01-07T00:00:00.000Z;Receção - Edifício B;agendado
+135;300;24;levantamento;2027-01-07T00:00:00.000Z;Receção - Edifício A;agendado
+180;400;22;levantamento;2027-01-07T00:00:00.000Z;Escritório do colaborador;agendado
+4;4;22;levantamento;2027-01-08T00:00:00.000Z;Escritório do colaborador;agendado
+31;31;24;entrega;2027-01-08T00:00:00.000Z;Escritório do colaborador;agendado
+45;100;22;levantamento;2027-01-08T00:00:00.000Z;Escritório do colaborador;agendado
+89;144;23;levantamento;2027-01-08T00:00:00.000Z;Receção - Edifício A;agendado
+33;33;22;entrega;2027-01-09T00:00:00.000Z;Receção - Edifício A;agendado
+63;118;23;levantamento;2027-01-09T00:00:00.000Z;Escritório do colaborador;agendado
+141;306;23;levantamento;2027-01-09T00:00:00.000Z;Receção - Edifício A;agendado
+149;314;22;levantamento;2027-01-09T00:00:00.000Z;Receção - Edifício B;agendado
+176;341;25;entrega;2027-01-09T00:00:00.000Z;Receção - Edifício B;agendado
