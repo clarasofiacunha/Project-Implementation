@@ -617,7 +617,7 @@ function criarRouterPedidos({ pool, authConfig }) {
 
                 const pedido = rows[0];
 
-                if (pedido.id_colaborador !== idColaborador) {
+                if (Number(pedido.id_colaborador) !== Number(idColaborador)) {
                     await client.query('ROLLBACK');
                     transactionStarted = false;
 
