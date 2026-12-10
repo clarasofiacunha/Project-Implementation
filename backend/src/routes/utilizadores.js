@@ -13,8 +13,8 @@ function criarRouterUtilizadores({ pool, authConfig }) {
         autenticar, 
         exigirPerfil('administrador'), 
         async (req, res) => {
-            const { nome, email, palavra_passe, perfil } = req.body;
-            const cargo = req.body.cargo || 'por definir';
+            const { nome, email, palavra_passe, perfil } = req.body ?? {};
+            const cargo = req.body?.cargo || 'por definir';
 
             // Validação dos dados recebidos
             if (
@@ -23,7 +23,7 @@ function criarRouterUtilizadores({ pool, authConfig }) {
                 !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) ||
                 typeof palavra_passe !== 'string' ||
                 palavra_passe.length < 8 ||
-                typeof perfil !== 'string' || !perfil.trim()
+                !['colaborador', 'tecnico', 'administrador'].includes(perfil)
             ) {
                 return res.status(400).json({
                     error: 'Dados inválidos. Verifica nome, email, palavra-passe e perfil.'
@@ -32,7 +32,7 @@ function criarRouterUtilizadores({ pool, authConfig }) {
 
             try {
                 // Verificar se o email já existe
-                const emailExistente = await pool.query('SELECT id_utilizador FROM utilizador WHERE email = $1', [email]);
+                const emailExistente = await pool.query('SELECT id_utilizador FROM utilizador WHERE lower(email) = lower($1)', [email]);
                 if (emailExistente.rows.length > 0) {
                     return res.status(409).json({ error: 'Email já registado.' });
                 }
@@ -66,6 +66,12 @@ function criarRouterUtilizadores({ pool, authConfig }) {
                 const valores = [];
 
                 if (perfil) {
+                    if (!['colaborador', 'tecnico', 'administrador'].includes(perfil)) {
+                        return res.status(400).json({
+                            error: 'O filtro perfil é inválido.'
+                        });
+                    }
+
                     valores.push(perfil);
                     condicoes.push(`perfil = $${valores.length}`);
                 }
@@ -110,7 +116,11 @@ function criarRouterUtilizadores({ pool, authConfig }) {
         exigirPerfil('administrador'),
         async (req, res) => {
             const id = req.params.id;
-            const { ativo } = req.body;
+            const { ativo } = req.body ?? {};
+
+            if (!/^[1-9]\d*$/.test(id)) {
+                return res.status(400).json({ error: 'Identificador inválido.' });
+            }
 
             if (typeof ativo !== 'boolean') {
                 return res.status(400).json({ error: 'O campo ativo tem de ser true ou false.' });
@@ -140,10 +150,14 @@ function criarRouterUtilizadores({ pool, authConfig }) {
         exigirPerfil('administrador'),
         async (req, res) => {
             const id = req.params.id;
-            const { nova_palavra_passe } = req.body;
+            const { nova_palavra_passe } = req.body ?? {};
+
+            if (!/^[1-9]\d*$/.test(id)) {
+                return res.status(400).json({ error: 'Identificador inválido.' });
+            }
 
             // Requisito minimo de seguranca
-            if (!nova_palavra_passe || nova_palavra_passe.length < 8) {
+            if (typeof nova_palavra_passe !== 'string' || nova_palavra_passe.length < 8) {
                 return res.status(400).json({ error: 'A nova palavra-passe tem de ter pelo menos 8 caracteres.' });
             }
 
