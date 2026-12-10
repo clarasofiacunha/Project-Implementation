@@ -195,6 +195,26 @@ function criarRouterPedidos({ pool, authConfig }) {
     });
 
 
+    // Rota que qualquer utilizador autenticado pode ver.
+    router.get('/meus-pedidos', autenticar, (req, res) => {
+        res.json({
+            mensagem: 'Lista dos meus pedidos',
+            utilizador: req.auth.user
+        });
+    });
+
+
+    // Rota exclusiva para Administradores e Técnicos.
+    router.get(
+        '/todos-pedidos',
+        autenticar,
+        exigirPerfil('administrador', 'tecnico'),
+        (req, res) => {
+            res.json({ mensagem: 'Lista de todos os pedidos' });
+        }
+    );
+
+    
     // Consultar detalhe de um pedido.
     router.get('/:id', autenticar, async (req, res) => {
         const { id } = req.params;
@@ -366,23 +386,6 @@ function criarRouterPedidos({ pool, authConfig }) {
         }
     });
 
-    // Rota que qualquer utilizador autenticado pode ver.
-    router.get('/meus-pedidos', autenticar, (req, res) => {
-        res.json({
-            mensagem: 'Lista dos meus pedidos',
-            utilizador: req.auth.user
-        });
-    });
-
-    // Rota exclusiva para Administradores e Técnicos.
-    router.get(
-        '/todos-pedidos',
-        autenticar,
-        exigirPerfil('administrador', 'tecnico'),
-        (req, res) => {
-            res.json({ mensagem: 'Lista de todos os pedidos' });
-        }
-    );
 
     // Criar pedido: apenas Colaboradores autenticados.
     router.post(
