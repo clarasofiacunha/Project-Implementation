@@ -12,13 +12,13 @@ const authConfig = loadAuthConfig({
     JWT_EXPIRES_IN: '2m'
 });
 
-async function iniciarServidor(t, estadoInicial) {
+async function iniciarServidor(t, estadoInicial, perfil = 'tecnico') {
     const sessionId = randomUUID();
     const utilizador = {
         id_utilizador: 42,
         nome: 'Técnico Teste',
         email: 'tecnico@example.test',
-        perfil: 'tecnico'
+        perfil
     };
     const queries = [];
 
@@ -30,17 +30,19 @@ async function iniciarServidor(t, estadoInicial) {
                 return { rows: [utilizador] };
             }
 
-            if (sql.includes('SELECT estado') && sql.includes('FOR UPDATE')) {
-                return { rows: [{ estado: estadoInicial }] };
+            if (sql.includes('SELECT estado, urgencia') && sql.includes('FOR UPDATE')) {
+                return { rows: [{ estado: estadoInicial, urgencia: 2 }] };
             }
 
             if (sql.includes('UPDATE pedido')) {
                 return {
                     rows: [{
                         id_pedido: 12,
+                        id_tecnico: parametros[2],
+                        urgencia: parametros[3],
                         estado: parametros[0],
                         motivo_recusa: parametros[1],
-                        data_conclusao: parametros[3] ?? null
+                        data_conclusao: parametros[4] ?? null
                     }]
                 };
             }
@@ -102,8 +104,68 @@ test('PATCH conclui pedido e define data_conclusao no servidor', async t => {
 
     const update = queries.find(query => query.sql.includes('UPDATE pedido'));
     assert.ok(update);
-    assert.equal(update.parametros.length, 4);
-    assert.ok(update.parametros[3] instanceof Date);
+    assert.equal(update.parametros.length, 6);
+    assert.equal(update.parametros[2], 42);
+    assert.equal(update.parametros[3], 2);
+    assert.ok(update.parametros[4] instanceof Date);
+});
+
+test('PATCH atribui o técnico autenticado e atualiza a urgência solicitada', async t => {
+    const { atualizar, queries } = await iniciarServidor(t, 'pendente');
+    const response = await atualizar({
+        estado: 'em_analise',
+        urgencia: 5
+    });
+
+    assert.equal(response.status, 200);
+    const { pedido } = await response.json();
+    assert.equal(pedido.id_tecnico, 42);
+    assert.equal(pedido.urgencia, 5);
+
+    const update = queries.find(query => query.sql.includes('UPDATE pedido'));
+    assert.equal(update.parametros[2], 42);
+    assert.equal(update.parametros[3], 5);
+    assert.equal(update.parametros[4], null);
+    assert.match(update.sql, /id_tecnico = \$3/);
+    assert.match(update.sql, /urgencia = \$4/);
+    assert.match(update.sql, /COALESCE\(\$5::timestamptz, data_conclusao\)/);
+});
+
+test('PATCH rejeita urgências inválidas e estados de cancelamento', async t => {
+    const { atualizar, queries } = await iniciarServidor(t, 'pendente');
+    const invalidUrgency = await atualizar({
+        estado: 'em_analise',
+        urgencia: 6
+    });
+    const cancelamento = await atualizar({ estado: 'cancelado' });
+
+    assert.equal(invalidUrgency.status, 400);
+    assert.equal(cancelamento.status, 409);
+    assert.equal(queries.some(query => query.sql.includes('UPDATE pedido')), false);
+    assert.ok(queries.some(query => query.sql.includes('ROLLBACK')));
+});
+
+test('PATCH rejeita o ID do técnico enviado pelo cliente', async t => {
+    const { atualizar, queries } = await iniciarServidor(t, 'pendente');
+    const response = await atualizar({
+        estado: 'em_analise',
+        id_tecnico: 99
+    });
+
+    assert.equal(response.status, 400);
+    assert.equal(queries.some(query => query.sql.includes('BEGIN')), false);
+});
+
+test('PATCH permite apenas técnicos autenticados', async t => {
+    const { atualizar, queries } = await iniciarServidor(
+        t,
+        'pendente',
+        'administrador'
+    );
+    const response = await atualizar({ estado: 'em_analise' });
+
+    assert.equal(response.status, 403);
+    assert.equal(queries.some(query => query.sql.includes('BEGIN')), false);
 });
 
 test('PATCH exige motivo na recusa e guarda-o sem espaços exteriores', async t => {
@@ -139,4 +201,5 @@ test('PATCH rejeita saltos de estado sem executar a atualização', async t => {
 
     assert.equal(response.status, 409);
     assert.equal(queries.some(query => query.sql.includes('UPDATE pedido')), false);
+    assert.ok(queries.some(query => query.sql.includes('ROLLBACK')));
 });

@@ -18,6 +18,11 @@ const criarPedidoSchema = z.object({
 
 const atualizarEstadoPedidoSchema = z.object({
     estado: z.enum(ESTADOS_PEDIDO),
+    urgencia: z.number()
+        .int('A urgência tem de ser um número inteiro.')
+        .min(1, 'A urgência mínima é 1.')
+        .max(5, 'A urgência máxima é 5.')
+        .optional(),
     motivoRecusa: z.string().optional()
 }).strict();
 

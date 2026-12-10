@@ -713,18 +713,20 @@ function criarRouterPedidos({ pool, authConfig }) {
         }
     );
 
-    // Atualizar estado: apenas Administradores e Técnicos.
+    // Atualizar estado: apenas Técnicos.
     router.patch(
         '/:id/estado',
         autenticar,
-        exigirPerfil('administrador', 'tecnico'),
+        exigirPerfil('tecnico'),
         async (req, res) => {
-            const idPedido = Number(req.params.id);
+            const idPedidoValido =
+                /^[1-9]\d*$/.test(req.params.id) &&
+                Number.isSafeInteger(Number(req.params.id));
+            const idPedido = idPedidoValido ? Number(req.params.id) : null;
             const resultado = atualizarEstadoPedidoSchema.safeParse(req.body);
 
             if (
-                !Number.isSafeInteger(idPedido) ||
-                idPedido <= 0 ||
+                !idPedidoValido ||
                 !resultado.success
             ) {
                 return res.status(400).json({
@@ -743,7 +745,8 @@ function criarRouterPedidos({ pool, authConfig }) {
                 });
             }
 
-            const { estado, motivoRecusa } = resultado.data;
+            const { estado, urgencia, motivoRecusa } = resultado.data;
+            const idTecnico = req.auth.user.id_utilizador;
 
             let client;
             let ownsClient = false;
@@ -759,7 +762,7 @@ function criarRouterPedidos({ pool, authConfig }) {
 
                 const { rows } = await client.query(
                     `
-                    SELECT estado
+                    SELECT estado, urgencia
                     FROM pedido
                     WHERE id_pedido = $1
                     FOR UPDATE
@@ -782,7 +785,10 @@ function criarRouterPedidos({ pool, authConfig }) {
                 const validacao = validarTransicaoPedido(
                     rows[0].estado,
                     estado,
-                    { motivoRecusa }
+                    {
+                        motivoRecusa,
+                        permitirCancelamento: false
+                    }
                 );
 
                 if (!validacao.valida) {
@@ -799,31 +805,41 @@ function criarRouterPedidos({ pool, authConfig }) {
                 }
 
                 const { alteracoes } = validacao;
-
                 const parametros = [
                     alteracoes.estado,
                     alteracoes.motivo_recusa,
+                    idTecnico,
+                    urgencia ?? rows[0].urgencia,
+                    alteracoes.data_conclusao ?? null,
                     idPedido
                 ];
-
-                const dataConclusaoSQL = alteracoes.data_conclusao === undefined
-                    ? ''
-                    : ', data_conclusao = $4';
-
-                if (alteracoes.data_conclusao !== undefined) {
-                    parametros.push(alteracoes.data_conclusao);
-                }
 
                 const atualizacao = await client.query(
                     `
                     UPDATE pedido
                     SET estado = $1,
-                        motivo_recusa = $2${dataConclusaoSQL}
-                    WHERE id_pedido = $3
-                    RETURNING id_pedido, estado, motivo_recusa, data_conclusao
+                        motivo_recusa = $2,
+                        id_tecnico = $3,
+                        urgencia = $4,
+                        data_conclusao = COALESCE($5::timestamptz, data_conclusao)
+                    WHERE id_pedido = $6
+                    RETURNING id_pedido, id_tecnico, urgencia, estado,
+                              motivo_recusa, data_conclusao
                     `,
                     parametros
                 );
+
+                if (atualizacao.rows.length === 0) {
+                    await client.query('ROLLBACK');
+                    transactionStarted = false;
+
+                    return res.status(409).json({
+                        error: {
+                            code: 'PEDIDO_UPDATE_CONFLICT',
+                            message: 'O pedido foi alterado por outra operação.'
+                        }
+                    });
+                }
 
                 await client.query('COMMIT');
                 transactionStarted = false;
@@ -845,6 +861,15 @@ function criarRouterPedidos({ pool, authConfig }) {
                 }
 
                 console.error('Erro ao atualizar estado do pedido:', error.message);
+
+                if (['40001', '40P01', '55P03'].includes(error.code)) {
+                    return res.status(409).json({
+                        error: {
+                            code: 'PEDIDO_UPDATE_CONFLICT',
+                            message: 'O pedido foi alterado por outra operação.'
+                        }
+                    });
+                }
 
                 return res.status(500).json({
                     error: {
