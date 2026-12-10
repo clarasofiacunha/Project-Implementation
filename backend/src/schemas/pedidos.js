@@ -26,12 +26,40 @@ const atualizarEstadoPedidoSchema = z.object({
     motivoRecusa: z.string().optional()
 }).strict();
 
+// Schema para recusa de pedidos.
 const recusarPedidoSchema = z.object({
-    motivoRecusa: z.string().optional()
+    motivoRecusa: z.string()
+        .trim()
+        .min(1, 'O motivo da recusa é obrigatório.')
+        .max(500, 'O motivo da recusa não pode ultrapassar 500 caracteres.')
+}).strict();
+
+// Schema para criação de agendamentos.
+const criarAgendamentoSchema = z.object({
+    tipo: z.enum(['levantamento', 'entrega']),
+
+    dataHora: z.string()
+        .datetime({ offset: true }),
+
+    local: z.string()
+        .trim()
+        .max(255, 'O local não pode ultrapassar 255 caracteres.')
+        .nullable()
+        .optional()
+}).strict();
+
+// Schema para criação de intervenções.
+const criarIntervencaoSchema = z.object({
+    descricao: z.string()
+        .trim()
+        .nullable()
+        .optional()
 }).strict();
 
 module.exports = {
     criarPedidoSchema,
     atualizarEstadoPedidoSchema,
-    recusarPedidoSchema
+    recusarPedidoSchema,
+    criarAgendamentoSchema,
+    criarIntervencaoSchema
 };
