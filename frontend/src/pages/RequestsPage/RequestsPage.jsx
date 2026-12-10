@@ -24,14 +24,14 @@ function dateTime(value) {
   return new Intl.DateTimeFormat('pt-PT', { dateStyle: 'short', timeStyle: 'short' }).format(new Date(value))
 }
 
-export default function RequestsPage() {
+export default function RequestsPage({ id }) {
   const { token } = useAuth()
   const [filters, setFilters] = useState(emptyFilters)
   const [software, setSoftware] = useState([])
   const [softwareError, setSoftwareError] = useState(false)
   const [requests, setRequests] = useState([])
   const [status, setStatus] = useState('loading')
-  const [selectedId, setSelectedId] = useState(null)
+  const [selectedId, setSelectedId] = useState(id ? Number(id) : null)
   const [selectedRequest, setSelectedRequest] = useState(null)
   const [detailStatus, setDetailStatus] = useState('idle')
   const [appointments, setAppointments] = useState([])
@@ -213,6 +213,7 @@ export default function RequestsPage() {
   }
 
   return <section className="requests-card">
+    {id && detailStatus === 'error' && <p className="requests-message" role="alert">Não foi possível carregar o pedido #{id}. <a href="/requests">Voltar aos pedidos</a></p>}
     <div className="requests-intro">
       <h2>Lista de pedidos</h2>
       {status === 'ready' && <span className="requests-count">{requests.length} {requests.length === 1 ? 'pedido' : 'pedidos'}</span>}
@@ -262,6 +263,7 @@ export default function RequestsPage() {
     </div>}
     </div>
     <dialog ref={detailRef} className="request-drawer" aria-labelledby="request-drawer-title" onClose={() => {
+      if (id) { window.location.assign('/requests'); return }
       setSelectedId(null)
       setSelectedRequest(null)
       setDetailStatus('idle')
@@ -278,7 +280,8 @@ export default function RequestsPage() {
         </div>
         <div className={`request-drawer-summary request-drawer-summary-${selected.estado}`}><div><span className="requests-eyebrow">ESTADO ATUAL</span><strong>{states[selected.estado] || selected.estado}</strong></div><span className={`request-urgency request-urgency-${selected.urgencia}`}>Urgência {selected.urgencia}</span></div>
         <section className="request-drawer-section"><h3>Pedido</h3><dl>
-          <div><dt>Software</dt><dd>{selected.nome_software}{selected.versao_software ? ` — ${selected.versao_software}` : ''}</dd></div>
+          <div><dt>Software</dt><dd>{selected.nome_software}</dd></div>
+          <div><dt>Versão</dt><dd>{selected.versao_pretendida || selected.versao_software || 'Não especificada'}</dd></div>
           <div><dt>Tipo</dt><dd>{types[selected.tipo] || selected.tipo}</dd></div>
           <div><dt>Data de criação</dt><dd>{date(selected.data_criacao_pedido)}</dd></div>
         </dl></section>
