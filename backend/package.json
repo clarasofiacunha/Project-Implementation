@@ -6,6 +6,7 @@
   "scripts": {
     "test": "node --test --test-concurrency=1",
     "test:integration": "node scripts/run-integration.js",
+    "seed:dev": "node scripts/seed-dev.js",
     "user:create:dev": "node scripts/create-dev-user.js",
     "start": "node src/index.js",
     "dev": "nodemon src/index.js",

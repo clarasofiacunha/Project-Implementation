@@ -339,7 +339,22 @@ Para inserir dados de exemplo apenas em desenvolvimento:
 docker compose exec postgres sh -c 'psql -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d "$POSTGRES_DB" -f /seeds/dev_seed.sql'
 ```
 
-O seed cria contas de exemplo para os tres perfis, um catalogo inicial de software e pedidos com IDs de 1008 a 1027. Pode ser executado novamente sem duplicar utilizadores, software ou pedidos. Os IDs de pedido que ja existirem nao sao sobrescritos. Nao executar em producao. As contas do seed usam hashes bcrypt e nao podem iniciar sessao nesta versao da API, que aceita apenas Argon2id. Para testar o login, criar um utilizador com `npm run user:create:dev`.
+O seed cria 25 utilizadores (21 colaboradores, 3 tecnicos e 1 administrador),
+12 softwares e aproximadamente 400 pedidos distribuidos pelos ultimos seis meses.
+Inclui intervencoes e agendamentos coerentes com os estados dos pedidos. Para
+executar fora do Docker, definir `APP_ENV=development` e `DATABASE_URL`, depois:
+
+```bash
+cd backend
+npm run seed:dev
+```
+
+Uma data de referencia configuravel pode ser definida com
+`SEED_REFERENCE_DATE=2026-12-09 npm run seed:dev`. O script elimina apenas os
+pedidos associados aos emails `seed.*@example.test` e volta a gerar os dados
+relacionados, pelo que pode ser executado novamente sem duplicacoes. Nao executar
+em producao. Todas as contas do seed usam a password de desenvolvimento `Seed123!`
+e um hash Argon2id valido.
 
 Para confirmar os pedidos de exemplo no `psql`:
 
