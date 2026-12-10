@@ -4,4 +4,5 @@ node_modules/
 /.agents/
 /skills/
 /tasks/
+/backend/exports/csv/export-manifest.json
 

@@ -1,0 +1,26 @@
+﻿id_utilizador;nome;email;cargo;equipa;setor;perfil;ativo
+1;Marta Silva;seed.marta@example.test;Analista;Finanças;Operações;colaborador;true
+2;Tiago Costa;seed.tiago@example.test;Gestor;Recursos Humanos;Pessoas;colaborador;true
+3;Inês Rocha;seed.ines@example.test;Assistente;Jurídico;Conformidade;colaborador;true
+4;André Santos;seed.andre@example.test;Analista;Finanças;Operações;colaborador;true
+5;Beatriz Lima;seed.beatriz@example.test;Analista;Comercial;Comercial;colaborador;true
+6;Bruno Alves;seed.bruno@example.test;Gestor;Comercial;Comercial;colaborador;true
+7;Carolina Dias;seed.carolina@example.test;Designer;Marketing;Produto;colaborador;true
+8;Carlos Neves;seed.carlos@example.test;Gestor;Suporte ao Cliente;Operações;colaborador;true
+9;Daniela Tavares;seed.daniela@example.test;Assistente;Suporte ao Cliente;Operações;colaborador;true
+10;Duarte Martins;seed.duarte@example.test;Engenheiro de Software;Produto;Tecnologia;colaborador;true
+11;Eva Carvalho;seed.eva@example.test;Engenheiro de Dados;Dados e Analytics;Tecnologia;colaborador;true
+12;Fábio Pires;seed.fabio@example.test;Engenheiro de Software;Engenharia;Tecnologia;colaborador;true
+13;Francisca Gomes;seed.francisca@example.test;Assistente;Jurídico;Conformidade;colaborador;true
+14;Gabriel Sousa;seed.gabriel@example.test;Gestor;Comercial;Comercial;colaborador;true
+15;Helena Vieira;seed.helena@example.test;Assistente;Recursos Humanos;Pessoas;colaborador;true
+16;Hugo Faria;seed.hugo@example.test;Analista;Segurança;Conformidade;colaborador;true
+17;Joana Lopes;seed.joana@example.test;Designer;Marketing;Produto;colaborador;true
+18;Leonor Cunha;seed.leonor@example.test;Gestor de Produto;Produto;Produto;colaborador;true
+19;Lucas Pereira;seed.lucas@example.test;Técnico de Suporte;IT Support;Operações;colaborador;true
+20;Manuela Ramos;seed.manuela@example.test;Analista;Finanças;Financeiro;colaborador;true
+21;Nuno Barros;seed.nuno@example.test;Engenheiro de QA;QA;Tecnologia;colaborador;true
+22;Daniel Ferreira;seed.daniel@example.test;Técnico de Suporte;IT Support;Tecnologia;tecnico;true
+23;Sofia Mendes;seed.sofia@example.test;Técnico de Suporte;IT Support;Tecnologia;tecnico;true
+24;Ricardo Baptista;seed.ricardo@example.test;Técnico de Suporte;IT Support;Tecnologia;tecnico;true
+25;Admin Seed;seed.admin@example.test;Administrador;IT Support;Tecnologia;administrador;true
