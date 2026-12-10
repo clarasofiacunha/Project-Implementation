@@ -3,7 +3,7 @@
 .site-header .logo-link { width: 40px; height: 40px; border-radius: 10px; }
 .site-header .logo-mark { width: 32px; height: 32px; }
 .site-header .logo-link[aria-current="page"] { background: #add8ef; color: #1c344b; }
-.header-top { display: flex; min-height: 60px; align-items: center; gap: 18px; padding: 7px clamp(12px, 2vw, 24px) 7px clamp(24px, 5vw, 76px); }
+.header-top { display: flex; min-height: 60px; align-items: center; gap: 18px; padding: 7px clamp(12px, 2vw, 24px) 7px clamp(16px, 2.5vw, 36px); }
 .account { display: flex; align-items: center; gap: 11px; margin-left: auto; }
 .account-menu { position: relative; }
 .account-profile { display: inline-flex; min-width: 0; align-items: center; gap: 9px; padding: 3px 5px; border: 0; border-radius: 9px; background: transparent; color: inherit; text-align: left; transition: background-color .22s ease; }
