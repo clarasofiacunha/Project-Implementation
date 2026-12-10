@@ -35,8 +35,17 @@ const criarAgendamentoSchema = z.object({
         .optional()
 }).strict();
 
+// Schema para criação de intervenções
+const criarIntervencaoSchema = z.object({
+    descricao: z.string()
+        .trim()
+        .nullable()
+        .optional()
+}).strict();
+
 module.exports = {
     criarPedidoSchema,
     atualizarEstadoPedidoSchema,
-    criarAgendamentoSchema
+    criarAgendamentoSchema,
+    criarIntervencaoSchema
 };

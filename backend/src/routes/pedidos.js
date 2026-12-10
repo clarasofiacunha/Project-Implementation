@@ -4,7 +4,8 @@ const { criarExigirPerfil } = require('../middleware/perfis');
 const {
     atualizarEstadoPedidoSchema,
     criarPedidoSchema,
-    criarAgendamentoSchema
+    criarAgendamentoSchema,
+    criarIntervencaoSchema
 } = require('../schemas/pedidos');
 const { validarTransicaoPedido } = require('../services/maquinaEstadosPedidos');
 const { obterPedidoAtivo } = require('../services/pedidos');
@@ -382,6 +383,144 @@ function criarRouterPedidos({ pool, authConfig }) {
         }
     );
 
+    // POST /pedidos/:id/intervencoes
+    router.post(
+        '/:id/intervencoes',
+        autenticar,
+        exigirPerfil('tecnico'),
+        async (req, res) => {
+            const idPedido = Number(req.params.id);
+
+            if (
+                !/^[1-9]\d*$/.test(req.params.id) ||
+                !Number.isSafeInteger(idPedido)
+            ) {
+                return res.status(400).json({
+                    error: {
+                        code: 'INVALID_ID',
+                        message: 'Identificador do pedido inválido.'
+                    }
+                });
+            }
+
+            const validacao = criarIntervencaoSchema.safeParse(req.body);
+
+            if (!validacao.success) {
+                return res.status(400).json({
+                    error: {
+                        code: 'VALIDATION_ERROR',
+                        message: 'Dados da intervenção inválidos.',
+                        details: validacao.error.flatten()
+                    }
+                });
+            }
+
+            let client;
+            let ownsClient = false;
+            let transactionStarted = false;
+
+            try {
+                const ligacao = await obterLigacao(pool);
+                client = ligacao.client;
+                ownsClient = ligacao.ownsClient;
+
+                await client.query('BEGIN');
+                transactionStarted = true;
+
+                const { rows: [pedido] } = await client.query(
+                    `
+                    SELECT id_pedido, estado
+                    FROM pedido
+                    WHERE id_pedido = $1
+                    FOR UPDATE
+                    `,
+                    [idPedido]
+                );
+
+                if (!pedido) {
+                    await client.query('ROLLBACK');
+                    transactionStarted = false;
+
+                    return res.status(404).json({
+                        error: {
+                            code: 'PEDIDO_NOT_FOUND',
+                            message: 'Pedido não encontrado.'
+                        }
+                    });
+                }
+
+                if (
+                    ['concluido', 'cancelado', 'recusado'].includes(pedido.estado)
+                ) {
+                    await client.query('ROLLBACK');
+                    transactionStarted = false;
+
+                    return res.status(409).json({
+                        error: {
+                            code: 'PEDIDO_NOT_AVAILABLE',
+                            message: 'Não é possível registar intervenções neste pedido.'
+                        }
+                    });
+                }
+
+                const { rows: [intervencao] } = await client.query(
+                    `
+                    INSERT INTO intervencao (
+                        id_pedido,
+                        descricao
+                    )
+                    VALUES ($1, $2)
+                    RETURNING
+                        id_intervencao,
+                        id_pedido,
+                        data_hora,
+                        descricao
+                    `,
+                    [
+                        idPedido,
+                        validacao.data.descricao ?? null
+                    ]
+                );
+
+                await client.query('COMMIT');
+                transactionStarted = false;
+
+                return res.status(201).json({
+                    mensagem: 'Intervenção registada com sucesso.',
+                    intervencao
+                });
+
+            } catch (error) {
+                if (transactionStarted && client) {
+                    try {
+                        await client.query('ROLLBACK');
+                    } catch (rollbackError) {
+                        console.error(
+                            'Erro ao reverter a criação da intervenção:',
+                            rollbackError.message
+                        );
+                    }
+                }
+
+                console.error('Erro ao criar intervenção:', error.message);
+
+                return res.status(500).json({
+                    error: {
+                        code: 'INTERNAL_ERROR',
+                        message: 'Ocorreu um erro interno ao registar a intervenção.'
+                    }
+                });
+            } finally {
+                if (
+                    ownsClient &&
+                    client &&
+                    typeof client.release === 'function'
+                ) {
+                    client.release();
+                }
+            }
+        }
+    );
 
 
     // Consultar detalhe de um pedido.
@@ -594,11 +733,15 @@ function criarRouterPedidos({ pool, authConfig }) {
 
         try {
             const { rows } = await pool.query(`
-                SELECT i.id_intervencao, i.data_hora, i.descricao
+                SELECT
+                i.id_intervencao,
+                i.id_pedido,
+                i.data_hora,
+                i.descricao
                 FROM pedido p
                 LEFT JOIN intervencao i ON i.id_pedido = p.id_pedido
                 WHERE p.id_pedido = $1 AND ($2::boolean OR p.id_colaborador = $3)
-                ORDER BY i.data_hora DESC NULLS LAST, i.id_intervencao DESC
+                ORDER BY i.data_hora ASC NULLS LAST, i.id_intervencao ASC
             `, [idPedido, perfil !== 'colaborador', id_utilizador]);
 
             if (rows.length === 0) {
