@@ -1,18 +1,15 @@
-
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const { criarExigirPerfil } = require('../src/middleware/perfis');
 
-function executarMiddleware(middleware, utilizador) {
-    const resultado = {
-        status: null,
-        body: null,
-        nextChamado: false
-    };
+const exigirPerfil = criarExigirPerfil();
 
-    const req = utilizador === undefined
+function executarMiddleware(middleware, perfil) {
+    const resultado = { status: null, body: null, nextChamado: false };
+
+    const req = perfil === undefined
         ? {}
-        : { auth: { user: utilizador } };
+        : { auth: { user: { id_utilizador: 1, perfil } } };
 
     const res = {
         status(codigo) {
@@ -32,29 +29,22 @@ function executarMiddleware(middleware, utilizador) {
     return resultado;
 }
 
-test('middleware exige pelo menos um perfil autorizado', () => {
-    const exigirPerfil = criarExigirPerfil();
-
+test('exige pelo menos um perfil autorizado', () => {
     assert.throws(
         () => exigirPerfil(),
         /pelo menos um perfil autorizado/
     );
 });
 
-test('middleware rejeita valores de perfil inválidos na configuração', () => {
-    const exigirPerfil = criarExigirPerfil();
-
+test('rejeita valores de perfil inválidos na configuração', () => {
     assert.throws(
         () => exigirPerfil('colaborador', 123),
         /pelo menos um perfil autorizado/
     );
 });
 
-test('middleware rejeita utilizadores não autenticados com HTTP 401', () => {
-    const exigirPerfil = criarExigirPerfil();
-    const resultado = executarMiddleware(
-        exigirPerfil('colaborador')
-    );
+test('rejeita utilizadores não autenticados com HTTP 401', () => {
+    const resultado = executarMiddleware(exigirPerfil('colaborador'));
 
     assert.equal(resultado.status, 401);
     assert.deepEqual(resultado.body, {
@@ -66,11 +56,10 @@ test('middleware rejeita utilizadores não autenticados com HTTP 401', () => {
     assert.equal(resultado.nextChamado, false);
 });
 
-test('middleware rejeita perfis não autorizados com HTTP 403', () => {
-    const exigirPerfil = criarExigirPerfil();
+test('rejeita perfis não autorizados com HTTP 403', () => {
     const resultado = executarMiddleware(
         exigirPerfil('administrador'),
-        { id_utilizador: 1, perfil: 'colaborador' }
+        'colaborador'
     );
 
     assert.equal(resultado.status, 403);
@@ -83,11 +72,10 @@ test('middleware rejeita perfis não autorizados com HTTP 403', () => {
     assert.equal(resultado.nextChamado, false);
 });
 
-test('middleware permite acesso ao perfil autorizado', () => {
-    const exigirPerfil = criarExigirPerfil();
+test('permite acesso ao perfil autorizado', () => {
     const resultado = executarMiddleware(
         exigirPerfil('colaborador'),
-        { id_utilizador: 1, perfil: 'colaborador' }
+        'colaborador'
     );
 
     assert.equal(resultado.status, null);
@@ -95,29 +83,21 @@ test('middleware permite acesso ao perfil autorizado', () => {
     assert.equal(resultado.nextChamado, true);
 });
 
-test('middleware permite acesso a qualquer um dos vários perfis autorizados', () => {
-    const exigirPerfil = criarExigirPerfil();
-    const perfisAutorizados = exigirPerfil(
-        'administrador',
-        'tecnico'
-    );
+test('permite acesso a qualquer um dos vários perfis autorizados', () => {
+    const middleware = exigirPerfil('administrador', 'tecnico');
 
     for (const perfil of ['administrador', 'tecnico']) {
-        const resultado = executarMiddleware(
-            perfisAutorizados,
-            { id_utilizador: 1, perfil }
-        );
+        const resultado = executarMiddleware(middleware, perfil);
 
         assert.equal(resultado.nextChamado, true);
         assert.equal(resultado.status, null);
     }
 });
 
-test('middleware rejeita perfil diferente dos vários perfis autorizados', () => {
-    const exigirPerfil = criarExigirPerfil();
+test('rejeita perfis diferentes dos vários perfis autorizados', () => {
     const resultado = executarMiddleware(
         exigirPerfil('administrador', 'tecnico'),
-        { id_utilizador: 1, perfil: 'colaborador' }
+        'colaborador'
     );
 
     assert.equal(resultado.status, 403);
