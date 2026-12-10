@@ -6,7 +6,7 @@
 .header-top { display: flex; min-height: 60px; align-items: center; gap: 18px; padding: 7px clamp(12px, 2vw, 24px) 7px clamp(24px, 5vw, 76px); }
 .account { display: flex; align-items: center; gap: 11px; margin-left: auto; }
 .account-menu { position: relative; }
-.account-profile { display: inline-flex; min-width: 0; align-items: center; gap: 9px; padding: 3px 5px; border: 0; border-radius: 9px; background: transparent; color: inherit; text-align: left; }
+.account-profile { display: inline-flex; min-width: 0; align-items: center; gap: 9px; padding: 3px 5px; border: 0; border-radius: 9px; background: transparent; color: inherit; text-align: left; transition: background-color .22s ease; }
 .account-profile:hover { background: #415169; }
 .account-chevron { width: 14px; height: 14px; flex: 0 0 auto; margin-left: 4px; color: #c4cce1; transition: transform .15s ease; }
 .account-chevron.open { transform: rotate(180deg); }
