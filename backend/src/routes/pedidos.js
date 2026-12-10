@@ -383,108 +383,6 @@ function criarRouterPedidos({ pool, authConfig }) {
         }
     );
 
-
-    // Consultar agendamentos: apenas Técnicos autenticados.
-    router.get(
-        '/:id/agendamentos',
-        autenticar,
-        exigirPerfil('tecnico'),
-        async (req, res) => {
-            const { id } = req.params;
-
-            if (
-                !/^[1-9]\d*$/.test(id) ||
-                !Number.isSafeInteger(Number(id))
-            ) {
-                return res.status(400).json({
-                    error: {
-                        code: 'INVALID_REQUEST_ID',
-                        message: 'O identificador do pedido é inválido.'
-                    }
-                });
-            }
-
-            const idPedido = Number(id);
-
-            let client;
-            let ownsClient = false;
-
-            try {
-                const ligacao = await obterLigacao(pool);
-                client = ligacao.client;
-                ownsClient = ligacao.ownsClient;
-
-                // Confirmar que o pedido existe.
-                const resultadoPedido = await client.query(
-                    `
-                    SELECT id_pedido
-                    FROM pedido
-                    WHERE id_pedido = $1
-                    `,
-                    [idPedido]
-                );
-
-                if (resultadoPedido.rows.length === 0) {
-                    return res.status(404).json({
-                        error: {
-                            code: 'PEDIDO_NOT_FOUND',
-                            message: 'O pedido indicado não existe.'
-                        }
-                    });
-                }
-
-                // Consultar agendamentos e respetivos responsáveis.
-                const { rows } = await client.query(
-                    `
-                    SELECT
-                        a.id_agendamento,
-                        a.id_pedido,
-                        a.id_responsavel,
-                        u.nome AS nome_responsavel,
-                        a.tipo,
-                        a.data_hora,
-                        a.local,
-                        a.estado
-                    FROM agendamento a
-                    LEFT JOIN utilizador u
-                        ON u.id_utilizador = a.id_responsavel
-                    WHERE a.id_pedido = $1
-                    ORDER BY
-                        a.data_hora ASC,
-                        a.id_agendamento ASC
-                    `,
-                    [idPedido]
-                );
-
-                return res.status(200).json({
-                    agendamentos: rows
-                });
-
-            } catch (error) {
-                console.error(
-                    'Erro ao consultar agendamentos:',
-                    error.message
-                );
-
-                return res.status(500).json({
-                    error: {
-                        code: 'INTERNAL_ERROR',
-                        message: 'Ocorreu um erro interno ao consultar os agendamentos.'
-                    }
-                });
-            } finally {
-                if (
-                    ownsClient &&
-                    client &&
-                    typeof client.release === 'function'
-                ) {
-                    client.release();
-                }
-            }
-        }
-    );
-
-
     // POST /pedidos/:id/intervencoes
     router.post(
         '/:id/intervencoes',
@@ -625,93 +523,6 @@ function criarRouterPedidos({ pool, authConfig }) {
     );
 
 
-    // GET /pedidos/:id/intervencoes
-    router.get(
-        '/:id/intervencoes',
-        autenticar,
-        exigirPerfil('tecnico'),
-        async (req, res) => {
-            const idPedido = Number(req.params.id);
-
-            if (
-                !/^[1-9]\d*$/.test(req.params.id) ||
-                !Number.isSafeInteger(idPedido)
-            ) {
-                return res.status(400).json({
-                    error: {
-                        code: 'INVALID_ID',
-                        message: 'Identificador do pedido inválido.'
-                    }
-                });
-            }
-
-            let client;
-            let ownsClient = false;
-
-            try {
-                const ligacao = await obterLigacao(pool);
-                client = ligacao.client;
-                ownsClient = ligacao.ownsClient;
-
-                const { rows: [pedido] } = await client.query(
-                    `
-                    SELECT id_pedido
-                    FROM pedido
-                    WHERE id_pedido = $1
-                    `,
-                    [idPedido]
-                );
-
-                if (!pedido) {
-                    return res.status(404).json({
-                        error: {
-                            code: 'PEDIDO_NOT_FOUND',
-                            message: 'Pedido não encontrado.'
-                        }
-                    });
-                }
-
-                const { rows: intervencoes } = await client.query(
-                    `
-                    SELECT
-                        id_intervencao,
-                        id_pedido,
-                        data_hora,
-                        descricao
-                    FROM intervencao
-                    WHERE id_pedido = $1
-                    ORDER BY
-                        data_hora ASC,
-                        id_intervencao ASC
-                    `,
-                    [idPedido]
-                );
-
-                return res.status(200).json({ intervencoes });
-
-            } catch (error) {
-                console.error('Erro ao consultar intervenções:', error.message);
-
-                return res.status(500).json({
-                    error: {
-                        code: 'INTERNAL_ERROR',
-                        message: 'Ocorreu um erro interno ao consultar as intervenções.'
-                    }
-                });
-            } finally {
-                if (
-                    ownsClient &&
-                    client &&
-                    typeof client.release === 'function'
-                ) {
-                    client.release();
-                }
-            }
-        }
-    );
-
-
-
     // Consultar detalhes de um pedido.
     router.get('/:id', autenticar, async (req, res) => {
         const { id } = req.params;
@@ -754,7 +565,15 @@ function criarRouterPedidos({ pool, authConfig }) {
                     p.tipo,
                     p.urgencia,
                     p.estado,
-                    p.data_criacao_pedido
+                    p.data_criacao_pedido,
+                    p.data_conclusao,
+                    CASE
+                        WHEN p.data_conclusao IS NOT NULL
+                        THEN EXTRACT(EPOCH FROM (
+                            p.data_conclusao - p.data_criacao_pedido
+                        )) * 1000
+                        ELSE NULL
+                    END AS duracao_resolucao_ms
                 FROM pedido p
                 INNER JOIN utilizador colaborador
                     ON colaborador.id_utilizador = p.id_colaborador
@@ -763,12 +582,7 @@ function criarRouterPedidos({ pool, authConfig }) {
                 INNER JOIN software
                     ON software.id_software = p.id_software
                 WHERE p.id_pedido = $1
-                  AND ($2::boolean OR p.id_colaborador = $3)
-            `, [
-                idPedido,
-                perfil !== 'colaborador',
-                id_utilizador
-            ]);
+            `, [idPedido]);
 
             if (rows.length === 0) {
                 return res.status(404).json({
@@ -779,8 +593,56 @@ function criarRouterPedidos({ pool, authConfig }) {
                 });
             }
 
+            const pedido = rows[0];
+
+            // O colaborador só pode consultar os próprios pedidos.
+            if (
+                perfil === 'colaborador' &&
+                Number(pedido.id_colaborador) !== Number(id_utilizador)
+            ) {
+                return res.status(403).json({
+                    error: {
+                        code: 'FORBIDDEN',
+                        message: 'Sem permissões para aceder a este recurso.'
+                    }
+                });
+            }
+
+            const [resultadoIntervencoes, resultadoAgendamentos] =
+                await Promise.all([
+                    pool.query(`
+                        SELECT
+                            id_intervencao,
+                            id_pedido,
+                            data_hora,
+                            descricao
+                        FROM intervencao
+                        WHERE id_pedido = $1
+                        ORDER BY data_hora ASC, id_intervencao ASC
+                    `, [idPedido]),
+
+                    pool.query(`
+                        SELECT
+                            a.id_agendamento,
+                            a.id_pedido,
+                            a.id_responsavel,
+                            responsavel.nome AS nome_responsavel,
+                            a.tipo,
+                            a.data_hora,
+                            a.local,
+                            a.estado
+                        FROM agendamento a
+                        LEFT JOIN utilizador responsavel
+                            ON responsavel.id_utilizador = a.id_responsavel
+                        WHERE a.id_pedido = $1
+                        ORDER BY a.data_hora ASC, a.id_agendamento ASC
+                    `, [idPedido])
+                ]);
+
             return res.status(200).json({
-                pedido: rows[0]
+                pedido,
+                intervencoes: resultadoIntervencoes.rows,
+                agendamentos: resultadoAgendamentos.rows
             });
         } catch (error) {
             console.error('Erro ao consultar pedido:', error.message);
@@ -814,8 +676,14 @@ function criarRouterPedidos({ pool, authConfig }) {
 
         try {
             const { rows } = await pool.query(`
-                SELECT a.id_agendamento, a.tipo, a.data_hora, a.local, a.estado,
-                       responsavel.nome AS nome_responsavel
+                SELECT
+                a.id_agendamento,
+                a.id_pedido,
+                a.tipo,
+                a.data_hora,
+                a.local,
+                a.estado,
+                responsavel.nome AS nome_responsavel
                 FROM pedido p
                 LEFT JOIN agendamento a ON a.id_pedido = p.id_pedido
                 LEFT JOIN utilizador responsavel ON responsavel.id_utilizador = a.id_responsavel
@@ -859,11 +727,15 @@ function criarRouterPedidos({ pool, authConfig }) {
 
         try {
             const { rows } = await pool.query(`
-                SELECT i.id_intervencao, i.data_hora, i.descricao
+                SELECT
+                i.id_intervencao,
+                i.id_pedido,
+                i.data_hora,
+                i.descricao
                 FROM pedido p
                 LEFT JOIN intervencao i ON i.id_pedido = p.id_pedido
                 WHERE p.id_pedido = $1 AND ($2::boolean OR p.id_colaborador = $3)
-                ORDER BY i.data_hora DESC NULLS LAST, i.id_intervencao DESC
+                ORDER BY i.data_hora ASC NULLS LAST, i.id_intervencao ASC
             `, [idPedido, perfil !== 'colaborador', id_utilizador]);
 
             if (rows.length === 0) {

@@ -470,7 +470,7 @@ test(
 
         // 17. Permissões no GET
         await t.test(
-            'GET permite apenas técnicos',
+            'GET permite ao colaborador consultar intervenções do próprio pedido',
             async () => {
                 const response = await request(
                     'GET',
@@ -480,7 +480,15 @@ test(
                     }
                 );
 
-                assert.equal(response.status, 403);
+                assert.equal(response.status, 200);
+                assert.ok(Array.isArray(response.body.intervencoes));
+
+                assert.ok(
+                    response.body.intervencoes.every(
+                        intervencao =>
+                            intervencao.id_pedido === idPedido
+                    )
+                );
             }
         );
     }

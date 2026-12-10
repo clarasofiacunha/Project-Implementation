@@ -317,7 +317,7 @@ test('rotas de pedidos aplicam autenticação, permissões, listagem, criação,
         assert.deepEqual(empty, { status: 200, body: { agendamentos: [] } });
     });
 
-    await t.test('lista intervenções do pedido da mais recente para a mais antiga', async () => {
+    await t.test('lista intervenções do pedido por ordem cronológica', async () => {
         const path = `/api/pedidos/${pedidos[0].id_pedido}/intervencoes`;
 
         await client.query(`
@@ -335,7 +335,7 @@ test('rotas de pedidos aplicam autenticação, permissões, listagem, criação,
             const response = await request('GET', path, token);
             assert.equal(response.status, 200);
             assert.deepEqual(response.body.intervencoes.map(item => item.descricao), [
-                'Segunda intervenção', 'Primeira intervenção'
+                'Primeira intervenção', 'Segunda intervenção'
             ]);
             assert.equal(typeof response.body.intervencoes[0].id_intervencao, 'number');
         }
