@@ -32,6 +32,8 @@ export default function RequestsPage() {
   const [requests, setRequests] = useState([])
   const [status, setStatus] = useState('loading')
   const [selectedId, setSelectedId] = useState(null)
+  const [selectedRequest, setSelectedRequest] = useState(null)
+  const [detailStatus, setDetailStatus] = useState('idle')
   const [appointments, setAppointments] = useState([])
   const [appointmentStatus, setAppointmentStatus] = useState('idle')
   const [interventions, setInterventions] = useState([])
@@ -78,7 +80,7 @@ export default function RequestsPage() {
     return () => controller.abort()
   }, [token, filters])
 
-  const selected = requests.find(request => request.id_pedido === selectedId)
+  const selected = selectedRequest
   const hasFilters = Object.values(filters).some(Boolean)
   const pageCount = Math.ceil(requests.length / pageSize)
   const pageStart = (page - 1) * pageSize
@@ -101,6 +103,38 @@ export default function RequestsPage() {
       document.body.style.overflow = bodyOverflow
     }
   }, [selected])
+
+  useEffect(() => {
+    if (!selectedId) {
+      setSelectedRequest(null)
+      setDetailStatus('idle')
+      return undefined
+    }
+
+    const controller = new AbortController()
+
+    setSelectedRequest(null)
+    setDetailStatus('loading')
+
+    fetch(`${api}/api/pedidos/${selectedId}`, {
+      headers: { Authorization: `Bearer ${token}` },
+      signal: controller.signal,
+    })
+      .then(response => {
+        if (!response.ok) throw new Error('Detalhe indisponível')
+        return response.json()
+      })
+      .then(data => {
+        if (!data.pedido) throw new Error('Resposta inválida')
+        setSelectedRequest(data.pedido)
+        setDetailStatus('ready')
+      })
+      .catch(error => {
+        if (error.name !== 'AbortError') setDetailStatus('error')
+      })
+
+    return () => controller.abort()
+  }, [selectedId, token])
 
   useEffect(() => {
     if (!selectedId) return undefined
@@ -143,6 +177,8 @@ export default function RequestsPage() {
   }, [selectedId, token])
 
   function selectRequest(id) {
+    setSelectedRequest(null)
+    setDetailStatus('loading')
     setAppointments([])
     setAppointmentStatus('loading')
     setInterventions([])
@@ -153,6 +189,8 @@ export default function RequestsPage() {
 
   function changeFilter(name, value) {
     setSelectedId(null)
+    setSelectedRequest(null)
+    setDetailStatus('idle')
     setPage(1)
     setStatus('loading')
     setFilters(current => ({ ...current, [name]: value }))
@@ -162,12 +200,16 @@ export default function RequestsPage() {
     setFilters({ ...emptyFilters })
     setStatus('loading')
     setSelectedId(null)
+    setSelectedRequest(null)
+    setDetailStatus('idle')
     setPage(1)
   }
 
   function changePage(nextPage) {
     setPage(nextPage)
     setSelectedId(null)
+    setSelectedRequest(null)
+    setDetailStatus('idle')
   }
 
   return <section className="requests-card">
@@ -219,10 +261,16 @@ export default function RequestsPage() {
       </nav>}
     </div>}
     </div>
-    <dialog ref={detailRef} className="request-drawer" aria-labelledby="request-drawer-title" onClose={() => setSelectedId(null)} onPointerDown={event => {
+    <dialog ref={detailRef} className="request-drawer" aria-labelledby="request-drawer-title" onClose={() => {
+      setSelectedId(null)
+      setSelectedRequest(null)
+      setDetailStatus('idle')
+    }} onPointerDown={event => {
       const bounds = event.currentTarget.getBoundingClientRect()
       if (event.clientX < bounds.left || event.clientX > bounds.right || event.clientY < bounds.top || event.clientY > bounds.bottom) event.currentTarget.close()
     }}>
+      {detailStatus === 'loading' && <p className="request-drawer-note" role="status">A carregar detalhes do pedido…</p>}
+      {detailStatus === 'error' && <p className="request-drawer-note" role="alert">Não foi possível carregar os detalhes do pedido.</p>}
       {selected && <>
         <div className="request-drawer-header">
           <div className="request-drawer-heading"><span className="request-drawer-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="m12 3 8 4-8 4-8-4 8-4ZM4 12l8 4 8-4M4 17l8 4 8-4" /></svg></span><div><h2 id="request-drawer-title">Detalhes do pedido</h2><span>Pedido #{selected.id_pedido}</span></div></div>

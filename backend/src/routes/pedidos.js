@@ -194,6 +194,90 @@ function criarRouterPedidos({ pool, authConfig }) {
         }
     });
 
+
+    // Consultar detalhe de um pedido.
+    router.get('/:id', autenticar, async (req, res) => {
+        const { id } = req.params;
+        const idPedido = Number(id);
+
+        if (
+            !/^[1-9]\d*$/.test(id) ||
+            !Number.isSafeInteger(idPedido)
+        ) {
+            return res.status(400).json({
+                error: {
+                    code: 'INVALID_ID',
+                    message: 'O identificador do pedido é inválido.'
+                }
+            });
+        }
+
+        const { perfil, id_utilizador } = req.auth.user;
+
+        if (!['colaborador', 'tecnico', 'administrador'].includes(perfil)) {
+            return res.status(403).json({
+                error: {
+                    code: 'FORBIDDEN',
+                    message: 'Sem permissões para aceder a este recurso.'
+                }
+            });
+        }
+
+        try {
+            const { rows } = await pool.query(`
+                SELECT
+                    p.id_pedido,
+                    p.id_colaborador,
+                    colaborador.nome AS nome_colaborador,
+                    p.id_tecnico,
+                    tecnico.nome AS nome_tecnico,
+                    p.id_software,
+                    software.nome AS nome_software,
+                    software.versao AS versao_software,
+                    p.tipo,
+                    p.urgencia,
+                    p.estado,
+                    p.data_criacao_pedido
+                FROM pedido p
+                INNER JOIN utilizador colaborador
+                    ON colaborador.id_utilizador = p.id_colaborador
+                LEFT JOIN utilizador tecnico
+                    ON tecnico.id_utilizador = p.id_tecnico
+                INNER JOIN software
+                    ON software.id_software = p.id_software
+                WHERE p.id_pedido = $1
+                  AND ($2::boolean OR p.id_colaborador = $3)
+            `, [
+                idPedido,
+                perfil !== 'colaborador',
+                id_utilizador
+            ]);
+
+            if (rows.length === 0) {
+                return res.status(404).json({
+                    error: {
+                        code: 'PEDIDO_NOT_FOUND',
+                        message: 'O pedido indicado não existe.'
+                    }
+                });
+            }
+
+            return res.status(200).json({
+                pedido: rows[0]
+            });
+        } catch (error) {
+            console.error('Erro ao consultar pedido:', error.message);
+
+            return res.status(503).json({
+                error: {
+                    code: 'DATABASE_UNAVAILABLE',
+                    message: 'Não foi possível consultar o pedido.'
+                }
+            });
+        }
+    });
+
+
     router.get('/:id/agendamentos', autenticar, async (req, res) => {
         const idPedido = Number(req.params.id);
 
