@@ -3,6 +3,7 @@ const express = require('express');
 const cors = require('cors');
 const { createAuthRouter } = require('./routes/auth');
 const criarRouterPedidos = require('./routes/pedidos');
+const { createSoftwareRouter } = require('./routes/software');
 
 function createApp({ pool, authConfig, loginRateLimit }) {
     const app = express();
@@ -18,6 +19,7 @@ function createApp({ pool, authConfig, loginRateLimit }) {
     app.use(express.json());
 
     app.use('/api/pedidos', criarRouterPedidos({ pool, authConfig }));
+    app.use('/software', createSoftwareRouter({ pool, authConfig }));
 
     app.get('/health/db', async (_req, res) => {
         try {
