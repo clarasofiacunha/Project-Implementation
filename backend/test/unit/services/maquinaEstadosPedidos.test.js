@@ -47,6 +47,17 @@ test('rejeita saltos de etapa e alterações a partir dos estados finais', () =>
     }
 });
 
+test('rejeita cancelamento quando a atualização técnica não o permite', () => {
+    const resultado = validarTransicaoPedido(
+        'pendente',
+        'cancelado',
+        { permitirCancelamento: false }
+    );
+
+    assert.equal(resultado.valida, false);
+    assert.equal(resultado.erro.code, 'INVALID_TRANSITION');
+});
+
 test('exige um motivo de recusa não vazio e guarda-o normalizado', () => {
     for (const motivoRecusa of [undefined, '', '   ']) {
         const resultado = validarTransicaoPedido(

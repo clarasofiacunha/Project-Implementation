@@ -16,7 +16,11 @@ const ESTADOS_PEDIDO = Object.freeze([
 function validarTransicaoPedido(
     estadoAtual,
     estadoPretendido,
-    { motivoRecusa, agora = () => new Date() } = {}
+    {
+        motivoRecusa,
+        agora = () => new Date(),
+        permitirCancelamento = true
+    } = {}
 ) {
     if (!ESTADOS_PEDIDO.includes(estadoAtual)) {
         return {
@@ -38,7 +42,10 @@ function validarTransicaoPedido(
         };
     }
 
-    if (!TRANSICOES_PERMITIDAS[estadoAtual]?.includes(estadoPretendido)) {
+    if (
+        !TRANSICOES_PERMITIDAS[estadoAtual]?.includes(estadoPretendido) ||
+        (!permitirCancelamento && estadoPretendido === 'cancelado')
+    ) {
         return {
             valida: false,
             erro: {
