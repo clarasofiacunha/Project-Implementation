@@ -13,3 +13,4 @@ require('../test/login.test');
 require('../test/authenticate.test');
 require('../test/logout.test');
 require('../test/login-rate-limit.test');
+require('../test/software.test');

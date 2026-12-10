@@ -241,6 +241,20 @@ rotas nem define onde guardar o token. Usar HTTPS fora do ambiente local.
 | `POST /auth/login` | JSON com `email` e `password` | `200` com `token`, `tokenType: "Bearer"`, `expiresIn` em segundos e `utilizador` (`id_utilizador`, `nome`, `email`, `perfil`) |
 | `POST /auth/logout` | `Authorization: Bearer <token>` | `204` sem corpo |
 
+### Atualizacao do estado dos pedidos
+
+`PATCH /pedidos/:id/estado` permite a tecnicos e administradores atualizar o
+estado de um pedido autenticado com Bearer. O corpo aceita `estado` e,
+obrigatoriamente ao recusar, `motivoRecusa`. A API rejeita campos adicionais,
+incluindo `data_conclusao`, que e definida pelo servidor quando o pedido passa
+a `concluido`.
+
+As transicoes permitidas sao `pendente` para `em_analise` ou `cancelado`,
+`em_analise` para `em_execucao` ou `recusado`, e `em_execucao` para `concluido`.
+Estados finais (`concluido`, `cancelado` e `recusado`) nao podem ser alterados.
+Transicoes invalidas devolvem `409`; entrada invalida devolve `400` e pedido
+inexistente devolve `404`.
+
 O email e aparado e comparado sem distinguir maiusculas/minusculas. A password
 nao e alterada. O email aceita ate 255 caracteres e a password ate 1024 bytes
 UTF-8; campos em falta, tipos errados e JSON invalido devolvem `400`. Email
@@ -265,8 +279,56 @@ Invoke-WebRequest -Method Post -Uri http://localhost:3000/auth/logout -Headers @
 O token expira ao fim de `JWT_EXPIRES_IN` (15 minutos por omissao). Cada login
 cria uma sessao persistida; logout revoga so a sessao desse token. Um token
 revogado continua inutilizavel depois de reiniciar o backend. Uma rota que exija
-autenticacao deve usar o middleware `createAuthenticate`; nao existem ainda
-endpoints de negocio protegidos nesta entrega.
+autenticacao deve usar o middleware `createAuthenticate`.
+
+### Listagem de software
+
+`GET http://localhost:3000/software` devolve o catalogo a qualquer utilizador
+autenticado, independentemente do perfil. Enviar o token obtido em
+`POST /auth/login` no header `Authorization: Bearer <token>`:
+
+```powershell
+Invoke-RestMethod -Method Get -Uri http://localhost:3000/software -Headers @{ Authorization = "Bearer $($login.token)" }
+```
+
+Exemplo de resposta `200`:
+
+```json
+{
+  "software": [
+    { "id_software": 1, "nome": "Figma", "versao": "2.0" },
+    { "id_software": 2, "nome": "Postman", "versao": null }
+  ]
+}
+```
+
+Cada item contem apenas `id_software`, `nome` e `versao`; `versao` pode ser
+`null`. A lista vem por `nome` ascendente e, em caso de empate, por
+`id_software` ascendente. Sem registos, a resposta `200` e `{"software":[]}`.
+Sem token valido, a rota devolve `401` (`UNAUTHORIZED`). Se a base de dados
+estiver indisponivel, devolve `503` (`DATABASE_UNAVAILABLE`). Os erros seguem
+o formato `{"error":{"code":"...","message":"..."}}`.
+
+### Agendamentos de um pedido
+
+`GET /api/pedidos/:id/agendamentos` exige um token Bearer. Devolve `200` com
+`{"agendamentos":[...]}`, ordenados por data e identificador. Cada agendamento
+inclui `id_agendamento`, `tipo` (`levantamento` ou `entrega`), `data_hora`,
+`local`, `estado` (`agendado`, `realizado` ou `cancelado`) e `nome_responsavel`.
+`local` e `nome_responsavel` podem ser `null`; sem agendamentos, a lista e vazia.
+
+Colaboradores consultam apenas os seus pedidos; tecnicos e administradores
+consultam qualquer pedido. Um pedido inexistente ou sem acesso devolve `404`.
+Um identificador invalido devolve `400`, falta de autenticacao devolve `401` e
+falha da base de dados devolve `503`.
+
+### Intervencoes de um pedido
+
+`GET /api/pedidos/:id/intervencoes` exige um token Bearer e devolve `200` com
+`{"intervencoes":[...]}`, ordenadas da mais recente para a mais antiga. Cada
+intervencao inclui `id_intervencao`, `data_hora` e `descricao` (que pode ser
+`null`). Sem intervencoes, a lista e vazia. As regras de acesso e os erros sao
+os mesmos da rota de agendamentos acima.
 
 ### Verificacao final do backend
 
@@ -298,7 +360,45 @@ Para inserir dados de exemplo apenas em desenvolvimento:
 docker compose exec postgres sh -c 'psql -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d "$POSTGRES_DB" -f /seeds/dev_seed.sql'
 ```
 
-O seed cria contas de exemplo para os tres perfis, um catalogo inicial de software e pedidos com IDs de 1008 a 1027. Pode ser executado novamente sem duplicar utilizadores, software ou pedidos. Os IDs de pedido que ja existirem nao sao sobrescritos. Nao executar em producao. As contas do seed usam hashes bcrypt e nao podem iniciar sessao nesta versao da API, que aceita apenas Argon2id. Para testar o login, criar um utilizador com `npm run user:create:dev`.
+O seed cria 25 utilizadores (21 colaboradores, 3 tecnicos e 1 administrador),
+12 softwares e aproximadamente 400 pedidos distribuidos pelos ultimos seis meses.
+Inclui intervencoes e agendamentos coerentes com os estados dos pedidos. Para
+executar fora do Docker, definir `APP_ENV=development` e `DATABASE_URL`, depois:
+
+```bash
+cd backend
+npm run seed:dev
+```
+
+Uma data de referencia configuravel pode ser definida com
+`SEED_REFERENCE_DATE=2026-12-09 npm run seed:dev`. O script elimina apenas os
+pedidos associados aos emails `seed.*@example.test` e volta a gerar os dados
+relacionados, pelo que pode ser executado novamente sem duplicacoes. Nao executar
+em producao. Todas as contas do seed usam a password de desenvolvimento `Seed123!`
+e um hash Argon2id valido.
+
+### Exportação dos dados para CSV
+
+Os queries versionados por tabela estão em `backend/exports/queries/`. Para
+exportar os dados em ambiente de desenvolvimento, configurar `APP_ENV=development`
+e `DATABASE_URL`, e executar:
+
+```bash
+cd backend
+npm run export:csv
+```
+
+Os ficheiros são escritos em `backend/exports/csv/`, com separador `;`, codificação
+UTF-8 e datas em ISO 8601 UTC. O ficheiro `utilizador.csv` não inclui
+`palavra_passe`. O ficheiro `export-manifest.json` indica o número de registos
+por tabela.
+
+Para executar no Docker, é necessário que o backend esteja iniciado e que a
+variável `DATABASE_URL` aponte para a base de dados local. A exportação só é
+executada em `APP_ENV=development`.
+
+Pode ser necessário adicionar `auth_sessao.csv` em sistemas que tenham esta
+tabela aplicada pelas migrations. Este ficheiro não contém passwords.
 
 Para confirmar os pedidos de exemplo no `psql`:
 

@@ -1,28 +1,23 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const { once } = require('node:events');
-const { randomUUID } = require('node:crypto');
 const jwt = require('jsonwebtoken');
+const { randomUUID } = require('node:crypto');
 const { createApp } = require('../src/app');
-const { loadAuthConfig } = require('../src/config/auth');
 const { createAuthenticate } = require('../src/middleware/authenticate');
 const { createTestDatabase } = require('./helpers/database');
-
-const authConfig = loadAuthConfig({
-    JWT_SECRET: 'test-only-secret-with-at-least-32-bytes',
-    JWT_EXPIRES_IN: '2m'
-});
+const {
+    authConfig,
+    criarSessao,
+    criarUtilizador
+} = require('./helpers/auth');
 
 const unauthorized = {
-    error: {
-        code: 'UNAUTHORIZED',
-        message: 'Autenticação inválida.'
-    }
+    error: { code: 'UNAUTHORIZED', message: 'Autenticação inválida.' }
 };
 
 function sign(userId, sessionId, overrides = {}) {
     const now = Math.floor(Date.now() / 1000);
-
     const claims = {
         sub: String(userId),
         jti: sessionId,
@@ -46,36 +41,26 @@ function sign(userId, sessionId, overrides = {}) {
 async function serve(t, pool) {
     const app = createApp({ pool, authConfig });
 
-    app.get(
-        '/test/protected',
+    app.get('/test/protected',
         createAuthenticate({ pool, authConfig }),
-        (req, res) => {
-            res.json(req.auth);
-        }
+        (req, res) => res.json(req.auth)
     );
 
     const server = app.listen(0, '127.0.0.1');
 
-    t.after(() => new Promise((resolve, reject) => {
-        server.close(error => error ? reject(error) : resolve());
-    }));
+    t.after(() => new Promise((resolve, reject) =>
+        server.close(error => error ? reject(error) : resolve())
+    ));
 
     await once(server, 'listening');
 
     return async authorization => {
         const response = await fetch(
             `http://127.0.0.1:${server.address().port}/test/protected`,
-            {
-                headers: authorization === undefined
-                    ? {}
-                    : { Authorization: authorization }
-            }
+            { headers: authorization === undefined ? {} : { Authorization: authorization } }
         );
 
-        return {
-            status: response.status,
-            body: await response.json()
-        };
+        return { status: response.status, body: await response.json() };
     };
 }
 
@@ -90,10 +75,7 @@ test('middleware rejects missing and malformed Bearer headers without database a
         undefined, '', 'Basic abc', 'Bearer', 'bearer abc',
         'Bearer  abc', 'Bearer abc def', 'Bearer abc\t'
     ]) {
-        assert.deepEqual(await get(header), {
-            status: 401,
-            body: unauthorized
-        });
+        assert.deepEqual(await get(header), { status: 401, body: unauthorized });
     }
 });
 
@@ -103,25 +85,15 @@ test('middleware validates JWT and active user session', {
     const { client, migrate } = await createTestDatabase(t);
     await migrate();
 
-    const { rows: [user] } = await client.query(`
-        INSERT INTO utilizador (nome, email, palavra_passe, cargo)
-        VALUES ('Pessoa', 'pessoa@example.test', 'test-hash', 'Teste')
-        RETURNING id_utilizador, nome, email, perfil
-    `);
+    const user = {        
+        ...await criarUtilizador(client, 'Pessoa', 'pessoa@example.test', 'tecnico'),
+        email: 'pessoa@example.test'
+    };
+    const other = await criarUtilizador(
+        client, 'Outra', 'outra@example.test', 'tecnico'
+    );
 
-    const { rows: [other] } = await client.query(`
-        INSERT INTO utilizador (nome, email, palavra_passe, cargo)
-        VALUES ('Outra', 'outra@example.test', 'test-hash', 'Teste')
-        RETURNING id_utilizador
-    `);
-
-    const sessionId = randomUUID();
-
-    await client.query(`
-        INSERT INTO auth_sessao (id_sessao, id_utilizador, expira_em)
-        VALUES ($1, $2, clock_timestamp() + interval '2 minutes')
-    `, [sessionId, user.id_utilizador]);
-
+    const sessionId = await criarSessao(client, user.id_utilizador);
     const get = await serve(t, client);
     const valid = sign(user.id_utilizador, sessionId);
 
@@ -145,24 +117,22 @@ test('middleware validates JWT and active user session', {
             sign(user.id_utilizador, sessionId, { exp: 1 }),
             sign(user.id_utilizador, sessionId, { sub: String(other.id_utilizador) }),
             sign(user.id_utilizador, sessionId, { jti: randomUUID() }),
-            sign(user.id_utilizador, sessionId, { exp: undefined }),
-            sign(user.id_utilizador, sessionId, { iat: undefined }),
-            sign(user.id_utilizador, sessionId, { sub: undefined }),
-            sign(user.id_utilizador, sessionId, { jti: undefined }),
+            ...['exp', 'iat', 'sub', 'jti'].map(key =>
+                sign(user.id_utilizador, sessionId, { [key]: undefined })
+            ),
             sign(user.id_utilizador, sessionId, { jti: 'invalid-uuid' }),
-            sign(user.id_utilizador, sessionId, { sub: '01' })
+            sign(user.id_utilizador, sessionId, { sub: '01' }),
+            jwt.sign(
+                { sub: String(user.id_utilizador), jti: sessionId },
+                authConfig.secret,
+                {
+                    algorithm: 'HS384',
+                    issuer: authConfig.issuer,
+                    audience: authConfig.audience,
+                    expiresIn: 120
+                }
+            )
         ];
-
-        tokens.push(jwt.sign(
-            { sub: String(user.id_utilizador), jti: sessionId },
-            authConfig.secret,
-            {
-                algorithm: 'HS384',
-                issuer: authConfig.issuer,
-                audience: authConfig.audience,
-                expiresIn: 120
-            }
-        ));
 
         for (const token of tokens) {
             assert.deepEqual(await get(`Bearer ${token}`), {
@@ -177,10 +147,8 @@ test('middleware validates JWT and active user session', {
             'UPDATE auth_sessao SET revogada_em = clock_timestamp() WHERE id_sessao = $1',
             [sessionId]
         );
-
         assert.deepEqual(await get(`Bearer ${valid}`), {
-            status: 401,
-            body: unauthorized
+            status: 401, body: unauthorized
         });
 
         await client.query(`
@@ -189,26 +157,21 @@ test('middleware validates JWT and active user session', {
                 expira_em = clock_timestamp() - interval '1 second'
             WHERE id_sessao = $1
         `, [sessionId]);
-
         assert.deepEqual(await get(`Bearer ${valid}`), {
-            status: 401,
-            body: unauthorized
+            status: 401, body: unauthorized
         });
 
         await client.query(`
-            UPDATE auth_sessao
-            SET expira_em = clock_timestamp() + interval '2 minutes'
+            UPDATE auth_sessao SET expira_em = clock_timestamp() + interval '2 minutes'
             WHERE id_sessao = $1
         `, [sessionId]);
-
         await client.query(
             'UPDATE utilizador SET ativo = false WHERE id_utilizador = $1',
             [user.id_utilizador]
         );
 
         assert.deepEqual(await get(`Bearer ${valid}`), {
-            status: 401,
-            body: unauthorized
+            status: 401, body: unauthorized
         });
     });
 
