@@ -2,10 +2,12 @@ const express = require('express');
 const argon2 = require('argon2');
 const { createAuthenticate } = require('../middleware/authenticate');
 const { criarExigirPerfil } = require('../middleware/perfis');
+const { createAuthSessionsRepository } = require('../repositories/auth-sessions');
 
 function criarRouterUtilizadores({ pool, authConfig }) {
     const router = express.Router();
     const autenticar = createAuthenticate({ pool, authConfig });
+    const sessoes = createAuthSessionsRepository(pool);
     const exigirPerfil = criarExigirPerfil();
 
     // 1. CRIAR UTILIZADOR (POST)
@@ -126,6 +128,11 @@ function criarRouterUtilizadores({ pool, authConfig }) {
                 return res.status(400).json({ error: 'O campo ativo tem de ser true ou false.' });
             }
 
+            // Um administrador não pode desativar a própria conta (ficaria sem acesso).
+            if (!ativo && Number(id) === Number(req.auth.user.id_utilizador)) {
+                return res.status(409).json({ error: 'Não é possível desativar a própria conta.' });
+            }
+
             try {
                 const resultado = await pool.query(
                     'UPDATE utilizador SET ativo = $1 WHERE id_utilizador = $2 RETURNING id_utilizador, nome, email, perfil, ativo',
@@ -172,6 +179,9 @@ function criarRouterUtilizadores({ pool, authConfig }) {
                 if (resultado.rows.length === 0) {
                     return res.status(404).json({ error: 'Utilizador nao encontrado.' });
                 }
+
+                // As sessões abertas com a palavra-passe antiga deixam de ser válidas.
+                await sessoes.revokeAllForUser(Number(id));
 
                 res.json({ message: 'Palavra-passe reposta com sucesso.', utilizador: resultado.rows[0] });
             } catch (erro) {

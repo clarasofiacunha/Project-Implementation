@@ -39,6 +39,17 @@ function createAuthSessionsRepository(pool) {
                     AND expira_em > clock_timestamp()
             `, [sessionId]);
             return rowCount === 1;
+        },
+
+        // Revoga todas as sessões ativas de um utilizador (opcionalmente exceto uma).
+        async revokeAllForUser(userId, { except = null } = {}) {
+            const { rowCount } = await pool.query(`
+                UPDATE auth_sessao SET revogada_em = clock_timestamp()
+                WHERE id_utilizador = $1 AND revogada_em IS NULL
+                    AND expira_em > clock_timestamp()
+                    AND ($2::uuid IS NULL OR id_sessao <> $2::uuid)
+            `, [userId, except]);
+            return rowCount;
         }
     };
 }
