@@ -84,6 +84,46 @@ test('rotas de utilizadores validam dados e permissões', {
         assert.equal((await request('GET', '/api/utilizadores?ativo=talvez', { token: tokenAdmin })).status, 400);
     });
 
+    await t.test('edita os dados de um utilizador e protege o perfil do próprio administrador', async () => {
+        const edicao = await request('PATCH', `/api/utilizadores/${criado.id_utilizador}`, {
+            token: tokenAdmin,
+            body: {
+                nome: 'Nova Pessoa Editada',
+                email: 'nova.editada@example.test',
+                cargo: 'Gestora de projeto',
+                perfil: 'tecnico'
+            }
+        });
+
+        assert.equal(edicao.status, 200);
+        assert.equal(edicao.body.nome, 'Nova Pessoa Editada');
+        assert.equal(edicao.body.email, 'nova.editada@example.test');
+        assert.equal(edicao.body.cargo, 'Gestora de projeto');
+        assert.equal(edicao.body.perfil, 'tecnico');
+
+        const duplicado = await request('PATCH', `/api/utilizadores/${criado.id_utilizador}`, {
+            token: tokenAdmin,
+            body: {
+                nome: 'Nova Pessoa Editada',
+                email: 'admin-utilizadores@example.test',
+                cargo: '',
+                perfil: 'tecnico'
+            }
+        });
+        assert.equal(duplicado.status, 409);
+
+        const proprioPerfil = await request('PATCH', `/api/utilizadores/${administrador.id_utilizador}`, {
+            token: tokenAdmin,
+            body: {
+                nome: administrador.nome,
+                email: administrador.email,
+                cargo: administrador.cargo || '',
+                perfil: 'colaborador'
+            }
+        });
+        assert.equal(proprioPerfil.status, 409);
+    });
+
     await t.test('PATCH estado valida o identificador', async () => {
         const idInvalido = await request('PATCH', '/api/utilizadores/abc/estado', {
             token: tokenAdmin, body: { ativo: false }
