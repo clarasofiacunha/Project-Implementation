@@ -1,5 +1,6 @@
 const { Pool } = require('pg');
 const path = require('node:path');
+
 require('dotenv').config({
     path: path.resolve(__dirname, '../../.env')
 });
@@ -18,6 +19,8 @@ function startServer() {
     const app = createApp({ pool, authConfig });
 
     const port = process.env.PORT || 3000;
+
+    
 
     return app.listen(port, () => {
         console.log(`API em http://localhost:${port}`);
