@@ -109,4 +109,26 @@ describe('RequestsPage', () => {
 
     await waitFor(() => expect(screen.getByText('Pedido assumido com sucesso.')).toBeInTheDocument())
   })
+
+  test('permite ao administrador filtrar pedidos por colaborador', async () => {
+    authState.user = { id_utilizador: 1, perfil: 'administrador', nome: 'Admin Teste' }
+    mockApi(request)
+
+    render(<RequestsPage />)
+    await screen.findByText('Microsoft 365')
+    fireEvent.change(screen.getByLabelText('Colaborador'), { target: { value: 'Colaborador Teste' } })
+
+    await waitFor(() => expect(global.fetch).toHaveBeenCalledWith(
+      '/api/pedidos?colaborador=Colaborador+Teste',
+      expect.objectContaining({ headers: { Authorization: 'Bearer token-de-teste' } }),
+    ))
+  })
+
+  test('não mostra o filtro de colaborador a perfis não administrativos', async () => {
+    mockApi(request)
+
+    render(<RequestsPage />)
+
+    expect(screen.queryByLabelText('Colaborador')).not.toBeInTheDocument()
+  })
 })

@@ -3,7 +3,7 @@ import { useAuth } from '../../auth/AuthContext.jsx'
 
 const api = import.meta.env.VITE_API_URL || ''
 const pageSize = 10
-const emptyFilters = { estado: '', urgencia: '', software_id: '' }
+const emptyFilters = { estado: '', urgencia: '', software_id: '', colaborador: '' }
 const states = {
   pendente: 'Pendente',
   em_analise: 'Em análise',
@@ -494,6 +494,9 @@ export default function RequestsPage() {
           {software.map(item => <option key={item.id_software} value={item.id_software}>{item.nome}{item.versao ? ` — ${item.versao}` : ''}</option>)}
         </select>
       </label>
+      {user?.perfil === 'administrador' && <label>Colaborador
+        <input type="search" value={filters.colaborador} placeholder="Pesquisar por nome" onChange={event => changeFilter('colaborador', event.target.value)} />
+      </label>}
       <button className="requests-clear" type="button" onClick={clearFilters} disabled={!hasFilters}>Limpar filtros</button>
     </aside>
     <div className="requests-results">

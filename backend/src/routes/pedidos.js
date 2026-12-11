@@ -23,6 +23,7 @@ const parametrosPermitidos = new Set([
     'estado',
     'urgencia',
     'software_id',
+    'colaborador',
     'ordenar_por',
     'direcao'
 ]);
@@ -57,6 +58,17 @@ function validarParametros(query) {
         )
     ) {
         return 'O parâmetro software_id deve ser um número inteiro positivo.';
+    }
+
+    if (
+        query.colaborador !== undefined &&
+        (
+            typeof query.colaborador !== 'string' ||
+            !query.colaborador.trim() ||
+            query.colaborador.trim().length > 150
+        )
+    ) {
+        return 'Parâmetro colaborador inválido.';
     }
 
     if (
@@ -145,6 +157,22 @@ function criarRouterPedidos({ pool, authConfig }) {
 
         if (req.query.software_id !== undefined) {
             adicionarCondicao('p.id_software = ?', Number(req.query.software_id));
+        }
+
+        if (req.query.colaborador !== undefined) {
+            if (perfil !== 'administrador') {
+                return res.status(403).json({
+                    error: {
+                        code: 'FORBIDDEN',
+                        message: 'Sem permissões para filtrar pedidos por colaborador.'
+                    }
+                });
+            }
+
+            adicionarCondicao(
+                'colaborador.nome ILIKE ?',
+                `%${req.query.colaborador.trim()}%`
+            );
         }
 
         const where = condicoes.length > 0

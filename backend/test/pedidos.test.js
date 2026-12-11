@@ -192,6 +192,28 @@ test('rotas de pedidos aplicam autenticação, permissões, listagem, criação,
         assert.ok(response.body.pedidos.every(pedido => pedido.id_software === softwareB));
     });
 
+    await t.test('administrador pesquisa pedidos pelo nome parcial do colaborador', async () => {
+        const response = await request(
+            'GET',
+            '/api/pedidos?colaborador=segundo%20COLABORADOR',
+            tokens.administrador
+        );
+
+        assert.equal(response.status, 200);
+        assert.deepEqual(obterIds(response), [pedidos[4].id_pedido]);
+    });
+
+    await t.test('apenas administradores podem filtrar pedidos por colaborador', async () => {
+        const response = await request(
+            'GET',
+            '/api/pedidos?colaborador=Colaborador',
+            tokens.tecnico
+        );
+
+        assert.equal(response.status, 403);
+        assert.equal(response.body.error.code, 'FORBIDDEN');
+    });
+
     await t.test('combina os filtros de estado, urgência e software', async () => {
         const response = await request(
             'GET',
