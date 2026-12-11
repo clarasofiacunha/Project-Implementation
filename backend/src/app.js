@@ -5,6 +5,7 @@ const { createAuthRouter } = require('./routes/auth');
 const criarRouterPedidos = require('./routes/pedidos');
 const { createSoftwareRouter } = require('./routes/software');
 const criarRouterUtilizadores = require('./routes/utilizadores');
+const criarRouterAgendamentos = require('./routes/agendamentos');
 
 function createApp({ pool, authConfig, loginRateLimit }) {
     const app = express();
@@ -22,6 +23,7 @@ function createApp({ pool, authConfig, loginRateLimit }) {
     app.use('/api/pedidos', criarRouterPedidos({ pool, authConfig }));
     app.use('/software', createSoftwareRouter({ pool, authConfig }));
     app.use('/api/utilizadores', criarRouterUtilizadores({ pool, authConfig }));
+    app.use('/api/agendamentos', criarRouterAgendamentos({ pool, authConfig }));
 
     app.get('/health/db', async (_req, res) => {
         try {
