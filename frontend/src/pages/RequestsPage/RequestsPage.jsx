@@ -169,9 +169,9 @@ function AppointmentCalendar({ value, onChange }) {
   </div>
 }
 
-export default function RequestsPage() {
+export default function RequestsPage({ onlyMine = false }) {
   const { token, user } = useAuth()
-  const [filters, setFilters] = useState(emptyFilters)
+  const [filters, setFilters] = useState(() => onlyMine ? { ...emptyFilters, responsavel: 'meu' } : emptyFilters)
   const [software, setSoftware] = useState([])
   const [softwareError, setSoftwareError] = useState(false)
   const [requests, setRequests] = useState([])
@@ -200,9 +200,13 @@ export default function RequestsPage() {
   const [appointmentDay, setAppointmentDay] = useState('')
   const [appointmentTime, setAppointmentTime] = useState('')
   const [appointmentPlace, setAppointmentPlace] = useState('')
+  const [technicians, setTechnicians] = useState([])
+  const [techniciansStatus, setTechniciansStatus] = useState('idle')
+  const [assignedTechnician, setAssignedTechnician] = useState('')
   const detailRef = useRef(null)
   const managementRef = useRef(null)
   const cancelDialogRef = useRef(null)
+  const technicianDialogRef = useRef(null)
   const cancelBusyRef = useRef(false)
 
   useEffect(() => {
@@ -244,10 +248,12 @@ export default function RequestsPage() {
   }, [token, filters, revision])
 
   const selected = selectedRequest
-  const canManage = user?.perfil === 'tecnico' && selected && !['concluido', 'cancelado', 'recusado'].includes(selected.estado)
-  const canAssume = canManage && Number(selected.id_tecnico) !== Number(user.id_utilizador)
-  const canUpdateState = canManage && Number(selected.id_tecnico) === Number(user.id_utilizador)
-  const hasFilters = Object.values(filters).some(Boolean)
+  const canManage = ['tecnico', 'administrador'].includes(user?.perfil) && selected && !['concluido', 'cancelado', 'recusado'].includes(selected.estado)
+  const canAssume = user?.perfil === 'tecnico' && canManage && Number(selected.id_tecnico) !== Number(user.id_utilizador)
+  const canUpdateState = canManage && (user?.perfil === 'administrador' || Number(selected.id_tecnico) === Number(user.id_utilizador))
+  const canAssignTechnician = user?.perfil === 'administrador' && selected && !['concluido', 'cancelado', 'recusado'].includes(selected.estado)
+  const hasFilters = Object.entries(filters).some(([name, value]) => name !== 'responsavel' && Boolean(value))
+  const showsTechnician = !onlyMine && ['administrador', 'tecnico'].includes(user?.perfil)
   const pageCount = Math.ceil(requests.length / pageSize)
   const pageStart = (page - 1) * pageSize
   const visibleRequests = requests.slice(pageStart, pageStart + pageSize)
@@ -335,6 +341,7 @@ export default function RequestsPage() {
   function selectRequest(id) {
     if (managementRef.current?.open) managementRef.current.close()
     if (cancelDialogRef.current?.open) cancelDialogRef.current.close()
+    if (technicianDialogRef.current?.open) technicianDialogRef.current.close()
     setCancelError('')
     setActionMessage(null)
     setNextState('')
@@ -378,6 +385,47 @@ export default function RequestsPage() {
   function openCancelConfirmation() {
     setCancelError('')
     cancelDialogRef.current?.showModal()
+  }
+
+  async function openTechnicianAssignment() {
+    if (!selected || action) return
+    setAssignedTechnician(selected.id_tecnico ? String(selected.id_tecnico) : '')
+    setTechniciansStatus('loading')
+    technicianDialogRef.current?.showModal()
+    try {
+      const response = await fetch(`${api}/api/utilizadores?perfil=tecnico&ativo=true`, {
+        headers: { Authorization: `Bearer ${token}` },
+      })
+      const data = await response.json()
+      if (!response.ok || !Array.isArray(data)) throw new Error('Não foi possível carregar os técnicos ativos.')
+      setTechnicians(data)
+      setTechniciansStatus('ready')
+    } catch (error) {
+      setTechnicians([])
+      setTechniciansStatus('error')
+    }
+  }
+
+  async function assignTechnician(event) {
+    event.preventDefault()
+    if (!selected || !assignedTechnician || action) return
+    setAction('tecnico')
+    try {
+      const response = await fetch(`${api}/api/pedidos/${selected.id_pedido}/tecnico`, {
+        method: 'PATCH',
+        headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ idTecnico: Number(assignedTechnician) }),
+      })
+      const data = await response.json()
+      if (!response.ok) throw new Error(data?.error?.message || 'Não foi possível alterar o técnico.')
+      technicianDialogRef.current?.close()
+      showActionMessage({ type: 'success', text: data.mensagem || 'Técnico atribuído com sucesso.' })
+      setRevision(value => value + 1)
+    } catch (error) {
+      showActionMessage({ type: 'error', text: error.message || 'Não foi possível alterar o técnico.' })
+    } finally {
+      setAction('')
+    }
   }
 
   async function assumeRequest() {
@@ -454,7 +502,7 @@ export default function RequestsPage() {
   }
 
   function clearFilters() {
-    setFilters({ ...emptyFilters })
+    setFilters(onlyMine ? { ...emptyFilters, responsavel: 'meu' } : { ...emptyFilters })
     setStatus('loading')
     setSelectedId(null)
     setSelectedRequest(null)
@@ -471,7 +519,7 @@ export default function RequestsPage() {
 
   return <section className="requests-card">
     <div className="requests-intro">
-      <h2>Lista de pedidos</h2>
+      <h2>{onlyMine ? 'Os meus pedidos' : 'Lista de pedidos'}</h2>
       {status === 'ready' && <span className="requests-count">{requests.length} {requests.length === 1 ? 'pedido' : 'pedidos'}</span>}
     </div>
     <aside className="requests-filters" aria-label="Filtros de pedidos">
@@ -494,7 +542,7 @@ export default function RequestsPage() {
           {software.map(item => <option key={item.id_software} value={item.id_software}>{item.nome}{item.versao ? ` — ${item.versao}` : ''}</option>)}
         </select>
       </label>
-      {user?.perfil === 'administrador' && <label>Colaborador
+      {user?.perfil === 'administrador' && <label>Colaborador ou técnico
         <input type="search" value={filters.colaborador} placeholder="Pesquisar por nome" onChange={event => changeFilter('colaborador', event.target.value)} />
       </label>}
       <button className="requests-clear" type="button" onClick={clearFilters} disabled={!hasFilters}>Limpar filtros</button>
@@ -505,10 +553,10 @@ export default function RequestsPage() {
     {status === 'error' && <p className="requests-message" role="alert">Não foi possível carregar os pedidos.</p>}
     {status === 'ready' && requests.length === 0 && <p className="requests-message">{hasFilters ? 'Não há pedidos com estes filtros.' : 'Ainda não existem pedidos.'}</p>}
     {status === 'ready' && requests.length > 0 && <div className="requests-list"><div className="requests-table-wrap" key={page}><table className="requests-table" aria-label="Pedidos">
-      <thead><tr><th scope="col">N.º</th><th scope="col">Tipo</th><th scope="col">Estado</th><th scope="col">Urgência</th><th scope="col">Software</th><th scope="col">Criação</th></tr></thead>
+      <thead><tr><th scope="col">N.º</th><th scope="col">Tipo</th><th scope="col">Estado</th><th scope="col">Urgência</th><th scope="col">Software</th>{showsTechnician && <th scope="col">Técnico</th>}<th scope="col">Criação</th></tr></thead>
       <tbody>{visibleRequests.map(request => <tr key={request.id_pedido} className={selectedId === request.id_pedido ? 'selected' : ''} aria-selected={selectedId === request.id_pedido} tabIndex={0} onClick={() => selectRequest(request.id_pedido)} onKeyDown={event => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); selectRequest(request.id_pedido) } }}>
         <td>{request.id_pedido}</td>
-        <td>{types[request.tipo] || request.tipo}</td><td><span className={`request-state request-state-${request.estado}`}>{states[request.estado] || request.estado}</span></td><td><span className={`request-urgency request-urgency-${request.urgencia}`}>{request.urgencia}</span></td><td>{request.nome_software}</td><td>{date(request.data_criacao_pedido)}</td>
+        <td>{types[request.tipo] || request.tipo}</td><td><span className={`request-state request-state-${request.estado}`}>{states[request.estado] || request.estado}</span></td><td><span className={`request-urgency request-urgency-${request.urgencia}`}>{request.urgencia}</span></td><td>{request.nome_software}</td>{showsTechnician && <td>{request.nome_tecnico || 'Por atribuir'}</td>}<td>{date(request.data_criacao_pedido)}</td>
       </tr>)}</tbody>
     </table></div>
       {pageCount > 1 && <nav className="requests-pagination" aria-label="Paginação de pedidos">
@@ -549,7 +597,7 @@ export default function RequestsPage() {
           <div className="request-fact"><dt>Resolução</dt><dd className={selected.duracao_resolucao_ms == null ? 'request-fact-muted' : undefined}>{resolutionLabel(selected)}</dd></div>
           {selected.motivo_recusa && <div className="request-fact request-fact-wide"><dt>Motivo da recusa</dt><dd>{selected.motivo_recusa}</dd></div>}
         </dl></section>
-        <section className="request-drawer-section"><h3>Pessoas</h3><dl>
+        <section className="request-drawer-section"><div className="request-section-heading"><h3>Pessoas</h3>{canAssignTechnician && <button type="button" disabled={Boolean(action)} onClick={openTechnicianAssignment}>Alterar técnico</button>}</div><dl>
           <div><dt>Colaborador</dt><dd>{selected.nome_colaborador}</dd></div>
           <div><dt>Setor</dt><dd>{selected.setor_colaborador || 'Não indicado'}</dd></div>
           <div><dt>Técnico</dt><dd>{selected.nome_tecnico || 'Por atribuir'}</dd></div>
@@ -574,6 +622,20 @@ export default function RequestsPage() {
           </li>)}</ol>}
         </section>
       </>}
+    </dialog>
+    <dialog ref={technicianDialogRef} className="request-management-dialog" aria-labelledby="technician-assignment-title" onCancel={event => { if (action) event.preventDefault() }}>
+      <div className="request-management-header"><div><span className="requests-eyebrow">PEDIDO #{selected?.id_pedido}</span><h2 id="technician-assignment-title">Alterar técnico</h2></div><button type="button" aria-label="Fechar janela" disabled={Boolean(action)} onClick={() => technicianDialogRef.current?.close()}><svg aria-hidden="true" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round"><path d="M3 3l10 10M13 3 3 13" /></svg></button></div>
+      <form className="request-action-form" onSubmit={assignTechnician}>
+        <label>Técnico responsável
+          <select value={assignedTechnician} disabled={techniciansStatus !== 'ready' || Boolean(action)} onChange={event => setAssignedTechnician(event.target.value)}>
+            <option value="">Selecionar técnico</option>
+            {technicians.map(technician => <option key={technician.id_utilizador} value={technician.id_utilizador}>{technician.nome}</option>)}
+          </select>
+        </label>
+        {techniciansStatus === 'loading' && <p className="request-drawer-note" role="status">A carregar técnicos…</p>}
+        {techniciansStatus === 'error' && <p className="request-drawer-note" role="alert">Não foi possível carregar os técnicos ativos.</p>}
+        <button type="submit" disabled={!assignedTechnician || techniciansStatus !== 'ready' || Boolean(action)}>{action === 'tecnico' ? 'A guardar…' : 'Guardar técnico'}</button>
+      </form>
     </dialog>
     <dialog ref={cancelDialogRef} className="request-management-dialog request-cancel-dialog" aria-labelledby="cancel-request-title" onCancel={event => { if (cancelBusy) event.preventDefault() }}>
       <div className="request-management-header"><div><span className="requests-eyebrow">PEDIDO #{selected?.id_pedido}</span><h2 id="cancel-request-title">Cancelar pedido?</h2></div><button type="button" aria-label="Fechar janela" disabled={cancelBusy} onClick={() => cancelDialogRef.current?.close()}><svg aria-hidden="true" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round"><path d="M3 3l10 10M13 3 3 13" /></svg></button></div>
