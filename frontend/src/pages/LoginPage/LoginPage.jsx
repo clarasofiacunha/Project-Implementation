@@ -14,6 +14,13 @@ export default function LoginPage() {
     if (user) window.location.replace('/')
   }, [user])
 
+  useEffect(() => {
+    if (!error) return undefined
+
+    const timer = window.setTimeout(() => setError(''), 5000)
+    return () => window.clearTimeout(timer)
+  }, [error])
+
   async function submit(event) {
     event.preventDefault()
     setError('')
@@ -84,8 +91,6 @@ export default function LoginPage() {
                 onChange={event => setPassword(event.target.value)}
                 placeholder="A sua palavra-passe"
               />
-
-              {error && <p className="form-error" role="alert">{error}</p>}
 
               <button className="primary-button" disabled={busy}>
                 {busy ? 'A iniciar sessão…' : <>Iniciar sessão <span aria-hidden="true">→</span></>}
@@ -164,6 +169,13 @@ export default function LoginPage() {
       <footer className="login-footer">
         Plataforma interna de pedidos de software
       </footer>
+
+      {error && (
+        <div className="login-toast" role="alert" aria-live="assertive">
+          <span>{error}</span>
+          <button type="button" aria-label="Fechar aviso" onClick={() => setError('')}>×</button>
+        </div>
+      )}
     </div>
   )
 }
