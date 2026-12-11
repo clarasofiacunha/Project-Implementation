@@ -179,7 +179,7 @@ export default function NewRequestPage() {
 
   return <div className="request-page">
     <section className="utility-card request-card">
-      <header className="request-card-heading"><span className="request-heading-icon" aria-hidden="true">▤</span><h2>Registar pedido</h2></header>
+      <header className="request-card-heading"><span className="request-heading-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M8 6h10M8 12h10M8 18h10" /><path d="M5 6h.01M5 12h.01M5 18h.01" /></svg></span><h2>Registar pedido</h2></header>
       <form className="request-form" noValidate onSubmit={event => { event.preventDefault(); submit() }}>
         <div className="request-fields-grid">
           <fieldset className="request-field request-software-field" disabled={busy} aria-invalid={Boolean(errors.softwareName)} aria-describedby={errors.softwareName ? 'software-error' : undefined}>

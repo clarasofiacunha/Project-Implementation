@@ -413,6 +413,7 @@ test('rotas de pedidos aplicam autenticação, permissões, listagem, criação,
             idSoftware: software,
             tipo: 'instalacao',
             urgencia: 3,
+            descricao: '  Instalar no portátil de trabalho.  ',
             confirmar: false
         });
 
@@ -426,6 +427,7 @@ test('rotas de pedidos aplicam autenticação, permissões, listagem, criação,
         assert.equal(pedido.id_software, software);
         assert.equal(pedido.tipo, 'instalacao');
         assert.equal(pedido.urgencia, 3);
+        assert.equal(pedido.descricao, 'Instalar no portátil de trabalho.');
         assert.equal(pedido.estado, 'pendente');
         assert.equal(typeof pedido.id_pedido, 'number');
         assert.equal(typeof pedido.data_criacao_pedido, 'string');

@@ -570,6 +570,8 @@ function criarRouterPedidos({ pool, authConfig }) {
                     p.motivo_recusa,
                     p.data_criacao_pedido,
                     p.data_conclusao,
+                    p.descricao,
+                    p.motivo_recusa,
                     CASE
                         WHEN p.data_conclusao IS NOT NULL
                         THEN (
@@ -789,6 +791,7 @@ function criarRouterPedidos({ pool, authConfig }) {
                 idSoftware,
                 tipo,
                 urgencia,
+                descricao = null,
                 confirmar = false
             } = resultado.data;
 
@@ -863,9 +866,10 @@ function criarRouterPedidos({ pool, authConfig }) {
                         id_colaborador,
                         id_software,
                         tipo,
-                        urgencia
+                        urgencia,
+                        descricao
                     )
-                    VALUES ($1, $2, $3, $4)
+                    VALUES ($1, $2, $3, $4, $5)
                     RETURNING
                         id_pedido,
                         id_colaborador,
@@ -873,6 +877,7 @@ function criarRouterPedidos({ pool, authConfig }) {
                         id_software,
                         tipo,
                         urgencia,
+                        descricao,
                         estado,
                         data_criacao_pedido
                     `,
@@ -880,7 +885,8 @@ function criarRouterPedidos({ pool, authConfig }) {
                         idColaborador,
                         idSoftware,
                         tipo,
-                        urgencia
+                        urgencia,
+                        descricao
                     ]
                 );
 

@@ -108,6 +108,10 @@ test(
             dataCriacao: '2026-01-10T10:00:00Z'
         });
 
+        await client.query('UPDATE pedido SET descricao = $1 WHERE id_pedido = $2', [
+            'Instalar no portátil de trabalho.', pedidoProprio.id_pedido
+        ]);
+
         const pedidoAlheio = await criarPedidoDetalhado(client, {
             colaboradorId: segundoColaborador.id_utilizador,
             softwareId,
@@ -366,6 +370,7 @@ test(
                 assert.equal(pedido.tipo, 'instalacao');
                 assert.equal(pedido.urgencia, 3);
                 assert.equal(pedido.estado, 'pendente');
+                assert.equal(pedido.descricao, 'Instalar no portátil de trabalho.');
 
                 assert.equal(
                     pedido.nome_colaborador,

@@ -104,6 +104,42 @@
 .art-stamp { position: absolute; z-index: 2; top: 10%; right: 8%; display: grid; width: 65px; height: 65px; place-items: center; color: #fff; transform: rotate(13deg); }
 .art-stamp .logo-mark { width: 55px; height: 55px; }
 .login-footer { padding-top: 21px; color: #8996ae; font-size: 11px; text-align: center; }
+.login-toast {
+  position: fixed;
+  z-index: 20;
+  top: 24px;
+  left: 50%;
+  display: flex;
+  width: min(420px, calc(100vw - 32px));
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 13px 14px 13px 16px;
+  border: 1px solid #754553;
+  border-radius: 10px;
+  background: #422b38;
+  box-shadow: 0 16px 36px #0e162588;
+  color: #ffd2d4;
+  font-size: 13px;
+  line-height: 1.4;
+  transform: translateX(-50%);
+  animation: login-toast-in .2s ease-out;
+}
+.login-toast button {
+  flex: 0 0 auto;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: inherit;
+  font-size: 21px;
+  line-height: 1;
+}
+.login-toast button:hover { background: #ffffff1a; }
+.login-toast button:focus-visible { outline: 2px solid #ffd2d4; outline-offset: 2px; }
+@keyframes login-toast-in { from { opacity: 0; transform: translate(-50%, -10px); } to { opacity: 1; transform: translate(-50%, 0); } }
 
 @media (max-width: 800px) {
   .login-panel { grid-template-columns: 1fr; }
