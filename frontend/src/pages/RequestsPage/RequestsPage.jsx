@@ -13,8 +13,10 @@ const states = {
   recusado: 'Recusado',
 }
 const types = { instalacao: 'Instalação', ativacao: 'Ativação' }
-const appointmentTypes = { levantamento: 'Recolha', entrega: 'Devolução' }
+const appointmentTypes = { levantamento: 'Levantamento', entrega: 'Entrega' }
 const appointmentStates = { agendado: 'Agendado', realizado: 'Realizado', cancelado: 'Cancelado' }
+const nextStates = { pendente: ['em_analise'], em_analise: ['em_execucao', 'recusado'], em_execucao: ['concluido'] }
+const managementTitles = { estado: 'Alterar estado', intervencao: 'Nova intervenção', agendamento: 'Novo agendamento' }
 
 function date(value) {
   return value ? new Intl.DateTimeFormat('pt-PT', { dateStyle: 'short' }).format(new Date(value)) : '—'
@@ -24,14 +26,156 @@ function dateTime(value) {
   return new Intl.DateTimeFormat('pt-PT', { dateStyle: 'short', timeStyle: 'short' }).format(new Date(value))
 }
 
-export default function RequestsPage({ id }) {
+function duration(milliseconds) {
+  if (milliseconds == null) return 'Por determinar'
+  const minutes = Math.round(Number(milliseconds) / 60000)
+  const days = Math.floor(minutes / 1440)
+  const hours = Math.floor((minutes % 1440) / 60)
+  const rest = minutes % 60
+  return [days && `${days} d`, hours && `${hours} h`, (rest || (!days && !hours)) && `${rest} min`].filter(Boolean).join(' ')
+}
+
+function resolutionLabel(request) {
+  if (request.duracao_resolucao_ms != null) return duration(request.duracao_resolucao_ms)
+  if (request.estado === 'concluido') return 'Sem data de conclusão'
+  if (['cancelado', 'recusado'].includes(request.estado)) return 'Não aplicável'
+  return 'A decorrer'
+}
+
+function dateValue(value) {
+  return `${value.getFullYear()}-${String(value.getMonth() + 1).padStart(2, '0')}-${String(value.getDate()).padStart(2, '0')}`
+}
+
+function dateFromValue(value) {
+  const [year, month, day] = value.split('-').map(Number)
+  return new Date(year, month - 1, day)
+}
+
+function displayDate(value) {
+  const [year, month, day] = value.split('-')
+  return `${day}/${month}/${year}`
+}
+
+function parseDate(value) {
+  const match = value.trim().match(/^(\d{2})\/(\d{2})\/(\d{4})$/)
+  if (!match) return null
+  const [, day, month, year] = match
+  const parsed = new Date(Number(year), Number(month) - 1, Number(day))
+  return parsed.getFullYear() === Number(year) && parsed.getMonth() === Number(month) - 1 && parsed.getDate() === Number(day) ? dateValue(parsed) : null
+}
+
+function parseTime(value) {
+  const match = value.trim().match(/^(\d{2}):(\d{2})$/)
+  if (!match) return null
+  const [, hour, minute] = match
+  return Number(hour) < 24 && Number(minute) < 60 ? `${hour}:${minute}` : null
+}
+
+function AppointmentTime({ value, onChange }) {
+  const [isOpen, setIsOpen] = useState(false)
+  const rootRef = useRef(null)
+  const [hour = '00', minute = '00'] = (value || '00:00').split(':')
+
+  useEffect(() => {
+    function closeOnOutsideClick(event) {
+      if (rootRef.current && !rootRef.current.contains(event.target)) setIsOpen(false)
+    }
+    document.addEventListener('pointerdown', closeOnOutsideClick)
+    return () => document.removeEventListener('pointerdown', closeOnOutsideClick)
+  }, [])
+
+  function commitInput(event) {
+    const parsed = parseTime(event.currentTarget.value)
+    event.currentTarget.value = parsed || value || ''
+    if (parsed) onChange(parsed)
+  }
+
+  function selectHour(nextHour) {
+    onChange(`${nextHour}:${minute}`)
+  }
+
+  function selectMinute(nextMinute) {
+    onChange(`${hour}:${nextMinute}`)
+  }
+
+  return <div className="appointment-time" ref={rootRef}>
+    <div className="appointment-time-control">
+      <input key={value || 'empty'} type="text" inputMode="numeric" placeholder="hh:mm" defaultValue={value} aria-label="Hora do agendamento" onBlur={commitInput} onKeyDown={event => { if (event.key === 'Enter') { event.preventDefault(); event.currentTarget.blur() } }} />
+      <button className="appointment-time-toggle" type="button" aria-label="Abrir seletor de hora" aria-haspopup="dialog" aria-expanded={isOpen} onClick={() => setIsOpen(open => !open)}><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8"><circle cx="12" cy="12" r="8" /><path d="M12 7v5l3 2" /></svg></button>
+    </div>
+    {isOpen && <div className="appointment-time-popover" role="dialog" aria-label="Escolher hora">
+      <div><strong>Hora</strong><div className="appointment-time-options appointment-hour-options">{Array.from({ length: 24 }, (_, index) => String(index).padStart(2, '0')).map(option => <button className={option === hour ? 'selected' : ''} type="button" key={option} onClick={() => selectHour(option)}>{option}</button>)}</div></div>
+      <div><strong>Min.</strong><div className="appointment-time-options appointment-minute-options">{['00', '05', '10', '15', '20', '25', '30', '35', '40', '45', '50', '55'].map(option => <button className={option === minute ? 'selected' : ''} type="button" key={option} onClick={() => selectMinute(option)}>{option}</button>)}</div></div>
+      <button className="appointment-time-close" type="button" onClick={() => setIsOpen(false)}>Concluído</button>
+    </div>}
+  </div>
+}
+
+function AppointmentCalendar({ value, onChange }) {
+  const [isOpen, setIsOpen] = useState(false)
+  const rootRef = useRef(null)
+  const [currentDate] = useState(() => new Date())
+  const [month, setMonth] = useState(() => value ? dateFromValue(value) : new Date())
+  const today = dateValue(currentDate)
+  const firstDay = new Date(month.getFullYear(), month.getMonth(), 1)
+  const start = new Date(month.getFullYear(), month.getMonth(), 1 - ((firstDay.getDay() + 6) % 7))
+  const days = Array.from({ length: 42 }, (_, index) => new Date(start.getFullYear(), start.getMonth(), start.getDate() + index))
+  const monthLabel = new Intl.DateTimeFormat('pt-PT', { month: 'long', year: 'numeric' }).format(month)
+
+  useEffect(() => {
+    function closeOnOutsideClick(event) {
+      if (rootRef.current && !rootRef.current.contains(event.target)) setIsOpen(false)
+    }
+    document.addEventListener('pointerdown', closeOnOutsideClick)
+    return () => document.removeEventListener('pointerdown', closeOnOutsideClick)
+  }, [])
+
+  function choose(day) {
+    onChange(dateValue(day))
+    setMonth(new Date(day.getFullYear(), day.getMonth(), 1))
+    setIsOpen(false)
+  }
+
+  function commitInput(event) {
+    const parsed = parseDate(event.currentTarget.value)
+    if (!parsed) {
+      event.currentTarget.value = value ? displayDate(value) : ''
+      return
+    }
+    onChange(parsed)
+    setMonth(dateFromValue(parsed))
+  }
+
+  return <div className="appointment-calendar" ref={rootRef}>
+    <div className="appointment-date-control">
+      <input key={value || 'empty'} type="text" inputMode="numeric" placeholder="dd/mm/aaaa" defaultValue={value ? displayDate(value) : ''} aria-label="Data do agendamento" onBlur={commitInput} onKeyDown={event => { if (event.key === 'Enter') { event.preventDefault(); event.currentTarget.blur() } }} />
+      <button className="appointment-date-toggle" type="button" aria-label="Abrir calendário" aria-haspopup="dialog" aria-expanded={isOpen} onClick={() => setIsOpen(open => !open)}><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8"><rect x="4" y="5" width="16" height="15" rx="2" /><path d="M8 3v4M16 3v4M4 10h16" /></svg></button>
+    </div>
+    {isOpen && <div className="appointment-calendar-popover" role="dialog" aria-label="Escolher data">
+      <div className="appointment-calendar-header">
+        <button type="button" aria-label="Mês anterior" onClick={() => setMonth(current => new Date(current.getFullYear(), current.getMonth() - 1, 1))}>‹</button>
+        <strong>{monthLabel}</strong>
+        <button type="button" aria-label="Mês seguinte" onClick={() => setMonth(current => new Date(current.getFullYear(), current.getMonth() + 1, 1))}>›</button>
+      </div>
+      <div className="appointment-calendar-weekdays" aria-hidden="true">{['S', 'T', 'Q', 'Q', 'S', 'S', 'D'].map((day, index) => <span key={`${day}-${index}`}>{day}</span>)}</div>
+      <div className="appointment-calendar-days">{days.map(day => {
+        const dayValue = dateValue(day)
+        const outside = day.getMonth() !== month.getMonth()
+        return <button key={dayValue} className={`${outside ? 'outside ' : ''}${dayValue === value ? 'selected ' : ''}${dayValue === today ? 'today' : ''}`} type="button" onClick={() => choose(day)}>{day.getDate()}</button>
+      })}</div>
+      <button className="appointment-calendar-today" type="button" onClick={() => choose(currentDate)}>Hoje</button>
+    </div>}
+  </div>
+}
+
+export default function RequestsPage() {
   const { token, user } = useAuth()
   const [filters, setFilters] = useState(emptyFilters)
   const [software, setSoftware] = useState([])
   const [softwareError, setSoftwareError] = useState(false)
   const [requests, setRequests] = useState([])
   const [status, setStatus] = useState('loading')
-  const [selectedId, setSelectedId] = useState(id ? Number(id) : null)
+  const [selectedId, setSelectedId] = useState(null)
   const [selectedRequest, setSelectedRequest] = useState(null)
   const [detailStatus, setDetailStatus] = useState('idle')
   const [appointments, setAppointments] = useState([])
@@ -40,13 +184,20 @@ export default function RequestsPage({ id }) {
   const [interventionStatus, setInterventionStatus] = useState('idle')
   const [showAllInterventions, setShowAllInterventions] = useState(false)
   const [page, setPage] = useState(1)
-  const [listRefresh, setListRefresh] = useState(0)
-  const [cancelOpen, setCancelOpen] = useState(false)
-  const [cancelBusy, setCancelBusy] = useState(false)
-  const [cancelError, setCancelError] = useState('')
-  const [cancelSuccess, setCancelSuccess] = useState(false)
+  const [revision, setRevision] = useState(0)
+  const [action, setAction] = useState('')
+  const [actionMessage, setActionMessage] = useState(null)
+  const [managementTab, setManagementTab] = useState('estado')
+  const [nextState, setNextState] = useState('')
+  const [urgency, setUrgency] = useState('')
+  const [refusalReason, setRefusalReason] = useState('')
+  const [interventionDescription, setInterventionDescription] = useState('')
+  const [appointmentType, setAppointmentType] = useState('levantamento')
+  const [appointmentDay, setAppointmentDay] = useState('')
+  const [appointmentTime, setAppointmentTime] = useState('')
+  const [appointmentPlace, setAppointmentPlace] = useState('')
   const detailRef = useRef(null)
-  const cancelBusyRef = useRef(false)
+  const managementRef = useRef(null)
 
   useEffect(() => {
     const controller = new AbortController()
@@ -84,9 +235,10 @@ export default function RequestsPage({ id }) {
       })
       .catch(error => { if (error.name !== 'AbortError') setStatus('error') })
     return () => controller.abort()
-  }, [token, filters, listRefresh])
+  }, [token, filters, revision])
 
   const selected = selectedRequest
+  const canManage = user?.perfil === 'tecnico' && selected && !['concluido', 'cancelado', 'recusado'].includes(selected.estado)
   const hasFilters = Object.values(filters).some(Boolean)
   const pageCount = Math.ceil(requests.length / pageSize)
   const pageStart = (page - 1) * pageSize
@@ -114,12 +266,16 @@ export default function RequestsPage({ id }) {
     if (!selectedId) {
       setSelectedRequest(null)
       setDetailStatus('idle')
+      setAppointments([])
+      setAppointmentStatus('idle')
+      setInterventions([])
+      setInterventionStatus('idle')
       return undefined
     }
 
     const controller = new AbortController()
 
-    setSelectedRequest(null)
+    setSelectedRequest(current => current?.id_pedido === selectedId ? current : null)
     setDetailStatus('loading')
 
     fetch(`${api}/api/pedidos/${selectedId}`, {
@@ -131,59 +287,41 @@ export default function RequestsPage({ id }) {
         return response.json()
       })
       .then(data => {
-        if (!data.pedido) throw new Error('Resposta inválida')
+        if (!data.pedido || !Array.isArray(data.intervencoes) || !Array.isArray(data.agendamentos)) throw new Error('Resposta inválida')
         setSelectedRequest(data.pedido)
-        setDetailStatus('ready')
-      })
-      .catch(error => {
-        if (error.name !== 'AbortError') setDetailStatus('error')
-      })
-
-    return () => controller.abort()
-  }, [selectedId, token])
-
-  useEffect(() => {
-    if (!selectedId) return undefined
-    const controller = new AbortController()
-    fetch(`${api}/api/pedidos/${selectedId}/agendamentos`, {
-      headers: { Authorization: `Bearer ${token}` },
-      signal: controller.signal,
-    })
-      .then(response => {
-        if (!response.ok) throw new Error('Agendamentos indisponíveis')
-        return response.json()
-      })
-      .then(data => {
-        if (!Array.isArray(data.agendamentos)) throw new Error('Resposta inválida')
+        setInterventions(data.intervencoes)
         setAppointments(data.agendamentos)
+        setDetailStatus('ready')
+        setInterventionStatus('ready')
         setAppointmentStatus('ready')
       })
-      .catch(error => { if (error.name !== 'AbortError') setAppointmentStatus('error') })
+      .catch(error => {
+        if (error.name !== 'AbortError') {
+          setDetailStatus('error')
+          setInterventionStatus('error')
+          setAppointmentStatus('error')
+        }
+      })
+
     return () => controller.abort()
-  }, [selectedId, token])
+  }, [selectedId, token, revision])
 
   useEffect(() => {
-    if (!selectedId) return undefined
-    const controller = new AbortController()
-    fetch(`${api}/api/pedidos/${selectedId}/intervencoes`, {
-      headers: { Authorization: `Bearer ${token}` },
-      signal: controller.signal,
-    })
-      .then(response => {
-        if (!response.ok) throw new Error('Intervenções indisponíveis')
-        return response.json()
-      })
-      .then(data => {
-        if (!Array.isArray(data.intervencoes)) throw new Error('Resposta inválida')
-        setInterventions(data.intervencoes)
-        setInterventionStatus('ready')
-      })
-      .catch(error => { if (error.name !== 'AbortError') setInterventionStatus('error') })
-    return () => controller.abort()
-  }, [selectedId, token])
+    if (!actionMessage) return undefined
+    const timer = window.setTimeout(() => setActionMessage(null), 4000)
+    return () => window.clearTimeout(timer)
+  }, [actionMessage])
 
   function selectRequest(id) {
-    resetCancellation()
+    if (managementRef.current?.open) managementRef.current.close()
+    setActionMessage(null)
+    setNextState('')
+    setUrgency('')
+    setRefusalReason('')
+    setInterventionDescription('')
+    setAppointmentDay('')
+    setAppointmentTime('')
+    setAppointmentPlace('')
     setSelectedRequest(null)
     setDetailStatus('loading')
     setAppointments([])
@@ -194,8 +332,50 @@ export default function RequestsPage({ id }) {
     setSelectedId(id)
   }
 
+  async function submitAction(event, kind) {
+    event.preventDefault()
+    if (!selectedId || action) return
+    if (kind === 'agendamento' && (!appointmentDay || !appointmentTime)) {
+      setActionMessage({ type: 'error', text: 'Escolha a data e a hora do agendamento.' })
+      return
+    }
+    const id = selectedId
+    const paths = { estado: '/estado', intervencao: '/intervencoes', agendamento: '/agendamentos' }
+    const body = kind === 'estado'
+      ? { estado: nextState, urgencia: Number(urgency || selected.urgencia), ...(nextState === 'recusado' ? { motivoRecusa: refusalReason.trim() } : {}) }
+      : kind === 'intervencao'
+        ? { descricao: interventionDescription.trim() || null }
+        : { tipo: appointmentType, dataHora: new Date(`${appointmentDay}T${appointmentTime}`).toISOString(), local: appointmentPlace.trim() || null }
+    setAction(kind)
+    setActionMessage(null)
+    try {
+      const response = await fetch(`${api}/api/pedidos/${id}${paths[kind]}`, {
+        method: kind === 'estado' ? 'PATCH' : 'POST',
+        headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify(body),
+      })
+      const data = await response.json()
+      if (!response.ok) throw new Error(data.error?.message || 'Não foi possível guardar a alteração.')
+      if (kind === 'estado') { setNextState(''); setRefusalReason(''); setUrgency('') }
+      if (kind === 'intervencao') setInterventionDescription('')
+      if (kind === 'agendamento') { setAppointmentDay(''); setAppointmentTime(''); setAppointmentPlace('') }
+      setActionMessage({ type: 'success', text: data.mensagem || 'Alteração guardada.' })
+      managementRef.current?.close()
+      setRevision(value => value + 1)
+    } catch (error) {
+      setActionMessage({ type: 'error', text: error.message || 'Não foi possível guardar a alteração.' })
+    } finally {
+      setAction('')
+    }
+  }
+
+  function openManagement(kind) {
+    setManagementTab(kind)
+    setActionMessage(null)
+    managementRef.current?.showModal()
+  }
+
   function changeFilter(name, value) {
-    resetCancellation()
     setSelectedId(null)
     setSelectedRequest(null)
     setDetailStatus('idle')
@@ -205,7 +385,6 @@ export default function RequestsPage({ id }) {
   }
 
   function clearFilters() {
-    resetCancellation()
     setFilters({ ...emptyFilters })
     setStatus('loading')
     setSelectedId(null)
@@ -215,59 +394,13 @@ export default function RequestsPage({ id }) {
   }
 
   function changePage(nextPage) {
-    resetCancellation()
     setPage(nextPage)
     setSelectedId(null)
     setSelectedRequest(null)
     setDetailStatus('idle')
   }
 
-  function resetCancellation() {
-    setCancelOpen(false)
-    setCancelError('')
-    setCancelSuccess(false)
-  }
-
-  async function cancelRequest() {
-    if (!selected || cancelBusyRef.current) return
-    const requestId = selected.id_pedido
-    cancelBusyRef.current = true
-    setCancelBusy(true)
-    setCancelError('')
-    try {
-      const response = await fetch(`${api}/api/pedidos/${requestId}/cancelar`, {
-        method: 'PATCH',
-        headers: { Authorization: `Bearer ${token}` },
-      })
-      const data = await response.json()
-      if (!response.ok) {
-        if (response.status === 409) {
-          setCancelOpen(false)
-          const current = await fetch(`${api}/api/pedidos/${requestId}`, { headers: { Authorization: `Bearer ${token}` } })
-          if (current.ok) {
-            const latest = await current.json()
-            if (latest.pedido) setSelectedRequest(previous => previous?.id_pedido === requestId ? latest.pedido : previous)
-          }
-          setListRefresh(value => value + 1)
-        }
-        throw new Error(data?.error?.message || 'Não foi possível cancelar o pedido.')
-      }
-      if (data?.pedido?.estado !== 'cancelado') throw new Error('Resposta inesperada do servidor. Atualize os pedidos antes de tentar novamente.')
-      setSelectedRequest(previous => previous?.id_pedido === requestId ? { ...previous, estado: 'cancelado' } : previous)
-      setCancelOpen(false)
-      setCancelSuccess(true)
-      setStatus('loading')
-      setListRefresh(value => value + 1)
-    } catch (error) {
-      setCancelError(error instanceof TypeError ? 'Não foi possível comunicar com o servidor. Tente novamente.' : error instanceof SyntaxError ? 'Resposta inesperada do servidor. Consulte os pedidos antes de tentar novamente.' : error.message || 'Não foi possível cancelar o pedido.')
-    } finally {
-      cancelBusyRef.current = false
-      setCancelBusy(false)
-    }
-  }
-
   return <section className="requests-card">
-    {id && detailStatus === 'error' && <p className="requests-message" role="alert">Não foi possível carregar o pedido #{id}. <a href="/requests">Voltar aos pedidos</a></p>}
     <div className="requests-intro">
       <h2>Lista de pedidos</h2>
       {status === 'ready' && <span className="requests-count">{requests.length} {requests.length === 1 ? 'pedido' : 'pedidos'}</span>}
@@ -316,50 +449,46 @@ export default function RequestsPage({ id }) {
       </nav>}
     </div>}
     </div>
-    <dialog ref={detailRef} className="request-drawer" aria-labelledby="request-drawer-title" onCancel={event => { if (cancelBusy) event.preventDefault() }} onClose={() => {
-      if (id) { window.location.assign('/requests'); return }
-      resetCancellation()
+    <dialog ref={detailRef} className="request-drawer" aria-labelledby="request-drawer-title" onClose={() => {
+      if (managementRef.current?.open) managementRef.current.close()
       setSelectedId(null)
       setSelectedRequest(null)
       setDetailStatus('idle')
     }} onPointerDown={event => {
       const bounds = event.currentTarget.getBoundingClientRect()
-      if (!cancelBusy && (event.clientX < bounds.left || event.clientX > bounds.right || event.clientY < bounds.top || event.clientY > bounds.bottom)) event.currentTarget.close()
+      if (event.clientX < bounds.left || event.clientX > bounds.right || event.clientY < bounds.top || event.clientY > bounds.bottom) event.currentTarget.close()
     }}>
       {detailStatus === 'loading' && <p className="request-drawer-note" role="status">A carregar detalhes do pedido…</p>}
       {detailStatus === 'error' && <p className="request-drawer-note" role="alert">Não foi possível carregar os detalhes do pedido.</p>}
       {selected && <>
         <div className="request-drawer-header">
           <div className="request-drawer-heading"><span className="request-drawer-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="m12 3 8 4-8 4-8-4 8-4ZM4 12l8 4 8-4M4 17l8 4 8-4" /></svg></span><div><h2 id="request-drawer-title">Detalhes do pedido</h2><span>Pedido #{selected.id_pedido}</span></div></div>
-          <button className="request-drawer-close" type="button" aria-label="Fechar detalhe" disabled={cancelBusy} onClick={() => detailRef.current?.close()}><svg aria-hidden="true" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round"><path d="M3 3l10 10M13 3 3 13" /></svg></button>
+          <button className="request-drawer-close" type="button" aria-label="Fechar detalhe" onClick={() => detailRef.current?.close()}><svg aria-hidden="true" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round"><path d="M3 3l10 10M13 3 3 13" /></svg></button>
         </div>
         <div className={`request-drawer-summary request-drawer-summary-${selected.estado}`}><div><span className="requests-eyebrow">ESTADO ATUAL</span><strong>{states[selected.estado] || selected.estado}</strong></div><span className={`request-urgency request-urgency-${selected.urgencia}`}>Urgência {selected.urgencia}</span></div>
-        <section className="request-drawer-section">
-          <div className="request-drawer-section-heading"><h3>Pedido</h3>{selected.estado === 'pendente' && user?.perfil === 'colaborador' && Number(selected.id_colaborador) === Number(user.id_utilizador) && !cancelOpen && <button className="request-cancel-trigger" type="button" onClick={() => { setCancelError(''); setCancelOpen(true) }}>Cancelar pedido</button>}</div>
-          {cancelOpen && <section className="request-cancel-confirmation" aria-labelledby="request-cancel-title">
-            <div className="request-cancel-heading"><div><h3 id="request-cancel-title">Cancelar este pedido?</h3><p>O pedido deixará de estar ativo.</p></div><button type="button" aria-label="Fechar confirmação" disabled={cancelBusy} onClick={() => setCancelOpen(false)}>×</button></div>
-            <button className="request-cancel-confirm" type="button" disabled={cancelBusy} onClick={cancelRequest}>{cancelBusy ? 'A cancelar…' : 'Confirmar cancelamento'}</button>
-          </section>}
-          {cancelError && <p className="request-cancel-message request-cancel-error" role="alert">{cancelError}</p>}
-          {cancelSuccess && <p className="request-cancel-message" role="status">Pedido cancelado.</p>}
-          <dl>
-          <div><dt>Software</dt><dd>{selected.nome_software}</dd></div>
-          <div><dt>Versão</dt><dd>{selected.versao_pretendida || selected.versao_software || 'Não especificada'}</dd></div>
-          <div><dt>Tipo</dt><dd>{types[selected.tipo] || selected.tipo}</dd></div>
-          <div><dt>Data de criação</dt><dd>{date(selected.data_criacao_pedido)}</dd></div>
+        <section className="request-drawer-section"><div className="request-section-heading"><h3>Pedido</h3>{canManage && <button type="button" onClick={() => openManagement('estado')}>Alterar estado</button>}</div><dl className="request-facts">
+          <div className="request-fact request-fact-software"><dt>Software</dt><dd><span className="request-software-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="4" width="18" height="16" rx="3" /><path d="M3 9h18M7 6.5h.01M10 6.5h.01M8 13h3v3H8zM15 13h2M15 16h2" /></svg></span><span className="request-software-info"><strong>{selected.nome_software}</strong><small>Versão {selected.versao_software || 'não indicada'}</small></span></dd></div>
+          <div className="request-fact request-fact-state"><dt>Estado</dt><dd><span className={`request-state request-state-${selected.estado}`}>{states[selected.estado] || selected.estado}</span></dd></div>
+          <div className="request-fact request-fact-urgency"><dt>Urgência</dt><dd><strong>{selected.urgencia}<small> / 5</small></strong><span className={`request-urgency-track request-urgency-track-${selected.urgencia}`} role="img" aria-label={`Urgência ${selected.urgencia} de 5`}><span style={{ width: `${Number(selected.urgencia) * 20}%` }} /></span></dd></div>
+          <div className="request-fact"><dt>Tipo</dt><dd>{types[selected.tipo] || selected.tipo}</dd></div>
+          <div className="request-fact request-fact-wide"><dt>Descrição</dt><dd className={!selected.descricao ? 'request-fact-muted' : undefined}>{selected.descricao || 'Sem descrição.'}</dd></div>
+          <div className="request-fact"><dt>Criado em</dt><dd>{date(selected.data_criacao_pedido)}</dd></div>
+          <div className="request-fact"><dt>Resolução</dt><dd className={selected.duracao_resolucao_ms == null ? 'request-fact-muted' : undefined}>{resolutionLabel(selected)}</dd></div>
+          {selected.motivo_recusa && <div className="request-fact request-fact-wide"><dt>Motivo da recusa</dt><dd>{selected.motivo_recusa}</dd></div>}
         </dl></section>
         <section className="request-drawer-section"><h3>Pessoas</h3><dl>
           <div><dt>Colaborador</dt><dd>{selected.nome_colaborador}</dd></div>
           <div><dt>Técnico</dt><dd>{selected.nome_tecnico || 'Por atribuir'}</dd></div>
         </dl></section>
-        <section className="request-drawer-section"><h3>Intervenções{interventionStatus === 'ready' ? ` (${interventions.length})` : ''}</h3>
+        {actionMessage?.type === 'success' && <p className="request-action-message" role="status">{actionMessage.text}</p>}
+        <section className="request-drawer-section"><div className="request-section-heading"><h3>Intervenções{interventionStatus === 'ready' ? ` (${interventions.length})` : ''}</h3>{canManage && <button type="button" onClick={() => openManagement('intervencao')}>+ Nova intervenção</button>}</div>
           {interventionStatus === 'loading' && <p className="request-drawer-note" role="status">A carregar intervenções…</p>}
           {interventionStatus === 'error' && <p className="request-drawer-note" role="alert">Não foi possível carregar as intervenções.</p>}
           {interventionStatus === 'ready' && interventions.length === 0 && <p className="request-drawer-note">Sem intervenções para este pedido.</p>}
           {interventionStatus === 'ready' && interventions.length > 0 && <ol className="request-interventions">{interventions.slice(0, showAllInterventions ? undefined : 3).map(item => <li key={item.id_intervencao}><time dateTime={item.data_hora}>{dateTime(item.data_hora)}</time><p>{item.descricao || 'Sem descrição.'}</p></li>)}</ol>}
           {interventionStatus === 'ready' && interventions.length > 3 && <button className="request-interventions-more" type="button" onClick={() => setShowAllInterventions(value => !value)}>{showAllInterventions ? 'Mostrar menos' : `Ver mais ${interventions.length - 3}`}</button>}
         </section>
-        <section className="request-drawer-section"><h3>Agendamentos{appointmentStatus === 'ready' ? ` (${appointments.length})` : ''}</h3>
+        <section className="request-drawer-section"><div className="request-section-heading"><h3>Agendamentos{appointmentStatus === 'ready' ? ` (${appointments.length})` : ''}</h3>{canManage && <button type="button" onClick={() => openManagement('agendamento')}>+ Novo agendamento</button>}</div>
           {appointmentStatus === 'loading' && <p className="request-drawer-note" role="status">A carregar agendamentos…</p>}
           {appointmentStatus === 'error' && <p className="request-drawer-note" role="alert">Não foi possível carregar os agendamentos.</p>}
           {appointmentStatus === 'ready' && appointments.length === 0 && <p className="request-drawer-note">Sem agendamentos para este pedido.</p>}
@@ -370,6 +499,37 @@ export default function RequestsPage({ id }) {
             {item.nome_responsavel && <small>Responsável: {item.nome_responsavel}</small>}
           </li>)}</ol>}
         </section>
+      </>}
+    </dialog>
+    <dialog ref={managementRef} className="request-management-dialog" aria-labelledby="request-management-title" onCancel={event => { if (action) event.preventDefault() }} onPointerDown={event => {
+      if (action) return
+      const bounds = event.currentTarget.getBoundingClientRect()
+      if (event.clientX < bounds.left || event.clientX > bounds.right || event.clientY < bounds.top || event.clientY > bounds.bottom) event.currentTarget.close()
+    }}>
+      {canManage && <>
+        <div className="request-management-header"><div><span className="requests-eyebrow">PEDIDO #{selected.id_pedido}</span><h2 id="request-management-title">{managementTitles[managementTab]}</h2></div><button type="button" aria-label="Fechar janela" disabled={Boolean(action)} onClick={() => managementRef.current?.close()}>×</button></div>
+        {managementTab === 'estado' && <form className="request-action-form" onSubmit={event => submitAction(event, 'estado')}>
+          <label>Novo estado<select required value={nextState} onChange={event => setNextState(event.target.value)}><option value="">Selecionar estado</option>{nextStates[selected.estado].map(state => <option key={state} value={state}>{states[state]}</option>)}</select></label>
+          <label>Urgência<select value={urgency || String(selected.urgencia)} onChange={event => setUrgency(event.target.value)}>{[1, 2, 3, 4, 5].map(value => <option key={value} value={value}>{value}</option>)}</select></label>
+          {nextState === 'recusado' && <label>Motivo da recusa<textarea required value={refusalReason} onChange={event => setRefusalReason(event.target.value)} /></label>}
+          <button type="submit" disabled={Boolean(action)}>Atualizar estado</button>
+        </form>}
+        {managementTab === 'intervencao' && <form className="request-action-form" onSubmit={event => submitAction(event, 'intervencao')}>
+          <label>Nova intervenção<textarea value={interventionDescription} onChange={event => setInterventionDescription(event.target.value)} placeholder="Descreve a intervenção" /></label>
+          <button type="submit" disabled={Boolean(action)}>Registar intervenção</button>
+        </form>}
+        {managementTab === 'agendamento' && <form className="request-action-form" onSubmit={event => submitAction(event, 'agendamento')}>
+          <label>Tipo<select value={appointmentType} onChange={event => setAppointmentType(event.target.value)}>{Object.entries(appointmentTypes).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
+          <div className="request-date-time">
+            <div>
+              <label>Data<AppointmentCalendar value={appointmentDay} onChange={setAppointmentDay} /></label>
+              <label>Hora<AppointmentTime value={appointmentTime} onChange={setAppointmentTime} /></label>
+            </div>
+          </div>
+          <label>Local<input type="text" maxLength={255} value={appointmentPlace} onChange={event => setAppointmentPlace(event.target.value)} /></label>
+          <button type="submit" disabled={Boolean(action)}>Criar agendamento</button>
+        </form>}
+        {actionMessage?.type === 'error' && <p className="request-action-message" role="alert">{actionMessage.text}</p>}
       </>}
     </dialog>
   </section>
