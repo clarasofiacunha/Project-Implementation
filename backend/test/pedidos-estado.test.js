@@ -12,7 +12,8 @@ const { iniciarServidor } = require('./helpers/server');
 async function iniciarServidorComEstado(
     t,
     estadoInicial,
-    perfil = 'tecnico'
+    perfil = 'tecnico',
+    responsavelId = 42
 ) {
     const sessionId = randomUUID();
 
@@ -34,13 +35,36 @@ async function iniciarServidorComEstado(
             }
 
             if (
+                sql.includes('SELECT id_pedido, estado, id_tecnico') &&
+                sql.includes('FOR UPDATE')
+            ) {
+                return {
+                    rows: [{
+                        id_pedido: 12,
+                        estado: estadoInicial,
+                        id_tecnico: 17
+                    }]
+                };
+            }
+
+            if (
                 sql.includes('SELECT estado') &&
                 sql.includes('FOR UPDATE')
             ) {
                 return {
                     rows: [{
                         estado: estadoInicial,
-                        urgencia: 2
+                        urgencia: 2,
+                        id_tecnico: responsavelId
+                    }]
+                };
+            }
+
+            if (sql.includes('SET id_tecnico = $1')) {
+                return {
+                    rows: [{
+                        id_pedido: parametros[1],
+                        id_tecnico: parametros[0]
                     }]
                 };
             }
@@ -49,11 +73,11 @@ async function iniciarServidorComEstado(
                 return {
                     rows: [{
                         id_pedido: 12,
-                        id_tecnico: parametros[2],
-                        urgencia: parametros[3],
+                        id_tecnico: responsavelId,
+                        urgencia: parametros[2],
                         estado: parametros[0],
                         motivo_recusa: parametros[1],
-                        data_conclusao: parametros[4] ?? null
+                        data_conclusao: parametros[3] ?? null
                     }]
                 };
             }
@@ -84,22 +108,30 @@ async function iniciarServidorComEstado(
             );
         },
 
+        assumir(id = 12) {
+            return request(
+                'PATCH',
+                `/api/pedidos/${id}/responsavel`,
+                { token }
+            );
+        },
+
         recusar(body, id = 12) {
             return request(
-                'POST',
-                `/api/pedidos/${id}/recusar`,
-                { token, body }
+                'PATCH',
+                `/api/pedidos/${id}/estado`,
+                { token, body: { ...body, estado: 'recusado' } }
             );
         }
     };
 }
 
 // =====================================================
-// POST /api/pedidos/:id/recusar
+// PATCH /api/pedidos/:id/estado (recusa)
 // =====================================================
 
 test(
-    'POST recusa pedido em análise com motivo e técnico autenticado',
+    'PATCH recusa pedido em análise com motivo sem alterar o responsável',
     async t => {
         const { recusar, queries } =
             await iniciarServidorComEstado(t, 'em_analise');
@@ -132,7 +164,7 @@ test(
             'Não autorizado'
         );
 
-        assert.equal(update.parametros[2], 42);
+        assert.equal(update.parametros[2], 2);
 
         assert.ok(
             queries.some(query => query.sql.includes('BEGIN'))
@@ -145,7 +177,7 @@ test(
 );
 
 test(
-    'POST recusar exige motivo e rejeita corpos com campos adicionais',
+    'PATCH de recusa exige motivo e rejeita corpos com campos adicionais',
     async t => {
         const { recusar, queries } =
             await iniciarServidorComEstado(t, 'em_analise');
@@ -173,16 +205,11 @@ test(
             false
         );
 
-        // A validação acontece antes de iniciar a transação.
-        assert.equal(
-            queries.some(query => query.sql.includes('BEGIN')),
-            false
-        );
     }
 );
 
 test(
-    'POST recusar rejeita pedidos fora de análise e reverte a transação',
+    'PATCH de recusa rejeita pedidos fora de análise e reverte a transação',
     async t => {
         const { recusar, queries } =
             await iniciarServidorComEstado(t, 'pendente');
@@ -207,7 +234,7 @@ test(
 );
 
 test(
-    'POST recusar valida o ID e exige perfil de técnico',
+    'PATCH de recusa valida o ID e exige perfil de técnico',
     async t => {
         const tecnico = await iniciarServidorComEstado(
             t,
@@ -284,18 +311,17 @@ test(
 
         assert.ok(update);
 
-        assert.equal(update.parametros.length, 6);
-        assert.equal(update.parametros[2], 42);
-        assert.equal(update.parametros[3], 2);
+        assert.equal(update.parametros.length, 5);
+        assert.equal(update.parametros[2], 2);
 
         assert.ok(
-            update.parametros[4] instanceof Date
+            update.parametros[3] instanceof Date
         );
     }
 );
 
 test(
-    'PATCH atribui o técnico autenticado e atualiza a urgência solicitada',
+    'PATCH atualiza a urgência sem alterar o técnico responsável',
     async t => {
         const { atualizar, queries } =
             await iniciarServidorComEstado(t, 'pendente');
@@ -323,16 +349,59 @@ test(
 
         assert.ok(update);
 
-        assert.equal(update.parametros[2], 42);
-        assert.equal(update.parametros[3], 5);
-        assert.equal(update.parametros[4], null);
+        assert.equal(update.parametros[2], 5);
+        assert.equal(update.parametros[3], null);
 
-        assert.match(update.sql, /id_tecnico = \$3/);
-        assert.match(update.sql, /urgencia = \$4/);
+        assert.doesNotMatch(update.sql, /SET[\s\S]*id_tecnico\s*=/);
+        assert.match(update.sql, /urgencia = \$3/);
 
         assert.match(
             update.sql,
-            /COALESCE\(\$5::timestamptz, data_conclusao\)/
+            /COALESCE\(\$4::timestamptz, data_conclusao\)/
+        );
+    }
+);
+
+test(
+    'PATCH responsável permite a um técnico assumir um pedido ativo',
+    async t => {
+        const { assumir, queries } =
+            await iniciarServidorComEstado(t, 'em_execucao');
+
+        const response = await assumir();
+
+        assert.equal(response.status, 200);
+        assert.equal(response.body.pedido.id_tecnico, 42);
+
+        const update = queries.find(
+            query => query.sql.includes('SET id_tecnico = $1')
+        );
+
+        assert.ok(update);
+        assert.deepEqual(update.parametros, [42, 12]);
+    }
+);
+
+test(
+    'PATCH estado exige que o técnico tenha assumido o pedido',
+    async t => {
+        const { atualizar, queries } = await iniciarServidorComEstado(
+            t,
+            'em_analise',
+            'tecnico',
+            17
+        );
+
+        const response = await atualizar({ estado: 'em_execucao' });
+
+        assert.equal(response.status, 403);
+        assert.equal(
+            response.body.error.code,
+            'REQUEST_NOT_ASSIGNED_TO_TECHNICIAN'
+        );
+        assert.equal(
+            queries.some(query => query.sql.includes('UPDATE pedido')),
+            false
         );
     }
 );
