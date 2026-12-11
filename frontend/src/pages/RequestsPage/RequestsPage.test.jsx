@@ -1,0 +1,112 @@
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
+
+const authState = vi.hoisted(() => ({ user: null }))
+
+vi.mock('../../auth/AuthContext.jsx', () => ({
+  useAuth: () => ({ token: 'token-de-teste', user: authState.user }),
+}))
+
+import RequestsPage from './RequestsPage.jsx'
+
+const request = {
+  id_pedido: 1,
+  id_colaborador: 7,
+  id_tecnico: 42,
+  nome_colaborador: 'Colaborador Teste',
+  nome_tecnico: 'Técnico Teste',
+  nome_software: 'Microsoft 365',
+  versao_software: '1.0',
+  tipo: 'instalacao',
+  urgencia: 3,
+  estado: 'em_analise',
+  descricao: 'Descrição do pedido',
+  data_criacao_pedido: '2026-12-01T10:00:00.000Z',
+}
+
+function json(body, status = 200) {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: { 'Content-Type': 'application/json' },
+  })
+}
+
+function mockApi(detail, onRequest = () => json({})) {
+  global.fetch = vi.fn((url, options = {}) => {
+    if (url.endsWith('/software')) return Promise.resolve(json({ software: [] }))
+    if (url === '/api/pedidos') return Promise.resolve(json({ pedidos: [detail] }))
+    if (url === `/api/pedidos/${detail.id_pedido}`) {
+      return Promise.resolve(json({ pedido: detail, intervencoes: [], agendamentos: [] }))
+    }
+    return Promise.resolve(onRequest(url, options))
+  })
+}
+
+async function openRequest() {
+  await screen.findByText('Microsoft 365')
+  fireEvent.click(within(screen.getByRole('table', { name: 'Pedidos' })).getByText('Microsoft 365'))
+  await screen.findByText('Pedido #1')
+}
+
+describe('RequestsPage', () => {
+  beforeEach(() => {
+    authState.user = { id_utilizador: 42, perfil: 'tecnico', nome: 'Técnico Teste' }
+    vi.restoreAllMocks()
+  })
+
+  afterEach(() => cleanup())
+
+  test('só cancela o pedido depois da confirmação', async () => {
+    authState.user = { id_utilizador: 7, perfil: 'colaborador', nome: 'Colaborador Teste' }
+    const pending = { ...request, estado: 'pendente', id_tecnico: null }
+    mockApi(pending, (url, options) => {
+      expect(url).toBe('/api/pedidos/1/cancelar')
+      expect(options.method).toBe('PATCH')
+      return json({ mensagem: 'Pedido cancelado com sucesso.' })
+    })
+
+    render(<RequestsPage />)
+    await openRequest()
+    fireEvent.click(screen.getByRole('button', { name: 'Cancelar pedido' }))
+
+    expect(screen.getByRole('heading', { name: 'Cancelar pedido?' })).toBeInTheDocument()
+    expect(global.fetch).not.toHaveBeenCalledWith('/api/pedidos/1/cancelar', expect.anything())
+
+    fireEvent.click(screen.getAllByRole('button', { name: 'Cancelar pedido' }).at(-1))
+
+    await waitFor(() => expect(screen.getByText('Pedido cancelado com sucesso.')).toBeInTheDocument())
+  })
+
+  test('envia a recusa com motivo pela atualização de estado', async () => {
+    mockApi(request, (url, options) => {
+      expect(url).toBe('/api/pedidos/1/estado')
+      expect(options.method).toBe('PATCH')
+      expect(JSON.parse(options.body)).toMatchObject({ estado: 'recusado', motivoRecusa: 'Sem licença' })
+      return json({ mensagem: 'Estado do pedido atualizado com sucesso.' })
+    })
+
+    render(<RequestsPage />)
+    await openRequest()
+    fireEvent.click(screen.getByRole('button', { name: 'Alterar estado' }))
+    fireEvent.change(screen.getByLabelText('Novo estado'), { target: { value: 'recusado' } })
+    fireEvent.change(screen.getByLabelText('Motivo da recusa'), { target: { value: 'Sem licença' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Recusar pedido' }))
+
+    await waitFor(() => expect(screen.getByText('Estado do pedido atualizado com sucesso.')).toBeInTheDocument())
+  })
+
+  test('permite assumir um pedido atribuído a outro técnico', async () => {
+    const assignedToAnother = { ...request, id_tecnico: 17, nome_tecnico: 'Outra Técnica' }
+    mockApi(assignedToAnother, (url, options) => {
+      expect(url).toBe('/api/pedidos/1/responsavel')
+      expect(options.method).toBe('PATCH')
+      return json({ mensagem: 'Pedido assumido com sucesso.' })
+    })
+
+    render(<RequestsPage />)
+    await openRequest()
+    fireEvent.click(screen.getByRole('button', { name: 'Assumir pedido' }))
+
+    await waitFor(() => expect(screen.getByText('Pedido assumido com sucesso.')).toBeInTheDocument())
+  })
+})

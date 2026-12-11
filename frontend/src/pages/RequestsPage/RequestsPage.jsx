@@ -190,6 +190,7 @@ export default function RequestsPage() {
   const [cancelError, setCancelError] = useState('')
   const [action, setAction] = useState('')
   const [actionMessage, setActionMessage] = useState(null)
+  const [actionMessageLeaving, setActionMessageLeaving] = useState(false)
   const [managementTab, setManagementTab] = useState('estado')
   const [nextState, setNextState] = useState('')
   const [urgency, setUrgency] = useState('')
@@ -201,6 +202,7 @@ export default function RequestsPage() {
   const [appointmentPlace, setAppointmentPlace] = useState('')
   const detailRef = useRef(null)
   const managementRef = useRef(null)
+  const cancelDialogRef = useRef(null)
   const cancelBusyRef = useRef(false)
 
   useEffect(() => {
@@ -243,6 +245,8 @@ export default function RequestsPage() {
 
   const selected = selectedRequest
   const canManage = user?.perfil === 'tecnico' && selected && !['concluido', 'cancelado', 'recusado'].includes(selected.estado)
+  const canAssume = canManage && Number(selected.id_tecnico) !== Number(user.id_utilizador)
+  const canUpdateState = canManage && Number(selected.id_tecnico) === Number(user.id_utilizador)
   const hasFilters = Object.values(filters).some(Boolean)
   const pageCount = Math.ceil(requests.length / pageSize)
   const pageStart = (page - 1) * pageSize
@@ -312,12 +316,25 @@ export default function RequestsPage() {
 
   useEffect(() => {
     if (!actionMessage) return undefined
-    const timer = window.setTimeout(() => setActionMessage(null), 4000)
-    return () => window.clearTimeout(timer)
+    const leaveTimer = window.setTimeout(() => setActionMessageLeaving(true), 3600)
+    const closeTimer = window.setTimeout(() => {
+      setActionMessage(null)
+      setActionMessageLeaving(false)
+    }, 4000)
+    return () => {
+      window.clearTimeout(leaveTimer)
+      window.clearTimeout(closeTimer)
+    }
   }, [actionMessage])
+
+  function showActionMessage(message) {
+    setActionMessageLeaving(false)
+    setActionMessage(message)
+  }
 
   function selectRequest(id) {
     if (managementRef.current?.open) managementRef.current.close()
+    if (cancelDialogRef.current?.open) cancelDialogRef.current.close()
     setCancelError('')
     setActionMessage(null)
     setNextState('')
@@ -347,6 +364,8 @@ export default function RequestsPage() {
       const data = await response.json()
       if (!response.ok) throw new Error(data?.error?.message || 'Não foi possível cancelar o pedido.')
       setSelectedRequest(current => current ? { ...current, estado: 'cancelado' } : current)
+      cancelDialogRef.current?.close()
+      showActionMessage({ type: 'success', text: data.mensagem || 'Pedido cancelado com sucesso.' })
       setRevision(value => value + 1)
     } catch (error) {
       setCancelError(error.message || 'Não foi possível cancelar o pedido.')
@@ -356,11 +375,37 @@ export default function RequestsPage() {
     }
   }
 
+  function openCancelConfirmation() {
+    setCancelError('')
+    cancelDialogRef.current?.showModal()
+  }
+
+  async function assumeRequest() {
+    if (!selected || action) return
+    setAction('assumir')
+    setActionMessage(null)
+    try {
+      const response = await fetch(`${api}/api/pedidos/${selected.id_pedido}/responsavel`, {
+        method: 'PATCH',
+        headers: { Authorization: `Bearer ${token}` },
+      })
+      const contentType = response.headers.get('content-type') || ''
+      const data = contentType.includes('application/json') ? await response.json() : null
+      if (!response.ok) throw new Error(data?.error?.message || 'A ação não está disponível na API atual. Reinicie ou reconstrua o backend.')
+      showActionMessage({ type: 'success', text: data.mensagem || 'Pedido assumido com sucesso.' })
+      setRevision(value => value + 1)
+    } catch (error) {
+      showActionMessage({ type: 'error', text: error.message || 'Não foi possível assumir o pedido.' })
+    } finally {
+      setAction('')
+    }
+  }
+
   async function submitAction(event, kind) {
     event.preventDefault()
     if (!selectedId || action) return
     if (kind === 'agendamento' && (!appointmentDay || !appointmentTime)) {
-      setActionMessage({ type: 'error', text: 'Escolha a data e a hora do agendamento.' })
+      showActionMessage({ type: 'error', text: 'Escolha a data e a hora do agendamento.' })
       return
     }
     const id = selectedId
@@ -383,11 +428,11 @@ export default function RequestsPage() {
       if (kind === 'estado') { setNextState(''); setRefusalReason(''); setUrgency('') }
       if (kind === 'intervencao') setInterventionDescription('')
       if (kind === 'agendamento') { setAppointmentDay(''); setAppointmentTime(''); setAppointmentPlace('') }
-      setActionMessage({ type: 'success', text: data.mensagem || 'Alteração guardada.' })
+      showActionMessage({ type: 'success', text: data.mensagem || 'Alteração guardada.' })
       managementRef.current?.close()
       setRevision(value => value + 1)
     } catch (error) {
-      setActionMessage({ type: 'error', text: error.message || 'Não foi possível guardar a alteração.' })
+      showActionMessage({ type: 'error', text: error.message || 'Não foi possível guardar a alteração.' })
     } finally {
       setAction('')
     }
@@ -430,7 +475,7 @@ export default function RequestsPage() {
       {status === 'ready' && <span className="requests-count">{requests.length} {requests.length === 1 ? 'pedido' : 'pedidos'}</span>}
     </div>
     <aside className="requests-filters" aria-label="Filtros de pedidos">
-      <h3>Filtros</h3><p>A lista atualiza automaticamente.</p>
+      <h3>Filtros</h3>
       <label>Estado
         <select value={filters.estado} onChange={event => changeFilter('estado', event.target.value)}>
           <option value="">Todos</option>
@@ -475,6 +520,7 @@ export default function RequestsPage() {
     </div>
     <dialog ref={detailRef} className="request-drawer" aria-labelledby="request-drawer-title" onClose={() => {
       if (managementRef.current?.open) managementRef.current.close()
+      if (cancelDialogRef.current?.open) cancelDialogRef.current.close()
       setSelectedId(null)
       setSelectedRequest(null)
       setDetailStatus('idle')
@@ -490,7 +536,7 @@ export default function RequestsPage() {
           <button className="request-drawer-close" type="button" aria-label="Fechar detalhe" onClick={() => detailRef.current?.close()}><svg aria-hidden="true" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round"><path d="M3 3l10 10M13 3 3 13" /></svg></button>
         </div>
         <div className={`request-drawer-summary request-drawer-summary-${selected.estado}`}><div><span className="requests-eyebrow">ESTADO ATUAL</span><strong>{states[selected.estado] || selected.estado}</strong></div><span className={`request-urgency request-urgency-${selected.urgencia}`}>Urgência {selected.urgencia}</span></div>
-        <section className="request-drawer-section"><div className="request-section-heading"><h3>Pedido</h3><div>{canManage && <button type="button" onClick={() => openManagement('estado')}>Alterar estado</button>}{selected.estado === 'pendente' && user?.perfil === 'colaborador' && Number(selected.id_colaborador) === Number(user.id_utilizador) && <button type="button" disabled={cancelBusy} onClick={cancelRequest}>Cancelar pedido</button>}</div></div>{cancelError && <p className="request-drawer-note" role="alert">{cancelError}</p>}<dl className="request-facts">
+        <section className="request-drawer-section"><div className="request-section-heading"><h3>Pedido</h3><div>{canAssume && <button type="button" disabled={Boolean(action)} onClick={assumeRequest}>Assumir pedido</button>}{canUpdateState && <button type="button" onClick={() => openManagement('estado')}>Alterar estado</button>}{selected.estado === 'pendente' && user?.perfil === 'colaborador' && Number(selected.id_colaborador) === Number(user.id_utilizador) && <button type="button" disabled={cancelBusy} onClick={openCancelConfirmation}>Cancelar pedido</button>}</div></div><dl className="request-facts">
           <div className="request-fact request-fact-software"><dt>Software</dt><dd><span className="request-software-icon" aria-hidden="true">{softwareIcons[selected.nome_software] ? <img src={`/images/${softwareIcons[selected.nome_software]}.png`} alt="" /> : selected.nome_software.slice(0, 2).toUpperCase()}</span><span className="request-software-info"><strong>{selected.nome_software}</strong><small>Versão {selected.versao_software || 'não indicada'}</small></span></dd></div>
           <div className="request-fact request-fact-state"><dt>Estado</dt><dd><span className={`request-state request-state-${selected.estado}`}>{states[selected.estado] || selected.estado}</span></dd></div>
           <div className="request-fact request-fact-urgency"><dt>Urgência</dt><dd><strong>{selected.urgencia}<small> / 5</small></strong><span className={`request-urgency-track request-urgency-track-${selected.urgencia}`} role="img" aria-label={`Urgência ${selected.urgencia} de 5`}><span style={{ width: `${Number(selected.urgencia) * 20}%` }} /></span></dd></div>
@@ -502,9 +548,10 @@ export default function RequestsPage() {
         </dl></section>
         <section className="request-drawer-section"><h3>Pessoas</h3><dl>
           <div><dt>Colaborador</dt><dd>{selected.nome_colaborador}</dd></div>
+          <div><dt>Setor</dt><dd>{selected.setor_colaborador || 'Não indicado'}</dd></div>
           <div><dt>Técnico</dt><dd>{selected.nome_tecnico || 'Por atribuir'}</dd></div>
         </dl></section>
-        {actionMessage?.type === 'success' && <p className="request-action-message" role="status">{actionMessage.text}</p>}
+        {actionMessage && <p className={`request-action-message${actionMessageLeaving ? ' request-action-message-leaving' : ''}`} role={actionMessage.type === 'error' ? 'alert' : 'status'}>{actionMessage.text}</p>}
         <section className="request-drawer-section"><div className="request-section-heading"><h3>Intervenções{interventionStatus === 'ready' ? ` (${interventions.length})` : ''}</h3>{canManage && <button type="button" onClick={() => openManagement('intervencao')}>+ Nova intervenção</button>}</div>
           {interventionStatus === 'loading' && <p className="request-drawer-note" role="status">A carregar intervenções…</p>}
           {interventionStatus === 'error' && <p className="request-drawer-note" role="alert">Não foi possível carregar as intervenções.</p>}
@@ -525,18 +572,24 @@ export default function RequestsPage() {
         </section>
       </>}
     </dialog>
+    <dialog ref={cancelDialogRef} className="request-management-dialog request-cancel-dialog" aria-labelledby="cancel-request-title" onCancel={event => { if (cancelBusy) event.preventDefault() }}>
+      <div className="request-management-header"><div><span className="requests-eyebrow">PEDIDO #{selected?.id_pedido}</span><h2 id="cancel-request-title">Cancelar pedido?</h2></div><button type="button" aria-label="Fechar janela" disabled={cancelBusy} onClick={() => cancelDialogRef.current?.close()}><svg aria-hidden="true" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round"><path d="M3 3l10 10M13 3 3 13" /></svg></button></div>
+      <p className="request-cancel-dialog-copy">O pedido será cancelado e não poderá voltar a ser tratado.</p>
+      {cancelError && <p className="request-action-message" role="alert">{cancelError}</p>}
+      <div className="request-cancel-actions"><button type="button" disabled={cancelBusy} onClick={() => cancelDialogRef.current?.close()}>Manter pedido</button><button className="request-action-danger" type="button" disabled={cancelBusy} onClick={cancelRequest}>{cancelBusy ? 'A cancelar…' : 'Cancelar pedido'}</button></div>
+    </dialog>
     <dialog ref={managementRef} className="request-management-dialog" aria-labelledby="request-management-title" onCancel={event => { if (action) event.preventDefault() }} onPointerDown={event => {
       if (action) return
       const bounds = event.currentTarget.getBoundingClientRect()
       if (event.clientX < bounds.left || event.clientX > bounds.right || event.clientY < bounds.top || event.clientY > bounds.bottom) event.currentTarget.close()
     }}>
       {canManage && <>
-        <div className="request-management-header"><div><span className="requests-eyebrow">PEDIDO #{selected.id_pedido}</span><h2 id="request-management-title">{managementTitles[managementTab]}</h2></div><button type="button" aria-label="Fechar janela" disabled={Boolean(action)} onClick={() => managementRef.current?.close()}>×</button></div>
+        <div className="request-management-header"><div><span className="requests-eyebrow">PEDIDO #{selected.id_pedido}</span><h2 id="request-management-title">{managementTitles[managementTab]}</h2></div><button type="button" aria-label="Fechar janela" disabled={Boolean(action)} onClick={() => managementRef.current?.close()}><svg aria-hidden="true" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round"><path d="M3 3l10 10M13 3 3 13" /></svg></button></div>
         {managementTab === 'estado' && <form className="request-action-form" onSubmit={event => submitAction(event, 'estado')}>
           <label>Novo estado<select required value={nextState} onChange={event => setNextState(event.target.value)}><option value="">Selecionar estado</option>{nextStates[selected.estado].map(state => <option key={state} value={state}>{states[state]}</option>)}</select></label>
           <label>Urgência<select value={urgency || String(selected.urgencia)} onChange={event => setUrgency(event.target.value)}>{[1, 2, 3, 4, 5].map(value => <option key={value} value={value}>{value}</option>)}</select></label>
-          {nextState === 'recusado' && <label>Motivo da recusa<textarea required value={refusalReason} onChange={event => setRefusalReason(event.target.value)} /></label>}
-          <button type="submit" disabled={Boolean(action)}>Atualizar estado</button>
+          {nextState === 'recusado' && <label>Motivo da recusa<textarea required maxLength={500} value={refusalReason} onChange={event => setRefusalReason(event.target.value)} /></label>}
+          <button className={nextState === 'recusado' ? 'request-action-danger' : undefined} type="submit" disabled={Boolean(action)}>{nextState === 'recusado' ? 'Recusar pedido' : 'Atualizar estado'}</button>
         </form>}
         {managementTab === 'intervencao' && <form className="request-action-form" onSubmit={event => submitAction(event, 'intervencao')}>
           <label>Nova intervenção<textarea value={interventionDescription} onChange={event => setInterventionDescription(event.target.value)} placeholder="Descreve a intervenção" /></label>
@@ -553,7 +606,7 @@ export default function RequestsPage() {
           <label>Local<input type="text" maxLength={255} value={appointmentPlace} onChange={event => setAppointmentPlace(event.target.value)} /></label>
           <button type="submit" disabled={Boolean(action)}>Criar agendamento</button>
         </form>}
-        {actionMessage?.type === 'error' && <p className="request-action-message" role="alert">{actionMessage.text}</p>}
+        {actionMessage?.type === 'error' && <p className={`request-action-message${actionMessageLeaving ? ' request-action-message-leaving' : ''}`} role="alert">{actionMessage.text}</p>}
       </>}
     </dialog>
   </section>
