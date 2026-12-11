@@ -9,7 +9,11 @@ const {
 
 const { iniciarServidor } = require('./helpers/server');
 
-async function iniciarServidorComEstado(t, estadoInicial, perfil = 'tecnico') {
+async function iniciarServidorComEstado(
+    t,
+    estadoInicial,
+    perfil = 'tecnico'
+) {
     const sessionId = randomUUID();
 
     const utilizador = {
@@ -30,10 +34,15 @@ async function iniciarServidorComEstado(t, estadoInicial, perfil = 'tecnico') {
             }
 
             if (
-                sql.includes('SELECT estado, urgencia') &&
+                sql.includes('SELECT estado') &&
                 sql.includes('FOR UPDATE')
             ) {
-                return { rows: [{ estado: estadoInicial, urgencia: 2 }] };
+                return {
+                    rows: [{
+                        estado: estadoInicial,
+                        urgencia: 2
+                    }]
+                };
             }
 
             if (sql.includes('UPDATE pedido')) {
@@ -66,15 +75,183 @@ async function iniciarServidorComEstado(t, estadoInicial, perfil = 'tecnico') {
 
     return {
         queries,
+
         atualizar(body) {
             return request(
                 'PATCH',
                 '/api/pedidos/12/estado',
                 { token, body }
             );
+        },
+
+        recusar(body, id = 12) {
+            return request(
+                'POST',
+                `/api/pedidos/${id}/recusar`,
+                { token, body }
+            );
         }
     };
 }
+
+// =====================================================
+// POST /api/pedidos/:id/recusar
+// =====================================================
+
+test(
+    'POST recusa pedido em análise com motivo e técnico autenticado',
+    async t => {
+        const { recusar, queries } =
+            await iniciarServidorComEstado(t, 'em_analise');
+
+        const response = await recusar({
+            motivoRecusa: '  Não autorizado  '
+        });
+
+        assert.equal(response.status, 200);
+
+        const pedido = response.body.pedido;
+
+        assert.equal(pedido.estado, 'recusado');
+        assert.equal(pedido.motivo_recusa, 'Não autorizado');
+        assert.equal(pedido.id_tecnico, 42);
+
+        const update = queries.find(
+            query => query.sql.includes('UPDATE pedido')
+        );
+
+        assert.ok(update);
+
+        assert.equal(
+            update.parametros[0],
+            'recusado'
+        );
+
+        assert.equal(
+            update.parametros[1],
+            'Não autorizado'
+        );
+
+        assert.equal(update.parametros[2], 42);
+
+        assert.ok(
+            queries.some(query => query.sql.includes('BEGIN'))
+        );
+
+        assert.ok(
+            queries.some(query => query.sql.includes('COMMIT'))
+        );
+    }
+);
+
+test(
+    'POST recusar exige motivo e rejeita corpos com campos adicionais',
+    async t => {
+        const { recusar, queries } =
+            await iniciarServidorComEstado(t, 'em_analise');
+
+        const missingReason = await recusar({});
+
+        const emptyReason = await recusar({
+            motivoRecusa: '   '
+        });
+
+        const extraFields = await recusar({
+            motivoRecusa: 'Não autorizado',
+            id_tecnico: 99,
+            estado: 'recusado'
+        });
+
+        assert.equal(missingReason.status, 400);
+        assert.equal(emptyReason.status, 400);
+        assert.equal(extraFields.status, 400);
+
+        assert.equal(
+            queries.some(
+                query => query.sql.includes('UPDATE pedido')
+            ),
+            false
+        );
+
+        // A validação acontece antes de iniciar a transação.
+        assert.equal(
+            queries.some(query => query.sql.includes('BEGIN')),
+            false
+        );
+    }
+);
+
+test(
+    'POST recusar rejeita pedidos fora de análise e reverte a transação',
+    async t => {
+        const { recusar, queries } =
+            await iniciarServidorComEstado(t, 'pendente');
+
+        const response = await recusar({
+            motivoRecusa: 'Não autorizado'
+        });
+
+        assert.equal(response.status, 409);
+
+        assert.equal(
+            queries.some(
+                query => query.sql.includes('UPDATE pedido')
+            ),
+            false
+        );
+
+        assert.ok(
+            queries.some(query => query.sql.includes('ROLLBACK'))
+        );
+    }
+);
+
+test(
+    'POST recusar valida o ID e exige perfil de técnico',
+    async t => {
+        const tecnico = await iniciarServidorComEstado(
+            t,
+            'em_analise'
+        );
+
+        const invalidId = await tecnico.recusar(
+            { motivoRecusa: 'Motivo' },
+            'abc'
+        );
+
+        assert.equal(invalidId.status, 400);
+
+        assert.equal(
+            tecnico.queries.some(
+                query => query.sql.includes('BEGIN')
+            ),
+            false
+        );
+
+        const administrador = await iniciarServidorComEstado(
+            t,
+            'em_analise',
+            'administrador'
+        );
+
+        const forbidden = await administrador.recusar({
+            motivoRecusa: 'Motivo'
+        });
+
+        assert.equal(forbidden.status, 403);
+
+        assert.equal(
+            administrador.queries.some(
+                query => query.sql.includes('BEGIN')
+            ),
+            false
+        );
+    }
+);
+
+// =====================================================
+// PATCH /api/pedidos/:id/estado
+// =====================================================
 
 test(
     'PATCH conclui pedido e define data_conclusao no servidor',
@@ -87,11 +264,17 @@ test(
         });
 
         assert.equal(response.status, 200);
-        assert.equal(response.body.pedido.estado, 'concluido');
+
+        assert.equal(
+            response.body.pedido.estado,
+            'concluido'
+        );
 
         assert.ok(
             Number.isFinite(
-                Date.parse(response.body.pedido.data_conclusao)
+                Date.parse(
+                    response.body.pedido.data_conclusao
+                )
             )
         );
 
@@ -100,10 +283,14 @@ test(
         );
 
         assert.ok(update);
+
         assert.equal(update.parametros.length, 6);
         assert.equal(update.parametros[2], 42);
         assert.equal(update.parametros[3], 2);
-        assert.ok(update.parametros[4] instanceof Date);
+
+        assert.ok(
+            update.parametros[4] instanceof Date
+        );
     }
 );
 
@@ -119,18 +306,30 @@ test(
         });
 
         assert.equal(response.status, 200);
-        assert.equal(response.body.pedido.id_tecnico, 42);
-        assert.equal(response.body.pedido.urgencia, 5);
+
+        assert.equal(
+            response.body.pedido.id_tecnico,
+            42
+        );
+
+        assert.equal(
+            response.body.pedido.urgencia,
+            5
+        );
 
         const update = queries.find(
             query => query.sql.includes('UPDATE pedido')
         );
 
+        assert.ok(update);
+
         assert.equal(update.parametros[2], 42);
         assert.equal(update.parametros[3], 5);
         assert.equal(update.parametros[4], null);
+
         assert.match(update.sql, /id_tecnico = \$3/);
         assert.match(update.sql, /urgencia = \$4/);
+
         assert.match(
             update.sql,
             /COALESCE\(\$5::timestamptz, data_conclusao\)/
@@ -157,7 +356,9 @@ test(
         assert.equal(cancelamento.status, 409);
 
         assert.equal(
-            queries.some(query => query.sql.includes('UPDATE pedido')),
+            queries.some(
+                query => query.sql.includes('UPDATE pedido')
+            ),
             false
         );
 
@@ -181,7 +382,9 @@ test(
         assert.equal(response.status, 400);
 
         assert.equal(
-            queries.some(query => query.sql.includes('BEGIN')),
+            queries.some(
+                query => query.sql.includes('BEGIN')
+            ),
             false
         );
     }
@@ -204,7 +407,9 @@ test(
         assert.equal(response.status, 403);
 
         assert.equal(
-            queries.some(query => query.sql.includes('BEGIN')),
+            queries.some(
+                query => query.sql.includes('BEGIN')
+            ),
             false
         );
     }
@@ -223,7 +428,9 @@ test(
         assert.equal(semMotivo.status, 400);
 
         assert.equal(
-            queries.some(query => query.sql.includes('UPDATE pedido')),
+            queries.some(
+                query => query.sql.includes('UPDATE pedido')
+            ),
             false
         );
 
@@ -255,7 +462,9 @@ test(
         assert.equal(response.status, 400);
 
         assert.equal(
-            queries.some(query => query.sql.includes('BEGIN')),
+            queries.some(
+                query => query.sql.includes('BEGIN')
+            ),
             false
         );
     }
@@ -273,13 +482,33 @@ test(
 
         assert.equal(response.status, 409);
 
+        // A transição inválida nunca deve executar UPDATE.
         assert.equal(
-            queries.some(query => query.sql.includes('UPDATE pedido')),
+            queries.some(
+                query => query.sql.includes('UPDATE pedido')
+            ),
             false
         );
 
+        // O controlador inicia a transação antes de validar a transição.
         assert.ok(
-            queries.some(query => query.sql.includes('ROLLBACK'))
+            queries.some(
+                query => query.sql.includes('BEGIN')
+            )
+        );
+
+        // A transação deve ser revertida.
+        assert.ok(
+            queries.some(
+                query => query.sql.includes('ROLLBACK')
+            )
+        );
+
+        assert.equal(
+            queries.some(
+                query => query.sql.includes('COMMIT')
+            ),
+            false
         );
     }
 );

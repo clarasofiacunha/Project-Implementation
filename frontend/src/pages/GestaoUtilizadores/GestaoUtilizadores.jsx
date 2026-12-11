@@ -1,0 +1,374 @@
+import { useEffect, useRef, useState } from 'react'
+import { useAuth } from '../../auth/AuthContext.jsx'
+import { labels } from '../../routes.js'
+import { createUser, listUsers, resetUserPassword, setUserStatus } from '../../services/userService.js'
+
+// Limites alinhados com a tabela utilizador (migrations) e com o backend.
+const limits = { nome: 150, email: 255, cargo: 100 }
+const minPassword = 8
+const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
+const emptyFilters = { perfil: '', ativo: '' }
+const emptyCreate = { nome: '', email: '', cargo: '', perfil: '', palavraPasse: '', confirmacao: '' }
+const emptyReset = { palavraPasse: '', confirmacao: '' }
+
+function normalize(value) {
+  return String(value ?? '').normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase()
+}
+
+function validatePassword(values) {
+  const errors = {}
+  if (values.palavraPasse.length < minPassword) errors.palavraPasse = `A palavra-passe tem de ter pelo menos ${minPassword} caracteres.`
+  if (!values.confirmacao) errors.confirmacao = 'Confirme a palavra-passe.'
+  else if (values.confirmacao !== values.palavraPasse) errors.confirmacao = 'As palavras-passe não coincidem.'
+  return errors
+}
+
+function validateCreate(values) {
+  const errors = {}
+  const nome = values.nome.trim()
+  const email = values.email.trim()
+  if (!nome) errors.nome = 'Indique o nome.'
+  else if (nome.length > limits.nome) errors.nome = `O nome não pode ter mais de ${limits.nome} caracteres.`
+  if (!email) errors.email = 'Indique o email.'
+  else if (email.length > limits.email || !emailPattern.test(email)) errors.email = 'Indique um email válido.'
+  if (values.cargo.trim().length > limits.cargo) errors.cargo = `O cargo não pode ter mais de ${limits.cargo} caracteres.`
+  if (!labels[values.perfil]) errors.perfil = 'Selecione um perfil.'
+  return { ...errors, ...validatePassword(values) }
+}
+
+function Field({ id, label, error, hint, required, children }) {
+  return <div className="users-field">
+    <label htmlFor={id}>{label}{required ? <span className="request-required"> *</span> : <span className="request-optional"> (opcional)</span>}</label>
+    {children}
+    {hint && !error && <small id={`${id}-hint`}>{hint}</small>}
+    {error && <small id={`${id}-error`} className="users-field-error">{error}</small>}
+  </div>
+}
+
+function inputProps(id, error, hint) {
+  return {
+    id,
+    'aria-invalid': Boolean(error),
+    'aria-describedby': error ? `${id}-error` : hint ? `${id}-hint` : undefined,
+  }
+}
+
+export default function GestaoUtilizadores() {
+  const { token, user } = useAuth()
+  const [filters, setFilters] = useState(emptyFilters)
+  const [search, setSearch] = useState('')
+  const [users, setUsers] = useState([])
+  const [status, setStatus] = useState('loading')
+  const [loadError, setLoadError] = useState('')
+  const [reload, setReload] = useState(0)
+  const [feedback, setFeedback] = useState(null)
+  const [busy, setBusy] = useState(false)
+  const busyRef = useRef(false)
+  const [pendingDeactivation, setPendingDeactivation] = useState(null)
+  const [drawer, setDrawer] = useState(null)
+  const [createValues, setCreateValues] = useState(emptyCreate)
+  const [resetValues, setResetValues] = useState(emptyReset)
+  const [formErrors, setFormErrors] = useState({})
+  const [formError, setFormError] = useState('')
+  const [resetConfirming, setResetConfirming] = useState(false)
+  const drawerRef = useRef(null)
+  const confirmationRef = useRef(null)
+
+  useEffect(() => {
+    const controller = new AbortController()
+    listUsers(token, filters, controller.signal)
+      .then(data => {
+        setUsers(data)
+        setStatus('ready')
+      })
+      .catch(error => {
+        if (error.name === 'AbortError') return
+        setLoadError(error.message)
+        setStatus('error')
+      })
+    return () => controller.abort()
+  }, [token, filters, reload])
+
+  useEffect(() => {
+    const dialog = drawerRef.current
+    if (drawer && !dialog.open) dialog.showModal()
+    if (!drawer && dialog.open) dialog.close()
+  }, [drawer])
+
+  useEffect(() => {
+    if (pendingDeactivation) confirmationRef.current?.focus()
+  }, [pendingDeactivation])
+
+  const term = normalize(search.trim())
+  const visibleUsers = term ? users.filter(item => normalize(item.nome).includes(term) || normalize(item.email).includes(term)) : users
+  const hasFilters = Boolean(filters.perfil || filters.ativo || search.trim())
+
+  function changeFilter(name, value) {
+    setStatus('loading')
+    setFilters(current => ({ ...current, [name]: value }))
+  }
+
+  function clearFilters() {
+    setSearch('')
+    if (filters.perfil || filters.ativo) {
+      setStatus('loading')
+      setFilters(emptyFilters)
+    }
+  }
+
+  function retry() {
+    setStatus('loading')
+    setReload(value => value + 1)
+  }
+
+  async function run(operation, successMessage) {
+    if (busyRef.current) return false
+    busyRef.current = true
+    setBusy(true)
+    setFeedback(null)
+    try {
+      await operation()
+      setFeedback({ type: 'success', text: successMessage })
+      setReload(value => value + 1)
+      return true
+    } catch (error) {
+      if (drawer) setFormError(error.message)
+      else setFeedback({ type: 'error', text: error.message })
+      return error
+    } finally {
+      busyRef.current = false
+      setBusy(false)
+    }
+  }
+
+  function requestStatusChange(target) {
+    if (busyRef.current) return
+    if (target.ativo) {
+      setPendingDeactivation(target)
+      return
+    }
+    run(() => setUserStatus(token, target.id_utilizador, true), `A conta de ${target.nome} foi ativada.`)
+  }
+
+  async function confirmDeactivation() {
+    const target = pendingDeactivation
+    const result = await run(() => setUserStatus(token, target.id_utilizador, false), `A conta de ${target.nome} foi desativada.`)
+    if (result === true || result instanceof Error) setPendingDeactivation(null)
+  }
+
+  function openCreate() {
+    setPendingDeactivation(null)
+    setCreateValues(emptyCreate)
+    setFormErrors({})
+    setFormError('')
+    setDrawer({ mode: 'create' })
+  }
+
+  function openReset(target) {
+    setPendingDeactivation(null)
+    setResetValues(emptyReset)
+    setFormErrors({})
+    setFormError('')
+    setResetConfirming(false)
+    setDrawer({ mode: 'reset', user: target })
+  }
+
+  function closeDrawer() {
+    if (busyRef.current) return
+    setDrawer(null)
+    setCreateValues(emptyCreate)
+    setResetValues(emptyReset)
+    setFormErrors({})
+    setFormError('')
+    setResetConfirming(false)
+  }
+
+  function changeCreate(field, value) {
+    setCreateValues(current => ({ ...current, [field]: value }))
+    setFormErrors(current => ({ ...current, [field]: '' }))
+    setFormError('')
+  }
+
+  function changeReset(field, value) {
+    setResetValues(current => ({ ...current, [field]: value }))
+    setFormErrors(current => ({ ...current, [field]: '' }))
+    setFormError('')
+    setResetConfirming(false)
+  }
+
+  async function submitCreate(event) {
+    event.preventDefault()
+    const errors = validateCreate(createValues)
+    setFormErrors(errors)
+    setFormError('')
+    if (Object.keys(errors).length) return
+    const nome = createValues.nome.trim()
+    const result = await run(() => createUser(token, {
+      nome,
+      email: createValues.email.trim().toLowerCase(),
+      cargo: createValues.cargo.trim(),
+      perfil: createValues.perfil,
+      palavraPasse: createValues.palavraPasse,
+    }), `O utilizador ${nome} foi criado com sucesso.`)
+    if (result === true) {
+      setDrawer(null)
+      setCreateValues(emptyCreate)
+    } else if (result?.status === 409) {
+      setFormError('')
+      setFormErrors(current => ({ ...current, email: result.message }))
+    }
+  }
+
+  async function submitReset(event) {
+    event.preventDefault()
+    const errors = validatePassword(resetValues)
+    setFormErrors(errors)
+    setFormError('')
+    if (Object.keys(errors).length) return
+    if (!resetConfirming) {
+      setResetConfirming(true)
+      return
+    }
+    const target = drawer.user
+    const result = await run(() => resetUserPassword(token, target.id_utilizador, resetValues.palavraPasse), `A palavra-passe de ${target.nome} foi reposta com sucesso.`)
+    if (result === true) {
+      setDrawer(null)
+      setResetValues(emptyReset)
+      setResetConfirming(false)
+    }
+  }
+
+  return <section className="requests-card users-card">
+    <div className="requests-intro">
+      <div>
+        <h2>Lista de utilizadores</h2>
+        {status === 'ready' && <span className="requests-count">{visibleUsers.length} {visibleUsers.length === 1 ? 'utilizador' : 'utilizadores'}</span>}
+      </div>
+      <button className="users-primary" type="button" onClick={openCreate} disabled={busy}>+ Adicionar utilizador</button>
+    </div>
+
+    <aside className="requests-filters" aria-label="Pesquisa e filtros de utilizadores">
+      <h3>Filtros</h3><p>A lista atualiza automaticamente.</p>
+      <label>Pesquisar
+        <input type="search" value={search} placeholder="Nome ou email" onChange={event => setSearch(event.target.value)} />
+      </label>
+      <label>Perfil
+        <select value={filters.perfil} onChange={event => changeFilter('perfil', event.target.value)}>
+          <option value="">Todos</option>
+          {Object.entries(labels).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+        </select>
+      </label>
+      <label>Estado da conta
+        <select value={filters.ativo} onChange={event => changeFilter('ativo', event.target.value)}>
+          <option value="">Todos</option>
+          <option value="true">Ativo</option>
+          <option value="false">Inativo</option>
+        </select>
+      </label>
+      <button className="requests-clear" type="button" onClick={clearFilters} disabled={!hasFilters}>Limpar filtros</button>
+    </aside>
+
+    <div className="requests-results">
+      {feedback && <div className={`users-feedback users-feedback-${feedback.type}`} role={feedback.type === 'error' ? 'alert' : 'status'}>
+        <span>{feedback.text}</span>
+        <button type="button" aria-label="Fechar mensagem" onClick={() => setFeedback(null)}>×</button>
+      </div>}
+      {status === 'loading' && <p className="requests-message" role="status">A carregar utilizadores…</p>}
+      {status === 'error' && <p className="requests-message" role="alert">Não foi possível carregar os utilizadores. {loadError} <button className="request-text-button" type="button" onClick={retry}>Tentar novamente</button></p>}
+      {status === 'ready' && visibleUsers.length === 0 && <p className="requests-message">{hasFilters ? 'Não há utilizadores com estes filtros.' : 'Ainda não existem utilizadores.'}</p>}
+      {status === 'ready' && visibleUsers.length > 0 && <div className="requests-table-wrap">
+        <table className="requests-table users-table" aria-label="Utilizadores">
+          <thead><tr><th scope="col">Nome</th><th scope="col">Email</th><th scope="col">Perfil</th><th scope="col">Estado</th><th scope="col">Ações</th></tr></thead>
+          <tbody>{visibleUsers.map(item => {
+            const self = Number(item.id_utilizador) === Number(user.id_utilizador)
+            return <tr key={item.id_utilizador}>
+              <td data-label="Nome"><div><strong>{item.nome}</strong>{self && <span className="users-self"> (a sua conta)</span>}{item.cargo && <small className="users-cargo">{item.cargo}</small>}</div></td>
+              <td data-label="Email" className="users-email">{item.email}</td>
+              <td data-label="Perfil"><span className={`users-pill users-profile-${item.perfil}`}>{labels[item.perfil] || item.perfil}</span></td>
+              <td data-label="Estado"><span className={`users-pill ${item.ativo ? 'users-active' : 'users-inactive'}`}>{item.ativo ? 'Ativo' : 'Inativo'}</span></td>
+              <td data-label="Ações"><div className="users-actions">
+                <button type="button" className={item.ativo ? 'users-danger' : ''} disabled={busy || (self && item.ativo)} title={self && item.ativo ? 'Não pode desativar a sua própria conta.' : undefined} aria-label={`${item.ativo ? 'Desativar' : 'Ativar'} a conta de ${item.nome}`} onClick={() => requestStatusChange(item)}>{item.ativo ? 'Desativar' : 'Ativar'}</button>
+                <button type="button" disabled={busy || self} title={self ? 'Para a sua conta, use “Alterar palavra-passe” no menu da conta.' : undefined} aria-label={`Repor a palavra-passe de ${item.nome}`} onClick={() => openReset(item)}>Repor palavra-passe</button>
+              </div></td>
+            </tr>
+          })}</tbody>
+        </table>
+      </div>}
+    </div>
+
+    {pendingDeactivation && <section ref={confirmationRef} className="request-confirmation" role="alertdialog" tabIndex={-1} aria-labelledby="deactivate-title" aria-describedby="deactivate-description" onKeyDown={event => { if (event.key === 'Escape' && !busy) { event.preventDefault(); setPendingDeactivation(null) } }}>
+      <div className="request-confirmation-main">
+        <span className="request-confirmation-icon" aria-hidden="true">!</span>
+        <div className="request-confirmation-copy"><span className="request-confirmation-kicker">CONFIRMAÇÃO</span><h3 id="deactivate-title">Desativar a conta de {pendingDeactivation.nome}?</h3><p id="deactivate-description">O utilizador deixa de conseguir iniciar sessão e as sessões abertas deixam de funcionar. Pode voltar a ativar a conta mais tarde.</p></div>
+        <button type="button" className="request-confirmation-close" aria-label="Fechar confirmação" disabled={busy} onClick={() => setPendingDeactivation(null)}>×</button>
+      </div>
+      <div className="request-confirmation-actions"><button type="button" className="users-confirm-secondary" disabled={busy} onClick={() => setPendingDeactivation(null)}>Voltar</button><button type="button" disabled={busy} onClick={confirmDeactivation}>{busy ? 'A desativar…' : 'Sim, desativar'}</button></div>
+    </section>}
+
+    <dialog ref={drawerRef} className="request-drawer users-drawer" aria-labelledby="users-drawer-title"
+      onCancel={event => { event.preventDefault(); closeDrawer() }}
+      onClose={() => { if (drawer) closeDrawer() }}
+      onPointerDown={event => {
+        if (event.target !== event.currentTarget) return
+        const bounds = event.currentTarget.getBoundingClientRect()
+        if (event.clientX < bounds.left || event.clientX > bounds.right || event.clientY < bounds.top || event.clientY > bounds.bottom) closeDrawer()
+      }}>
+      {drawer && <>
+        <div className="request-drawer-header">
+          <div className="request-drawer-heading">
+            <span className="request-drawer-mark" aria-hidden="true">{drawer.mode === 'create' ? '+' : '⟳'}</span>
+            <div><h2 id="users-drawer-title">{drawer.mode === 'create' ? 'Adicionar utilizador' : 'Repor palavra-passe'}</h2><span>{drawer.mode === 'create' ? 'A conta fica ativa após a criação.' : `${drawer.user.nome} · ${drawer.user.email}`}</span></div>
+          </div>
+          <button className="request-drawer-close" type="button" aria-label="Fechar" disabled={busy} onClick={closeDrawer}><svg aria-hidden="true" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round"><path d="M3 3l10 10M13 3 3 13" /></svg></button>
+        </div>
+
+        {drawer.mode === 'create' && <form className="users-form" noValidate onSubmit={submitCreate}>
+          <Field id="user-nome" label="Nome" required error={formErrors.nome}>
+            <input {...inputProps('user-nome', formErrors.nome)} type="text" value={createValues.nome} maxLength={limits.nome} autoComplete="off" disabled={busy} onChange={event => changeCreate('nome', event.target.value)} />
+          </Field>
+          <Field id="user-email" label="Email" required error={formErrors.email}>
+            <input {...inputProps('user-email', formErrors.email)} type="email" value={createValues.email} maxLength={limits.email} autoComplete="off" disabled={busy} onChange={event => changeCreate('email', event.target.value)} />
+          </Field>
+          <Field id="user-cargo" label="Cargo" error={formErrors.cargo} hint="Se ficar vazio, é guardado como “por definir”.">
+            <input {...inputProps('user-cargo', formErrors.cargo, true)} type="text" value={createValues.cargo} maxLength={limits.cargo} autoComplete="off" disabled={busy} onChange={event => changeCreate('cargo', event.target.value)} />
+          </Field>
+          <Field id="user-perfil" label="Perfil" required error={formErrors.perfil}>
+            <select {...inputProps('user-perfil', formErrors.perfil)} value={createValues.perfil} disabled={busy} onChange={event => changeCreate('perfil', event.target.value)}>
+              <option value="">Selecione um perfil</option>
+              {Object.entries(labels).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+            </select>
+          </Field>
+          <Field id="user-password" label="Palavra-passe" required error={formErrors.palavraPasse} hint={`Mínimo de ${minPassword} caracteres.`}>
+            <input {...inputProps('user-password', formErrors.palavraPasse, true)} type="password" value={createValues.palavraPasse} autoComplete="new-password" disabled={busy} onChange={event => changeCreate('palavraPasse', event.target.value)} />
+          </Field>
+          <Field id="user-password-confirm" label="Confirmar palavra-passe" required error={formErrors.confirmacao}>
+            <input {...inputProps('user-password-confirm', formErrors.confirmacao)} type="password" value={createValues.confirmacao} autoComplete="new-password" disabled={busy} onChange={event => changeCreate('confirmacao', event.target.value)} />
+          </Field>
+          {formError && <p className="form-error" role="alert">{formError}</p>}
+          <div className="users-form-actions">
+            <button type="button" className="users-secondary" disabled={busy} onClick={closeDrawer}>Cancelar</button>
+            <button type="submit" className="users-primary" disabled={busy}>{busy ? 'A criar…' : 'Criar utilizador'}</button>
+          </div>
+        </form>}
+
+        {drawer.mode === 'reset' && <form className="users-form" noValidate onSubmit={submitReset}>
+          <p className="request-drawer-note">Defina uma palavra-passe temporária e comunique-a ao utilizador por um canal seguro. Recomenda-se que o utilizador a altere depois de iniciar sessão, em “Alterar palavra-passe”.</p>
+          <Field id="reset-password" label="Nova palavra-passe" required error={formErrors.palavraPasse} hint={`Mínimo de ${minPassword} caracteres.`}>
+            <input {...inputProps('reset-password', formErrors.palavraPasse, true)} type="password" value={resetValues.palavraPasse} autoComplete="new-password" disabled={busy} onChange={event => changeReset('palavraPasse', event.target.value)} />
+          </Field>
+          <Field id="reset-password-confirm" label="Confirmar nova palavra-passe" required error={formErrors.confirmacao}>
+            <input {...inputProps('reset-password-confirm', formErrors.confirmacao)} type="password" value={resetValues.confirmacao} autoComplete="new-password" disabled={busy} onChange={event => changeReset('confirmacao', event.target.value)} />
+          </Field>
+          {resetConfirming && <section className="request-cancel-confirmation" aria-labelledby="reset-confirm-title">
+            <div className="request-cancel-heading"><div><h3 id="reset-confirm-title">Repor a palavra-passe de {drawer.user.nome}?</h3><p>A palavra-passe atual deixa de funcionar e as sessões abertas deste utilizador são terminadas.</p></div></div>
+          </section>}
+          {formError && <p className="form-error" role="alert">{formError}</p>}
+          <div className="users-form-actions">
+            <button type="button" className="users-secondary" disabled={busy} onClick={resetConfirming ? () => setResetConfirming(false) : closeDrawer}>{resetConfirming ? 'Voltar' : 'Cancelar'}</button>
+            <button type="submit" className={resetConfirming ? 'users-primary users-primary-danger' : 'users-primary'} disabled={busy}>{busy ? 'A repor…' : resetConfirming ? 'Confirmar reposição' : 'Repor palavra-passe'}</button>
+          </div>
+        </form>}
+      </>}
+    </dialog>
+  </section>
+}

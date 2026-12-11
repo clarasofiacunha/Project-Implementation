@@ -1,0 +1,197 @@
+const express = require('express');
+const argon2 = require('argon2');
+const { createAuthenticate } = require('../middleware/authenticate');
+const { criarExigirPerfil } = require('../middleware/perfis');
+const { createAuthSessionsRepository } = require('../repositories/auth-sessions');
+
+function criarRouterUtilizadores({ pool, authConfig }) {
+    const router = express.Router();
+    const autenticar = createAuthenticate({ pool, authConfig });
+    const sessoes = createAuthSessionsRepository(pool);
+    const exigirPerfil = criarExigirPerfil();
+
+    // 1. CRIAR UTILIZADOR (POST)
+    router.post('/', 
+        autenticar, 
+        exigirPerfil('administrador'), 
+        async (req, res) => {
+            const { nome, email, palavra_passe, perfil } = req.body ?? {};
+            const cargo = req.body?.cargo || 'por definir';
+
+            // Validação dos dados recebidos
+            if (
+                typeof nome !== 'string' || !nome.trim() ||
+                typeof email !== 'string' ||
+                !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) ||
+                typeof palavra_passe !== 'string' ||
+                palavra_passe.length < 8 ||
+                !['colaborador', 'tecnico', 'administrador'].includes(perfil)
+            ) {
+                return res.status(400).json({
+                    error: 'Dados inválidos. Verifica nome, email, palavra-passe e perfil.'
+                });
+            }
+
+            try {
+                // Verificar se o email já existe
+                const emailExistente = await pool.query('SELECT id_utilizador FROM utilizador WHERE lower(email) = lower($1)', [email]);
+                if (emailExistente.rows.length > 0) {
+                    return res.status(409).json({ error: 'Email já registado.' });
+                }
+
+                // Gerar hash da palavra-passe (argon2, compatível com o login)
+                const hash = await argon2.hash(palavra_passe);
+
+                // Inserir na base de dados (inclui cargo)
+                const resultado = await pool.query(
+                    'INSERT INTO utilizador (nome, email, palavra_passe, cargo, perfil, ativo) VALUES ($1, $2, $3, $4, $5, $6) RETURNING id_utilizador, nome, email, cargo, perfil, ativo',
+                    [nome, email, hash, cargo, perfil, true]
+                );
+
+                res.status(201).json(resultado.rows[0]);
+            } catch (erro) {
+                console.error(erro);
+                res.status(500).json({ error: 'Erro ao criar utilizador.' });
+            }
+        }
+    );
+    
+    // 2. LISTAR UTILIZADORES (GET)
+    router.get('/',
+        autenticar,
+        exigirPerfil('administrador'),
+        async (req, res) => {
+            const { perfil, ativo } = req.query;
+
+            try {
+                const condicoes = [];
+                const valores = [];
+
+                if (perfil) {
+                    if (!['colaborador', 'tecnico', 'administrador'].includes(perfil)) {
+                        return res.status(400).json({
+                            error: 'O filtro perfil é inválido.'
+                        });
+                    }
+
+                    valores.push(perfil);
+                    condicoes.push(`perfil = $${valores.length}`);
+                }
+
+                if (ativo !== undefined) {
+                    if (ativo !== 'true' && ativo !== 'false') {
+                        return res.status(400).json({
+                            error: 'O filtro ativo deve ser true ou false.'
+                        });
+                    }
+
+                    valores.push(ativo === 'true');
+                    condicoes.push(`ativo = $${valores.length}`);
+                }
+
+                const where = condicoes.length
+                    ? `WHERE ${condicoes.join(' AND ')}`
+                    : '';
+
+                const resultado = await pool.query(
+                    `SELECT id_utilizador, nome, email, cargo, perfil, ativo
+                    FROM utilizador
+                    ${where}
+                    ORDER BY id_utilizador`,
+                    valores
+                );
+
+                res.json(resultado.rows);
+            } catch (erro) {
+                console.error(erro);
+                res.status(500).json({
+                    error: 'Erro ao listar utilizadores.'
+                });
+            }
+        }
+    );
+
+
+    // 3. ATIVAR/DESATIVAR UTILIZADOR (PATCH)
+    router.patch('/:id/estado',
+        autenticar,
+        exigirPerfil('administrador'),
+        async (req, res) => {
+            const id = req.params.id;
+            const { ativo } = req.body ?? {};
+
+            if (!/^[1-9]\d*$/.test(id)) {
+                return res.status(400).json({ error: 'Identificador inválido.' });
+            }
+
+            if (typeof ativo !== 'boolean') {
+                return res.status(400).json({ error: 'O campo ativo tem de ser true ou false.' });
+            }
+
+            // Um administrador não pode desativar a própria conta (ficaria sem acesso).
+            if (!ativo && Number(id) === Number(req.auth.user.id_utilizador)) {
+                return res.status(409).json({ error: 'Não é possível desativar a própria conta.' });
+            }
+
+            try {
+                const resultado = await pool.query(
+                    'UPDATE utilizador SET ativo = $1 WHERE id_utilizador = $2 RETURNING id_utilizador, nome, email, perfil, ativo',
+                    [ativo, id]
+                );
+
+                if (resultado.rows.length === 0) {
+                    return res.status(404).json({ error: 'Utilizador nao encontrado.' });
+                }
+
+                res.json(resultado.rows[0]);
+            } catch (erro) {
+                console.error(erro);
+                res.status(500).json({ error: 'Erro ao atualizar estado.' });
+            }
+        }
+    );
+
+    // 4. REPOR PALAVRA-PASSE (PATCH)
+    router.patch('/:id/palavra-passe',
+        autenticar,
+        exigirPerfil('administrador'),
+        async (req, res) => {
+            const id = req.params.id;
+            const { nova_palavra_passe } = req.body ?? {};
+
+            if (!/^[1-9]\d*$/.test(id)) {
+                return res.status(400).json({ error: 'Identificador inválido.' });
+            }
+
+            // Requisito minimo de seguranca
+            if (typeof nova_palavra_passe !== 'string' || nova_palavra_passe.length < 8) {
+                return res.status(400).json({ error: 'A nova palavra-passe tem de ter pelo menos 8 caracteres.' });
+            }
+
+            try {
+                const hash = await argon2.hash(nova_palavra_passe);
+
+                const resultado = await pool.query(
+                    'UPDATE utilizador SET palavra_passe = $1 WHERE id_utilizador = $2 RETURNING id_utilizador, nome, email',
+                    [hash, id]
+                );
+
+                if (resultado.rows.length === 0) {
+                    return res.status(404).json({ error: 'Utilizador nao encontrado.' });
+                }
+
+                // As sessões abertas com a palavra-passe antiga deixam de ser válidas.
+                await sessoes.revokeAllForUser(Number(id));
+
+                res.json({ message: 'Palavra-passe reposta com sucesso.', utilizador: resultado.rows[0] });
+            } catch (erro) {
+                console.error(erro);
+                res.status(500).json({ error: 'Erro ao repor palavra-passe.' });
+            }
+        }
+    );
+
+    return router;
+}
+
+module.exports = criarRouterUtilizadores;

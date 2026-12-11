@@ -10,7 +10,7 @@ function createAuthRouter(options) {
     const authenticate = createAuthenticate(options);
     const sessions = createAuthSessionsRepository(options.pool);
     const limitLogin = createLoginRateLimit(options.loginRateLimit);
-
+    
     router.use((_req, res, next) => {
         res.set('Cache-Control', 'no-store');
         next();
@@ -33,6 +33,13 @@ function createAuthRouter(options) {
             } });
         }
         res.sendStatus(204);
+    });
+    router.post('/alterar-palavra-passe', authenticate, express.json({ limit: '16kb' }), async (req, res) => {
+        await auth.changePassword({
+            userId: req.auth.user.id_utilizador,
+            sessionId: req.auth.sessionId
+        }, req.body);
+        res.json({ message: 'Palavra-passe alterada com sucesso.' });
     });
     router.use((error, _req, res, _next) => {
         if (['entity.parse.failed', 'entity.too.large', 'charset.unsupported', 'encoding.unsupported'].includes(error.type)) {

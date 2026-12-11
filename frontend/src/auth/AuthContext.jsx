@@ -34,20 +34,20 @@ export function AuthProvider({ children }) {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ email, password }),
       })
-    } catch { throw new Error('Could not connect to the server.') }
+    } catch { throw new Error('Não foi possível ligar ao servidor.') }
     if (!response.ok) {
-      if (response.status === 401) throw new Error('Incorrect email or password.')
-      if (response.status === 429) throw new Error('Too many attempts. Try again later.')
-      if (response.status === 400) throw new Error('Check your email and password.')
-      throw new Error('Could not sign in. Try again.')
+      if (response.status === 401) throw new Error('E-mail ou palavra-passe incorretos.')
+      if (response.status === 429) throw new Error('Demasiadas tentativas. Tente novamente mais tarde.')
+      if (response.status === 400) throw new Error('Verifique o e-mail e a palavra-passe.')
+      throw new Error('Não foi possível iniciar sessão. Tente novamente.')
     }
     let data
     try { data = await response.json() }
-    catch { throw new Error('Unexpected response from the server.') }
+    catch { throw new Error('Resposta inesperada do servidor.') }
     if (typeof data?.token !== 'string' || typeof data.utilizador?.nome !== 'string'
       || typeof data.utilizador.email !== 'string' || typeof data.utilizador.perfil !== 'string'
       || !Number.isFinite(data.expiresIn) || data.expiresIn <= 0) {
-      throw new Error('Unexpected response from the server.')
+      throw new Error('Resposta inesperada do servidor.')
     }
     const next = { token: data.token, user: data.utilizador, expiresAt: Date.now() + data.expiresIn * 1000 }
     sessionStorage.setItem(key, JSON.stringify(next))
@@ -60,13 +60,30 @@ export function AuthProvider({ children }) {
       response = await fetch(`${api}/auth/logout`, {
         method: 'POST', headers: { Authorization: `Bearer ${session.token}` },
       })
-    } catch { throw new Error('Could not connect to the server to sign out.') }
-    if (response.status !== 204 && response.status !== 401) throw new Error('Could not sign out. Try again.')
+    } catch { throw new Error('Não foi possível ligar ao servidor para terminar sessão.') }
+    if (response.status !== 204 && response.status !== 401) throw new Error('Não foi possível terminar sessão. Tente novamente.')
     sessionStorage.removeItem(key)
     setSession(null)
   }
 
-  return <Context.Provider value={{ user: session?.user ?? null, token: session?.token ?? null, login, logout }}>{children}</Context.Provider>
+  async function changePassword(currentPassword, newPassword) {
+    let response
+    try {
+      response = await fetch(`${api}/auth/alterar-palavra-passe`, {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${session.token}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ palavra_passe_atual: currentPassword, nova_palavra_passe: newPassword }),
+      })
+    } catch { throw new Error('Não foi possível ligar ao servidor.') }
+    if (!response.ok) {
+      let data = null
+      try { data = await response.json() } catch { /* resposta sem JSON */ }
+      if (response.status === 401) throw new Error('A sessão expirou. Inicie sessão novamente.')
+      throw new Error(data?.error?.message || 'Não foi possível alterar a palavra-passe. Tente novamente.')
+    }
+  }
+
+  return <Context.Provider value={{ user: session?.user ?? null, token: session?.token ?? null, login, logout, changePassword }}>{children}</Context.Provider>
 }
 
 export function useAuth() { return useContext(Context) }

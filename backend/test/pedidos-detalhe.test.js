@@ -36,7 +36,8 @@ test(
         const { client, migrate } = await createTestDatabase(t);
         await migrate();
 
-        // Utilizadores
+        // UTILIZADORES
+
         const colaborador = await criarUtilizador(
             client,
             'Colaborador Teste',
@@ -65,12 +66,16 @@ test(
             'administrador'
         );
 
+        // SOFTWARE
+
         const softwareId = await criarSoftware(
             client,
-            'Software Detalhe'
+            'Software Detalhe',
+            '1.0'
         );
 
-        // Sessões e tokens
+        // SESSÕES E TOKENS
+
         const utilizadores = {
             colaborador,
             segundoColaborador,
@@ -92,11 +97,14 @@ test(
             );
         }
 
-        // Pedidos
+        // PEDIDOS
+
         const pedidoProprio = await criarPedidoDetalhado(client, {
             colaboradorId: colaborador.id_utilizador,
             tecnicoId: tecnico.id_utilizador,
             softwareId,
+            urgencia: 3,
+            estado: 'pendente',
             dataCriacao: '2026-01-10T10:00:00Z'
         });
 
@@ -121,7 +129,26 @@ test(
             dataConclusao: '2026-01-12T12:30:00Z'
         });
 
-        // Intervenções
+        const pedidoRecusado = await criarPedidoDetalhado(client, {
+            colaboradorId: colaborador.id_utilizador,
+            tecnicoId: tecnico.id_utilizador,
+            softwareId,
+            urgencia: 2,
+            estado: 'recusado',
+            dataCriacao: '2026-01-13T10:00:00Z',
+            motivoRecusa: 'Pedido fora do âmbito de suporte'
+        });
+
+        const pedidoPorRecusar = await criarPedidoDetalhado(client, {
+            colaboradorId: colaborador.id_utilizador,
+            softwareId,
+            urgencia: 3,
+            estado: 'em_analise',
+            dataCriacao: '2026-01-14T10:00:00Z'
+        });
+
+        // INTERVENÇÕES
+
         await criarIntervencaoComData(
             client,
             pedidoProprio.id_pedido,
@@ -136,13 +163,15 @@ test(
             'Segunda intervenção'
         );
 
-        // Agendamentos
+        // AGENDAMENTOS
+
         await criarAgendamentoDetalhado(client, {
             pedidoId: pedidoProprio.id_pedido,
             responsavelId: tecnico.id_utilizador,
             tipo: 'levantamento',
             dataHora: '2026-01-13T10:00:00Z',
-            local: 'Sala A'
+            local: 'Sala A',
+            estado: 'agendado'
         });
 
         await criarAgendamentoDetalhado(client, {
@@ -162,6 +191,8 @@ test(
             estado: 'cancelado'
         });
 
+        // SERVIDOR E PEDIDOS HTTP
+
         const { request } = await iniciarServidor(
             t,
             client,
@@ -174,7 +205,8 @@ test(
             token ? { token } : {}
         );
 
-        // 1. Autenticação
+        // 1. AUTENTICAÇÃO
+
         await t.test(
             'exige autenticação e rejeita tokens inválidos',
             async () => {
@@ -195,7 +227,8 @@ test(
             }
         );
 
-        // 2. Identificadores inválidos
+        // 2. IDENTIFICADORES INVÁLIDOS
+
         await t.test(
             'rejeita identificadores inválidos',
             async () => {
@@ -219,7 +252,8 @@ test(
             }
         );
 
-        // 3. Pedido inexistente
+        // 3. PEDIDO INEXISTENTE
+
         await t.test(
             'devolve 404 quando o pedido não existe',
             async () => {
@@ -229,6 +263,7 @@ test(
                 );
 
                 assert.equal(response.status, 404);
+
                 assert.equal(
                     response.body.error.code,
                     'PEDIDO_NOT_FOUND'
@@ -236,7 +271,8 @@ test(
             }
         );
 
-        // 4. Permissões
+        // 4. PERMISSÕES
+
         await t.test(
             'respeita as permissões dos utilizadores',
             async () => {
@@ -253,6 +289,7 @@ test(
                 );
 
                 assert.equal(alheio.status, 403);
+
                 assert.equal(
                     alheio.body.error.code,
                     'FORBIDDEN'
@@ -281,7 +318,27 @@ test(
             }
         );
 
-        // 5. Dados do pedido e relações
+        // 5. ADMINISTRADOR CONSULTA PEDIDO ALHEIO
+
+        await t.test(
+            'administrador consegue consultar pedido de outro colaborador',
+            async () => {
+                const response = await detalhe(
+                    pedidoAlheio.id_pedido,
+                    tokens.administrador
+                );
+
+                assert.equal(response.status, 200);
+
+                assert.equal(
+                    response.body.pedido.id_pedido,
+                    pedidoAlheio.id_pedido
+                );
+            }
+        );
+
+        // 6. DADOS DO PEDIDO E RELAÇÕES
+
         await t.test(
             'devolve os dados do pedido e as relações',
             async () => {
@@ -315,17 +372,33 @@ test(
                 assert.equal(pedido.estado, 'pendente');
                 assert.equal(pedido.descricao, 'Instalar no portátil de trabalho.');
 
-                assert.equal(pedido.nome_colaborador, colaborador.nome);
-                assert.equal(pedido.nome_tecnico, tecnico.nome);
-                assert.equal(pedido.nome_software, 'Software Detalhe');
-                assert.equal(pedido.versao_software, '1.0');
+                assert.equal(
+                    pedido.nome_colaborador,
+                    colaborador.nome
+                );
+
+                assert.equal(
+                    pedido.nome_tecnico,
+                    tecnico.nome
+                );
+
+                assert.equal(
+                    pedido.nome_software,
+                    'Software Detalhe'
+                );
+
+                assert.equal(
+                    pedido.versao_software,
+                    '1.0'
+                );
 
                 assert.ok(pedido.data_criacao_pedido);
                 assert.equal(pedido.data_conclusao, null);
             }
         );
 
-        // 6. Pedido sem técnico atribuído
+        // 7. PEDIDO SEM TÉCNICO ATRIBUÍDO
+
         await t.test(
             'devolve o pedido mesmo sem técnico atribuído',
             async () => {
@@ -335,6 +408,7 @@ test(
                 );
 
                 assert.equal(response.status, 200);
+
                 assert.equal(
                     response.body.pedido.id_tecnico,
                     null
@@ -347,7 +421,79 @@ test(
             }
         );
 
-        // 7. Duração de resolução
+        // 8. MOTIVO DE RECUSA
+
+        await t.test(
+            'colaborador consegue consultar o motivo de recusa do seu pedido',
+            async () => {
+                const response = await detalhe(
+                    pedidoRecusado.id_pedido,
+                    tokens.colaborador
+                );
+
+                assert.equal(response.status, 200);
+
+                assert.equal(
+                    response.body.pedido.estado,
+                    'recusado'
+                );
+
+                assert.equal(
+                    response.body.pedido.motivo_recusa,
+                    'Pedido fora do âmbito de suporte'
+                );
+            }
+        );
+
+        // 9. RECUSAR PEDIDO
+
+        await t.test(
+            'POST /recusar persiste o motivo visível para o colaborador',
+            async () => {
+                const recusa = await request(
+                    'POST',
+                    `/api/pedidos/${pedidoPorRecusar.id_pedido}/recusar`,
+                    {
+                        token: tokens.tecnico,
+                        body: {
+                            motivoRecusa: 'Software não suportado'
+                        }
+                    }
+                );
+
+                assert.equal(recusa.status, 200);
+
+                assert.equal(
+                    recusa.body.pedido.estado,
+                    'recusado'
+                );
+
+                assert.equal(
+                    recusa.body.pedido.id_tecnico,
+                    tecnico.id_utilizador
+                );
+
+                assert.equal(
+                    recusa.body.pedido.motivo_recusa,
+                    'Software não suportado'
+                );
+
+                const detalhes = await detalhe(
+                    pedidoPorRecusar.id_pedido,
+                    tokens.colaborador
+                );
+
+                assert.equal(detalhes.status, 200);
+
+                assert.equal(
+                    detalhes.body.pedido.motivo_recusa,
+                    'Software não suportado'
+                );
+            }
+        );
+
+        // 10. DURAÇÃO DE RESOLUÇÃO
+
         await t.test(
             'calcula a duração de resolução corretamente',
             async () => {
@@ -357,15 +503,20 @@ test(
                 );
 
                 assert.equal(concluido.status, 200);
+
                 assert.equal(
                     concluido.body.pedido.estado,
                     'concluido'
                 );
 
-                assert.ok(concluido.body.pedido.data_conclusao);
+                assert.ok(
+                    concluido.body.pedido.data_conclusao
+                );
 
                 assert.equal(
-                    Number(concluido.body.pedido.duracao_resolucao_ms),
+                    Number(
+                        concluido.body.pedido.duracao_resolucao_ms
+                    ),
                     2.5 * 60 * 60 * 1000
                 );
 
@@ -386,7 +537,8 @@ test(
             }
         );
 
-        // 8. Intervenções
+        // 11. INTERVENÇÕES
+
         await t.test(
             'devolve as intervenções ordenadas cronologicamente',
             async () => {
@@ -396,7 +548,12 @@ test(
                 );
 
                 assert.equal(response.status, 200);
-                assert.equal(response.body.intervencoes.length, 2);
+
+                assert.equal(
+                    response.body.intervencoes.length,
+                    2
+                );
+
 
                 assert.deepEqual(
                     response.body.intervencoes.map(
@@ -420,7 +577,8 @@ test(
             }
         );
 
-        // 9. Agendamentos
+        // 12. AGENDAMENTOS
+
         await t.test(
             'devolve os agendamentos com os responsáveis e estados corretos',
             async () => {
@@ -430,9 +588,20 @@ test(
                 );
 
                 assert.equal(response.status, 200);
-                assert.equal(response.body.agendamentos.length, 3);
+
+                assert.equal(
+                    response.body.agendamentos.length,
+                    3
+                );
 
                 const agendamentos = response.body.agendamentos;
+
+                assert.ok(
+                    agendamentos.every(
+                        item =>
+                            item.id_pedido === pedidoProprio.id_pedido
+                    )
+                );
 
                 assert.deepEqual(
                     agendamentos.map(item => item.tipo),
@@ -485,7 +654,8 @@ test(
             }
         );
 
-        // 10. Ausência de duplicações
+        // 13. AUSÊNCIA DE DUPLICAÇÕES
+
         await t.test(
             'não duplica intervenções nem agendamentos',
             async () => {
@@ -504,21 +674,26 @@ test(
 
                 assert.equal(
                     new Set(
-                        intervencoes.map(item => item.id_intervencao)
+                        intervencoes.map(
+                            item => item.id_intervencao
+                        )
                     ).size,
                     intervencoes.length
                 );
 
                 assert.equal(
                     new Set(
-                        agendamentos.map(item => item.id_agendamento)
+                        agendamentos.map(
+                            item => item.id_agendamento
+                        )
                     ).size,
                     agendamentos.length
                 );
             }
         );
 
-        // 11. Rotas estáticas
+        // 14. REGRESSÃO DA ORDEM DAS ROTAS
+
         await t.test(
             'mantém acessíveis as rotas estáticas de pedidos',
             async () => {

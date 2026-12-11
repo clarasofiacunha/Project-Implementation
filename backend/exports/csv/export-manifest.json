@@ -1,0 +1,37 @@
+{
+  "exportedAt": "2026-12-10T23:37:18.002Z",
+  "encoding": "UTF-8",
+  "separator": ";",
+  "tables": {
+    "utilizador": {
+      "file": "utilizador.csv",
+      "records": 64,
+      "query": "exports/queries/utilizador.sql"
+    },
+    "software": {
+      "file": "software.csv",
+      "records": 12,
+      "query": "exports/queries/software.sql"
+    },
+    "pedido": {
+      "file": "pedido.csv",
+      "records": 400,
+      "query": "exports/queries/pedido.sql"
+    },
+    "intervencao": {
+      "file": "intervencao.csv",
+      "records": 145,
+      "query": "exports/queries/intervencao.sql"
+    },
+    "agendamento": {
+      "file": "agendamento.csv",
+      "records": 629,
+      "query": "exports/queries/agendamento.sql"
+    },
+    "auth_sessao": {
+      "file": "auth_sessao.csv",
+      "records": 0,
+      "query": "exports/queries/auth-sessao.sql"
+    }
+  }
+}
