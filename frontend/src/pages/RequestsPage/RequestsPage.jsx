@@ -185,6 +185,8 @@ export default function RequestsPage() {
   const [showAllInterventions, setShowAllInterventions] = useState(false)
   const [page, setPage] = useState(1)
   const [revision, setRevision] = useState(0)
+  const [cancelBusy, setCancelBusy] = useState(false)
+  const [cancelError, setCancelError] = useState('')
   const [action, setAction] = useState('')
   const [actionMessage, setActionMessage] = useState(null)
   const [managementTab, setManagementTab] = useState('estado')
@@ -198,6 +200,7 @@ export default function RequestsPage() {
   const [appointmentPlace, setAppointmentPlace] = useState('')
   const detailRef = useRef(null)
   const managementRef = useRef(null)
+  const cancelBusyRef = useRef(false)
 
   useEffect(() => {
     const controller = new AbortController()
@@ -314,6 +317,7 @@ export default function RequestsPage() {
 
   function selectRequest(id) {
     if (managementRef.current?.open) managementRef.current.close()
+    setCancelError('')
     setActionMessage(null)
     setNextState('')
     setUrgency('')
@@ -330,6 +334,25 @@ export default function RequestsPage() {
     setInterventionStatus('loading')
     setShowAllInterventions(false)
     setSelectedId(id)
+  }
+
+  async function cancelRequest() {
+    if (!selected || cancelBusyRef.current) return
+    cancelBusyRef.current = true
+    setCancelBusy(true)
+    setCancelError('')
+    try {
+      const response = await fetch(`${api}/api/pedidos/${selected.id_pedido}/cancelar`, { method: 'PATCH', headers: { Authorization: `Bearer ${token}` } })
+      const data = await response.json()
+      if (!response.ok) throw new Error(data?.error?.message || 'Não foi possível cancelar o pedido.')
+      setSelectedRequest(current => current ? { ...current, estado: 'cancelado' } : current)
+      setRevision(value => value + 1)
+    } catch (error) {
+      setCancelError(error.message || 'Não foi possível cancelar o pedido.')
+    } finally {
+      cancelBusyRef.current = false
+      setCancelBusy(false)
+    }
   }
 
   async function submitAction(event, kind) {
@@ -466,7 +489,7 @@ export default function RequestsPage() {
           <button className="request-drawer-close" type="button" aria-label="Fechar detalhe" onClick={() => detailRef.current?.close()}><svg aria-hidden="true" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round"><path d="M3 3l10 10M13 3 3 13" /></svg></button>
         </div>
         <div className={`request-drawer-summary request-drawer-summary-${selected.estado}`}><div><span className="requests-eyebrow">ESTADO ATUAL</span><strong>{states[selected.estado] || selected.estado}</strong></div><span className={`request-urgency request-urgency-${selected.urgencia}`}>Urgência {selected.urgencia}</span></div>
-        <section className="request-drawer-section"><div className="request-section-heading"><h3>Pedido</h3>{canManage && <button type="button" onClick={() => openManagement('estado')}>Alterar estado</button>}</div><dl className="request-facts">
+        <section className="request-drawer-section"><div className="request-section-heading"><h3>Pedido</h3><div>{canManage && <button type="button" onClick={() => openManagement('estado')}>Alterar estado</button>}{selected.estado === 'pendente' && user?.perfil === 'colaborador' && Number(selected.id_colaborador) === Number(user.id_utilizador) && <button type="button" disabled={cancelBusy} onClick={cancelRequest}>Cancelar pedido</button>}</div></div>{cancelError && <p className="request-drawer-note" role="alert">{cancelError}</p>}<dl className="request-facts">
           <div className="request-fact request-fact-software"><dt>Software</dt><dd><span className="request-software-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="4" width="18" height="16" rx="3" /><path d="M3 9h18M7 6.5h.01M10 6.5h.01M8 13h3v3H8zM15 13h2M15 16h2" /></svg></span><span className="request-software-info"><strong>{selected.nome_software}</strong><small>Versão {selected.versao_software || 'não indicada'}</small></span></dd></div>
           <div className="request-fact request-fact-state"><dt>Estado</dt><dd><span className={`request-state request-state-${selected.estado}`}>{states[selected.estado] || selected.estado}</span></dd></div>
           <div className="request-fact request-fact-urgency"><dt>Urgência</dt><dd><strong>{selected.urgencia}<small> / 5</small></strong><span className={`request-urgency-track request-urgency-track-${selected.urgencia}`} role="img" aria-label={`Urgência ${selected.urgencia} de 5`}><span style={{ width: `${Number(selected.urgencia) * 20}%` }} /></span></dd></div>
