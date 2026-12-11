@@ -9,9 +9,11 @@ import ProfilePage from '../pages/ProfilePage/ProfilePage.jsx'
 import RequestsPage from '../pages/RequestsPage/RequestsPage.jsx'
 import GestaoUtilizadores from '../pages/GestaoUtilizadores/GestaoUtilizadores.jsx'
 import ChangePasswordPage from '../pages/ChangePasswordPage/ChangePasswordPage.jsx'
+import RequestStatePage from '../pages/RequestStatePage/RequestStatePage.jsx'
 
-function PageContent({ path, page, user, requestId }) {
+function PageContent({ path, page, user, requestId, isStateUpdate }) {
   if (path === '/new-request') return <NewRequestPage />
+  if (isStateUpdate) return <RequestStatePage id={requestId} />
   if (path === '/requests' || requestId) return <RequestsPage id={requestId} />
   if (path === '/profile') return <ProfilePage user={user} />
   if (path === '/help') return <HelpPage />
@@ -20,7 +22,7 @@ function PageContent({ path, page, user, requestId }) {
   return <OverviewPage path={path} page={page} user={user} />
 }
 
-export default function PrivateLayout({ path, page, requestId }) {
+export default function PrivateLayout({ path, page, requestId, isStateUpdate }) {
   const { user, logout } = useAuth()
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
@@ -89,8 +91,8 @@ export default function PrivateLayout({ path, page, requestId }) {
       <main className="content">
         {new URLSearchParams(location.search).has('access') && <p className="notice" role="alert">Não tem permissão para aceder a esta página.</p>}
         {error && <p className="form-error" role="alert">{error}</p>}
-        <div className="page-heading">{path !== '/requests' && path !== '/new-request' && !requestId && <span className="section-label">{path === '/' ? 'VISÃO GERAL' : page.title.toUpperCase()}</span>}<h1>{path === '/' ? `Olá, ${user.nome.split(' ')[0]}.` : requestId ? `Pedido #${requestId}` : page.title}</h1>{path !== '/requests' && path !== '/new-request' && !requestId && <p>{path === '/' ? 'Bem-vindo à plataforma de pedidos de software.' : path === '/profile' ? 'Consulte as informações associadas à sua conta.' : path === '/help' ? 'Encontre respostas rápidas sobre a plataforma.' : path === '/users' ? 'Consulte, crie, ative ou desative contas e reponha palavras-passe dos utilizadores da plataforma.' : path === '/change-password' ? 'Escolha uma palavra-passe que só você conheça.' : 'Esta área está preparada para futuras funcionalidades.'}</p>}</div>
-        <PageContent path={path} page={page} user={user} requestId={requestId} />
+        <div className="page-heading">{isStateUpdate ? <span className="section-label">EQUIPA TÉCNICA</span> : path !== '/requests' && path !== '/new-request' && !requestId && <span className="section-label">{path === '/' ? 'VISÃO GERAL' : page.title.toUpperCase()}</span>}<h1>{isStateUpdate ? `Atualizar pedido #${requestId}` : path === '/' ? `Olá, ${user.nome.split(' ')[0]}.` : requestId ? `Pedido #${requestId}` : page.title}</h1>{isStateUpdate ? <p>Consulte o pedido e atualize o seu estado e urgência.</p> : path !== '/requests' && path !== '/new-request' && !requestId && <p>{path === '/' ? 'Bem-vindo à plataforma de pedidos de software.' : path === '/profile' ? 'Consulte as informações associadas à sua conta.' : path === '/help' ? 'Encontre respostas rápidas sobre a plataforma.' : path === '/users' ? 'Consulte, crie, ative ou desative contas e reponha palavras-passe dos utilizadores da plataforma.' : path === '/change-password' ? 'Escolha uma palavra-passe que só você conheça.' : 'Esta área está preparada para futuras funcionalidades.'}</p>}</div>
+        <PageContent path={path} page={page} user={user} requestId={requestId} isStateUpdate={isStateUpdate} />
       </main>
       <footer className="site-footer">
         <span>SIPIAS · Plataforma interna de pedidos de software</span>

@@ -12,10 +12,13 @@ function Routes() {
     return null
   }
   if (path === '/login') return <LoginPage />
+  const stateUpdate = path.match(/^\/requests\/([1-9]\d*)\/state$/)
   const detail = path.match(/^\/requests\/([1-9]\d*)$/)
-  const page = detail ? routes['/requests'] : routes[path]
+  const page = stateUpdate
+    ? { title: 'Atualizar pedido', profiles: ['tecnico'] }
+    : detail ? routes['/requests'] : routes[path]
   if (!page) return <NotFoundPage />
-  return <ProtectedRoute path={path} page={page}><PrivateLayout path={path} page={page} requestId={detail?.[1]} /></ProtectedRoute>
+  return <ProtectedRoute path={path} page={page}><PrivateLayout path={path} page={page} requestId={stateUpdate?.[1] || detail?.[1]} isStateUpdate={Boolean(stateUpdate)} /></ProtectedRoute>
 }
 
 export default function App() { return <AuthProvider><Routes /></AuthProvider> }

@@ -271,6 +271,36 @@ fieldset.request-field { margin: 0; padding: 0; border: 0; }
 .request-appointment-state-realizado { background: #285d50; }
 .request-appointment-state-cancelado { background: #60485d; }
 .request-appointments time, .request-appointments p, .request-appointments small { display: block; margin: 2px 0 0; color: #b7c5d6; font-size: 12px; }
+.request-state-open { display: block; margin-top: 12px; padding: 11px 13px; border: 1px solid #add8ef; border-radius: 9px; background: #add8ef; color: #1c344b; font-size: 13px; font-weight: 800; text-align: center; text-decoration: none; }
+.request-state-open:hover, .request-state-primary:hover:not(:disabled) { background: #c4e7f7; }
+.request-state-card { max-width: 760px; padding: clamp(20px, 4vw, 36px); border: 1px solid #52617d; border-radius: 18px; background: #34415b; color: #edf0fb; }
+.request-state-summary { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 13px 15px; border: 1px solid #52617d; border-radius: 10px; background: #303c56; }
+.request-state-summary strong { display: block; margin-top: 4px; font-size: 16px; }
+.request-state-section { margin-top: 24px; padding-top: 21px; border-top: 1px solid #53627d; }
+.request-state-section h2 { margin: 0 0 14px; color: #f2f5fc; font-size: 18px; }
+.request-state-details { margin: 0; }
+.request-state-details > div { display: flex; justify-content: space-between; gap: 18px; padding: 11px 0; border-bottom: 1px solid #4a5872; }
+.request-state-details dt { flex: 0 0 175px; color: #aab9cc; font-size: 13px; font-weight: 700; }
+.request-state-details dd { margin: 0; color: #f0f4fb; font-size: 13px; font-weight: 650; text-align: right; overflow-wrap: anywhere; white-space: pre-wrap; }
+.request-state-fields { display: grid; grid-template-columns: minmax(0, 1fr) minmax(140px, .45fr); gap: 16px; }
+.request-state-fields label, .request-state-refusal label { display: grid; gap: 8px; color: #f2f5fc; font-size: 13px; font-weight: 700; }
+.request-state-fields select, .request-state-refusal textarea { width: 100%; min-height: 44px; padding: 10px 12px; border: 1px solid #a6bbce; border-radius: 8px; background: #f5f8fc; color: #25334b; font: inherit; }
+.request-state-refusal textarea { resize: vertical; }
+.request-state-fields select:focus-visible, .request-state-refusal textarea:focus-visible { outline: 2px solid #cceaf8; outline-offset: 2px; }
+.request-state-fields select:disabled, .request-state-refusal textarea:disabled { opacity: .7; }
+.request-state-note, .request-state-message { margin: 12px 0 0; color: #c1ccdc; font-size: 13px; line-height: 1.5; }
+.request-state-primary, .request-state-danger, .request-state-secondary { display: inline-flex; min-height: 42px; align-items: center; justify-content: center; margin-top: 14px; padding: 10px 16px; border: 1px solid #add8ef; border-radius: 8px; background: #add8ef; color: #1c344b; font: inherit; font-size: 13px; font-weight: 800; text-decoration: none; cursor: pointer; }
+.request-state-primary:focus-visible, .request-state-danger:focus-visible, .request-state-secondary:focus-visible { outline: 2px solid #cceaf8; outline-offset: 3px; }
+.request-state-primary:disabled, .request-state-danger:disabled { opacity: .65; cursor: wait; }
+.request-state-refusal { padding: 17px; border: 1px solid #8a5e69; border-radius: 11px; background: #493c4d; }
+.request-state-danger { border-color: #efb4ba; background: #efb4ba; color: #382832; }
+.request-state-danger:hover:not(:disabled) { background: #ffd2d4; }
+.request-state-error, .request-state-success { margin: 16px 0 0; padding: 12px 14px; border-radius: 8px; font-size: 13px; line-height: 1.45; }
+.request-state-error { background: #4b3b4a; color: #ffd2d4; }
+.request-state-success { background: #294d48; color: #b7f0cd; }
+.request-state-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 22px; padding-top: 17px; border-top: 1px solid #53627d; }
+.request-state-secondary { margin-top: 0; border-color: #91a5bd; background: transparent; color: #eef4fa; }
+.request-state-secondary:hover { background: #415169; }
 @keyframes request-drawer-in { from { transform: translateX(100%); } to { transform: translateX(0); } }
 @media (prefers-reduced-motion: reduce) { .request-drawer[open] { animation: none; } }
 .top-nav { display: flex; min-width: 0; align-items: center; gap: 4px; overflow-x: auto; scrollbar-width: none; }
@@ -327,6 +357,10 @@ fieldset.request-field { margin: 0; padding: 0; border: 0; }
   .software-options { grid-template-columns: 1fr; }
   .request-type-options { grid-template-columns: 1fr; }
   .request-actions button { flex: 1 1 auto; }
+  .request-state-fields { grid-template-columns: 1fr; }
+  .request-state-details > div { gap: 12px; }
+  .request-state-details dt { flex-basis: 130px; }
+  .request-state-actions a { flex: 1 1 100%; }
   .request-confirmation-actions button { flex: 1 1 auto; }
 }
 

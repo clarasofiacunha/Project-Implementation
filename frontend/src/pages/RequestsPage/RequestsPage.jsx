@@ -334,6 +334,7 @@ export default function RequestsPage({ id }) {
           <button className="request-drawer-close" type="button" aria-label="Fechar detalhe" disabled={cancelBusy} onClick={() => detailRef.current?.close()}><svg aria-hidden="true" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round"><path d="M3 3l10 10M13 3 3 13" /></svg></button>
         </div>
         <div className={`request-drawer-summary request-drawer-summary-${selected.estado}`}><div><span className="requests-eyebrow">ESTADO ATUAL</span><strong>{states[selected.estado] || selected.estado}</strong></div><span className={`request-urgency request-urgency-${selected.urgencia}`}>Urgência {selected.urgencia}</span></div>
+        {user?.perfil === 'tecnico' && ['pendente', 'em_analise', 'em_execucao'].includes(selected.estado) && <a className="request-state-open" href={`/requests/${selected.id_pedido}/state`}>Atualizar estado do pedido</a>}
         <section className="request-drawer-section">
           <div className="request-drawer-section-heading"><h3>Pedido</h3>{selected.estado === 'pendente' && user?.perfil === 'colaborador' && Number(selected.id_colaborador) === Number(user.id_utilizador) && !cancelOpen && <button className="request-cancel-trigger" type="button" onClick={() => { setCancelError(''); setCancelOpen(true) }}>Cancelar pedido</button>}</div>
           {cancelOpen && <section className="request-cancel-confirmation" aria-labelledby="request-cancel-title">
