@@ -8,6 +8,7 @@ export default function LoginPage() {
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [error, setError] = useState('')
+  const [errorLeaving, setErrorLeaving] = useState(false)
   const [busy, setBusy] = useState(false)
 
   useEffect(() => {
@@ -17,16 +18,28 @@ export default function LoginPage() {
   useEffect(() => {
     if (!error) return undefined
 
-    const timer = window.setTimeout(() => setError(''), 5000)
-    return () => window.clearTimeout(timer)
+    const leaveTimer = window.setTimeout(() => setErrorLeaving(true), 3600)
+    const closeTimer = window.setTimeout(() => {
+      setError('')
+      setErrorLeaving(false)
+    }, 4000)
+    return () => {
+      window.clearTimeout(leaveTimer)
+      window.clearTimeout(closeTimer)
+    }
   }, [error])
+
+  function showError(message) {
+    setErrorLeaving(false)
+    setError(message)
+  }
 
   async function submit(event) {
     event.preventDefault()
     setError('')
 
     if (!email.trim() || !password) {
-      setError('Introduza o seu endereço de e-mail e a sua palavra-passe.')
+      showError('Introduza o seu endereço de e-mail e a sua palavra-passe.')
       return
     }
 
@@ -46,7 +59,7 @@ export default function LoginPage() {
           : '/'
       )
     } catch (reason) {
-      setError(reason.message || 'Não foi possível iniciar sessão. Tente novamente.')
+      showError(reason.message || 'Não foi possível iniciar sessão. Tente novamente.')
       setBusy(false)
     }
   }
@@ -171,7 +184,7 @@ export default function LoginPage() {
       </footer>
 
       {error && (
-        <div className="login-toast" role="alert" aria-live="assertive">
+        <div className={`login-toast${errorLeaving ? ' login-toast-leaving' : ''}`} role="alert" aria-live="assertive">
           <span>{error}</span>
           <button type="button" aria-label="Fechar aviso" onClick={() => setError('')}>×</button>
         </div>

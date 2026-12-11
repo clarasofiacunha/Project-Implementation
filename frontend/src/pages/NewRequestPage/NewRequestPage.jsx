@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useAuth } from '../../auth/AuthContext.jsx'
 
 const api = import.meta.env.VITE_API_URL || ''
-const empty = { softwareName: '', idSoftware: '', requestedVersion: '', tipo: '', urgencia: '' }
+const empty = { softwareName: '', idSoftware: '', requestedVersion: '', tipo: '', urgencia: '', descricao: '' }
 const urgencyLabels = ['Muito baixa', 'Baixa', 'Normal', 'Alta', 'Muito alta']
 const requestStates = { pendente: 'Pendente', em_analise: 'Em análise', em_execucao: 'Em execução', concluido: 'Concluído', cancelado: 'Cancelado', recusado: 'Recusado' }
 const versionComparer = new Intl.Collator('pt-PT', { numeric: true, sensitivity: 'base' })
@@ -115,7 +115,7 @@ export default function NewRequestPage() {
       const response = await fetch(`${api}/api/pedidos`, {
         method: 'POST',
         headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
-        body: JSON.stringify({ idSoftware: Number(values.idSoftware), tipo: values.tipo, urgencia: Number(values.urgencia), ...(confirmar ? { confirmar: true } : {}) }),
+        body: JSON.stringify({ idSoftware: Number(values.idSoftware), tipo: values.tipo, urgencia: Number(values.urgencia), descricao: values.descricao.trim() || null, ...(confirmar ? { confirmar: true } : {}) }),
       })
       const data = await response.json()
       if (response.status === 409 && data?.error?.code === 'ACTIVE_REQUEST_EXISTS') {
@@ -218,6 +218,10 @@ export default function NewRequestPage() {
             <div className="request-urgency-options">{urgencyLabels.map((label, index) => <label key={label} className={`request-urgency-option urgency-level-${index + 1}${values.urgencia === String(index + 1) ? ' selected' : ''}`}><input type="radio" name="urgencia" value={index + 1} checked={values.urgencia === String(index + 1)} onChange={event => change('urgencia', event.target.value)} /><span className="urgency-number" aria-hidden="true">{index + 1}</span><span>{label}</span></label>)}</div>
             {errors.urgencia && <small id="urgency-error" className="request-error">{errors.urgencia}</small>}
           </fieldset>
+          <div className="request-field request-description-field">
+            <label htmlFor="request-description">{'Descri\u00e7\u00e3o '}<span className="request-optional">(opcional)</span></label>
+            <textarea id="request-description" value={values.descricao} maxLength={5000} disabled={busy} placeholder={'Descreva o pedido, se necess\u00e1rio'} onChange={event => change('descricao', event.target.value)} />
+          </div>
         </div>
         <section className="request-information" aria-label="Informação do pedido"><h3>Informação do pedido</h3><div className="request-information-grid"><div><span>Colaborador</span><strong>{user.nome}</strong></div><div><span>Data de criação</span><strong>Definida após a submissão</strong></div></div></section>
         {message && <p className="form-error" role="alert">{message}</p>}
@@ -228,7 +232,7 @@ export default function NewRequestPage() {
       <div className="request-confirmation-main">
         <span className="request-confirmation-icon" aria-hidden="true">!</span>
         <div className="request-confirmation-copy"><span className="request-confirmation-kicker">CONFIRMAÇÃO</span><h3 id="request-confirmation-title">{pendingAction === 'clear' ? 'Limpar formulário?' : 'Cancelar pedido?'}</h3><p id="request-confirmation-description">Os dados introduzidos serão perdidos.</p></div>
-        <button type="button" className="request-confirmation-close" aria-label="Fechar confirmação" onClick={dismissConfirmation}>×</button>
+        <button type="button" className="request-confirmation-close" aria-label="Fechar confirmação" onClick={dismissConfirmation}><svg aria-hidden="true" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round"><path d="M3 3l10 10M13 3 3 13" /></svg></button>
       </div>
       <div className="request-confirmation-actions"><button type="button" onClick={confirmAction}>{pendingAction === 'clear' ? 'Sim, limpar' : 'Sim, cancelar'}</button></div>
     </section>}
@@ -236,7 +240,7 @@ export default function NewRequestPage() {
       <div className="request-confirmation-main">
         <span className="request-confirmation-icon" aria-hidden="true">!</span>
         <div className="request-confirmation-copy"><span className="request-confirmation-kicker">PEDIDO DUPLICADO</span><h2 id="duplicate-title">Pedido ativo encontrado</h2><p id="duplicate-description">Já existe um pedido ativo para este software.</p>{duplicate.id_pedido && <p>Pedido #{duplicate.id_pedido}{duplicate.estado ? ` · ${requestStates[duplicate.estado] || duplicate.estado}` : ''}. <a href={`/requests/${duplicate.id_pedido}`}>Ver pedido existente</a></p>}<p>Deseja criar outro pedido?</p></div>
-        <button type="button" className="request-confirmation-close" aria-label="Voltar ao formulário" disabled={busy} onClick={dismissDuplicate}>×</button>
+        <button type="button" className="request-confirmation-close" aria-label="Voltar ao formulário" disabled={busy} onClick={dismissDuplicate}><svg aria-hidden="true" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round"><path d="M3 3l10 10M13 3 3 13" /></svg></button>
       </div>
       <div className="request-confirmation-actions"><button type="button" className="request-secondary" disabled={busy} onClick={dismissDuplicate}>Voltar</button><button type="button" disabled={busy} onClick={() => submit(true)}>{busy ? 'A criar…' : 'Confirmar e criar'}</button></div>
     </section>}
