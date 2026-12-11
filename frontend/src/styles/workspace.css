@@ -179,21 +179,59 @@
 .request-section-heading button { flex: 0 0 auto; padding: 5px 0; border: 0; background: transparent; color: #cceaf8; font: inherit; font-size: 11px; font-weight: 800; cursor: pointer; }
 .request-section-heading button:hover { text-decoration: underline; }
 .request-section-heading button:focus-visible { outline: 2px solid #cceaf8; outline-offset: 2px; }
-.request-management-dialog { width: min(440px, calc(100vw - 32px)); max-width: 100%; max-height: min(640px, calc(100dvh - 32px)); padding: 20px; overflow-y: auto; border: 1px solid #71829e; border-radius: 14px; background: #303c56; color: #edf0fb; box-shadow: 0 24px 70px #090f1caa; }
+.request-management-dialog { width: min(440px, calc(100vw - 32px)); max-width: 100%; max-height: min(640px, calc(100dvh - 32px)); padding: 20px; overflow: visible; border: 1px solid #71829e; border-radius: 14px; background: #303c56; color: #edf0fb; box-shadow: 0 24px 70px #090f1caa; }
 .request-management-dialog::backdrop { background: #090f1cbb; }
 .request-management-header { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
 .request-management-header h2 { margin: 5px 0 0; font-size: 20px; }
 .request-management-header > button { width: 32px; height: 32px; border: 0; border-radius: 7px; background: transparent; color: #edf0fb; font-size: 24px; cursor: pointer; }
-.request-management-header > button:hover { background: #415169; }
+.request-management-header > button:hover { background: transparent; color: #cceaf8; }
 .request-management-dialog button:focus-visible { outline: 2px solid #cceaf8; outline-offset: 2px; }
-.request-action-form { display: grid; gap: 9px; margin-top: 12px; padding: 12px; border: 1px solid #52617d; border-radius: 9px; background: #34415b; }
+.request-action-form { display: grid; gap: 9px; margin-top: 12px; padding: 12px; border: 0; border-radius: 9px; background: transparent; }
 .request-action-form label { display: grid; gap: 4px; color: #c5ddec; font-size: 12px; font-weight: 700; }
 .request-action-form input, .request-action-form select, .request-action-form textarea { width: 100%; padding: 8px; border: 1px solid #71829e; border-radius: 6px; background: #26334c; color: #edf0fb; font: inherit; color-scheme: dark; }
+.request-date-time { display: grid; gap: 4px; color: #c5ddec; font-size: 12px; font-weight: 700; }
+.request-date-time > div { display: grid; grid-template-columns: minmax(0, 1fr) minmax(92px, .55fr); gap: 8px; align-items: start; }
+.request-date-time select { min-height: 38px; border-color: #7d94ad; background: #2b3a54; }
+.appointment-calendar { position: relative; }
+.appointment-date-control { display: flex; }
+.appointment-date-control input { min-width: 0; border-radius: 6px 0 0 6px; }
+.request-action-form .appointment-date-toggle { width: 34px; min-width: 34px; padding: 0; border: 1px solid #7d94ad; border-left: 0; border-radius: 0 6px 6px 0; background: #3c516b; color: #dcecf7; font-size: 16px; line-height: 1; cursor: pointer; }
+.request-action-form .appointment-date-toggle:hover { background: #4b617a; }
+.appointment-date-toggle svg, .appointment-time-toggle svg { width: 16px; height: 16px; vertical-align: middle; }
+.appointment-calendar-popover { position: absolute; z-index: 20; top: calc(100% + 6px); left: 0; width: min(236px, calc(100vw - 56px)); box-sizing: border-box; padding: 7px; border: 1px solid #526b87; border-radius: 7px; background: #2b3a54; box-shadow: 0 14px 28px #0e162599; }
+.appointment-calendar-header { display: grid; grid-template-columns: 26px 1fr 26px; align-items: center; margin-bottom: 6px; text-align: center; }
+.appointment-calendar-header strong { overflow: hidden; font-size: 12px; text-transform: capitalize; text-overflow: ellipsis; white-space: nowrap; }
+.appointment-calendar-header button { justify-self: stretch; padding: 2px; border: 0; border-radius: 5px; background: transparent; color: #dcecf7; font-size: 18px; line-height: 1; cursor: pointer; }
+.appointment-calendar-header button:hover { background: #4b617a; }
+.appointment-calendar-weekdays, .appointment-calendar-days { display: grid; grid-template-columns: repeat(7, 1fr); gap: 2px; text-align: center; }
+.appointment-calendar-weekdays { margin-bottom: 2px; color: #a7bed0; font-size: 9px; }
+.appointment-calendar-days button { width: 100%; aspect-ratio: 1; padding: 0; border: 1px solid transparent; border-radius: 4px; background: transparent; color: #edf0fb; font: inherit; font-size: 10px; cursor: pointer; }
+.appointment-calendar-days button:hover { border-color: #9dcce5; background: #4b617a; }
+.appointment-calendar-days button.outside { color: #7f91a9; }
+.appointment-calendar-days button.today { color: #bce7fa; font-weight: 800; }
+.appointment-calendar-days button.selected { background: #b7dff1; color: #19263b; font-weight: 800; }
+.appointment-calendar-today { display: block; margin: 6px 0 0 auto; padding: 3px 6px; border: 0; border-radius: 5px; background: transparent; color: #bce7fa; font: inherit; font-size: 10px; font-weight: 800; cursor: pointer; }
+.appointment-calendar-today:hover { background: #4b617a; }
+.appointment-time { position: relative; }
+.appointment-time-control { display: flex; }
+.appointment-time-control input { min-width: 0; border-radius: 6px 0 0 6px; }
+.request-action-form .appointment-time-toggle { width: 30px; min-width: 30px; padding: 0; border: 1px solid #7d94ad; border-left: 0; border-radius: 0 6px 6px 0; background: #3c516b; color: #dcecf7; font-size: 16px; line-height: 1; cursor: pointer; }
+.request-action-form .appointment-time-toggle:hover { background: #4b617a; }
+.appointment-time-popover { position: absolute; z-index: 20; top: calc(100% + 6px); right: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; width: 184px; padding: 8px; border: 1px solid #526b87; border-radius: 7px; background: #2b3a54; box-shadow: 0 14px 28px #0e162599; }
+.appointment-time-popover strong { display: block; margin-bottom: 4px; color: #a7bed0; font-size: 10px; }
+.appointment-time-options { display: grid; grid-template-columns: 1fr; max-height: 172px; gap: 2px; padding-right: 2px; overflow-y: auto; scrollbar-color: #708aa5 transparent; scrollbar-width: thin; }
+.appointment-time-options button { min-height: 24px; padding: 0; border: 1px solid transparent; border-radius: 4px; background: transparent; color: #edf0fb; font: inherit; font-size: 10px; cursor: pointer; }
+.appointment-time-options button:hover { border-color: #9dcce5; background: #4b617a; }
+.appointment-time-options button.selected { background: #b7dff1; color: #19263b; font-weight: 800; }
+.appointment-time-close { grid-column: 1 / -1; display: block; margin: 0 0 0 auto; padding: 3px 6px; border: 0; border-radius: 5px; background: transparent; color: #bce7fa; font: inherit; font-size: 10px; font-weight: 800; cursor: pointer; }
+.appointment-time-close:hover { background: #4b617a; }
 .request-action-form textarea { min-height: 70px; resize: vertical; }
-.request-action-form button { justify-self: start; padding: 8px 12px; border: 0; border-radius: 7px; background: #b7dff1; color: #19263b; font-weight: 800; cursor: pointer; }
-.request-action-form button:disabled { opacity: .6; cursor: wait; }
-.request-action-form :focus-visible { outline: 2px solid #cceaf8; outline-offset: 2px; }
-.request-action-message { margin: 12px 0 0; padding: 9px 11px; border-radius: 7px; background: #405777; color: #edf0fb; font-size: 13px; }
+.request-action-form > button { justify-self: start; padding: 8px 12px; border: 0; border-radius: 7px; background: #b7dff1; color: #19263b; font-weight: 800; cursor: pointer; }
+.request-action-form > button:disabled { opacity: .6; cursor: wait; }
+.request-action-form :focus-visible { outline: none; }
+.request-action-message { position: fixed; z-index: 50; top: 20px; left: 50%; width: min(360px, calc(100vw - 32px)); margin: 0; padding: 11px 14px; border: 1px solid #6f91b2; border-radius: 8px; background: #405f82; color: #edf0fb; box-shadow: 0 12px 28px #0e162588; font-size: 13px; transform: translateX(-50%); animation: request-toast-in .2s ease-out; }
+.request-action-message[role="alert"] { border-color: #bf7a7a; background: #754752; }
+@keyframes request-toast-in { from { opacity: 0; transform: translate(-50%, -8px); } to { opacity: 1; transform: translate(-50%, 0); } }
 .request-interventions { margin: 6px 0 0; padding: 0; list-style: none; }
 .request-interventions li { position: relative; padding: 7px 0 7px 16px; border-bottom: 1px solid #4a5872; }
 .request-interventions li::before { position: absolute; top: 12px; left: 0; width: 7px; height: 7px; border-radius: 50%; background: #add8ef; content: ""; }

@@ -42,6 +42,132 @@ function resolutionLabel(request) {
   return 'A decorrer'
 }
 
+function dateValue(value) {
+  return `${value.getFullYear()}-${String(value.getMonth() + 1).padStart(2, '0')}-${String(value.getDate()).padStart(2, '0')}`
+}
+
+function dateFromValue(value) {
+  const [year, month, day] = value.split('-').map(Number)
+  return new Date(year, month - 1, day)
+}
+
+function displayDate(value) {
+  const [year, month, day] = value.split('-')
+  return `${day}/${month}/${year}`
+}
+
+function parseDate(value) {
+  const match = value.trim().match(/^(\d{2})\/(\d{2})\/(\d{4})$/)
+  if (!match) return null
+  const [, day, month, year] = match
+  const parsed = new Date(Number(year), Number(month) - 1, Number(day))
+  return parsed.getFullYear() === Number(year) && parsed.getMonth() === Number(month) - 1 && parsed.getDate() === Number(day) ? dateValue(parsed) : null
+}
+
+function parseTime(value) {
+  const match = value.trim().match(/^(\d{2}):(\d{2})$/)
+  if (!match) return null
+  const [, hour, minute] = match
+  return Number(hour) < 24 && Number(minute) < 60 ? `${hour}:${minute}` : null
+}
+
+function AppointmentTime({ value, onChange }) {
+  const [isOpen, setIsOpen] = useState(false)
+  const rootRef = useRef(null)
+  const [hour = '00', minute = '00'] = (value || '00:00').split(':')
+
+  useEffect(() => {
+    function closeOnOutsideClick(event) {
+      if (rootRef.current && !rootRef.current.contains(event.target)) setIsOpen(false)
+    }
+    document.addEventListener('pointerdown', closeOnOutsideClick)
+    return () => document.removeEventListener('pointerdown', closeOnOutsideClick)
+  }, [])
+
+  function commitInput(event) {
+    const parsed = parseTime(event.currentTarget.value)
+    event.currentTarget.value = parsed || value || ''
+    if (parsed) onChange(parsed)
+  }
+
+  function selectHour(nextHour) {
+    onChange(`${nextHour}:${minute}`)
+  }
+
+  function selectMinute(nextMinute) {
+    onChange(`${hour}:${nextMinute}`)
+  }
+
+  return <div className="appointment-time" ref={rootRef}>
+    <div className="appointment-time-control">
+      <input key={value || 'empty'} type="text" inputMode="numeric" placeholder="hh:mm" defaultValue={value} aria-label="Hora do agendamento" onBlur={commitInput} onKeyDown={event => { if (event.key === 'Enter') { event.preventDefault(); event.currentTarget.blur() } }} />
+      <button className="appointment-time-toggle" type="button" aria-label="Abrir seletor de hora" aria-haspopup="dialog" aria-expanded={isOpen} onClick={() => setIsOpen(open => !open)}><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8"><circle cx="12" cy="12" r="8" /><path d="M12 7v5l3 2" /></svg></button>
+    </div>
+    {isOpen && <div className="appointment-time-popover" role="dialog" aria-label="Escolher hora">
+      <div><strong>Hora</strong><div className="appointment-time-options appointment-hour-options">{Array.from({ length: 24 }, (_, index) => String(index).padStart(2, '0')).map(option => <button className={option === hour ? 'selected' : ''} type="button" key={option} onClick={() => selectHour(option)}>{option}</button>)}</div></div>
+      <div><strong>Min.</strong><div className="appointment-time-options appointment-minute-options">{['00', '05', '10', '15', '20', '25', '30', '35', '40', '45', '50', '55'].map(option => <button className={option === minute ? 'selected' : ''} type="button" key={option} onClick={() => selectMinute(option)}>{option}</button>)}</div></div>
+      <button className="appointment-time-close" type="button" onClick={() => setIsOpen(false)}>Concluído</button>
+    </div>}
+  </div>
+}
+
+function AppointmentCalendar({ value, onChange }) {
+  const [isOpen, setIsOpen] = useState(false)
+  const rootRef = useRef(null)
+  const [currentDate] = useState(() => new Date())
+  const [month, setMonth] = useState(() => value ? dateFromValue(value) : new Date())
+  const today = dateValue(currentDate)
+  const firstDay = new Date(month.getFullYear(), month.getMonth(), 1)
+  const start = new Date(month.getFullYear(), month.getMonth(), 1 - ((firstDay.getDay() + 6) % 7))
+  const days = Array.from({ length: 42 }, (_, index) => new Date(start.getFullYear(), start.getMonth(), start.getDate() + index))
+  const monthLabel = new Intl.DateTimeFormat('pt-PT', { month: 'long', year: 'numeric' }).format(month)
+
+  useEffect(() => {
+    function closeOnOutsideClick(event) {
+      if (rootRef.current && !rootRef.current.contains(event.target)) setIsOpen(false)
+    }
+    document.addEventListener('pointerdown', closeOnOutsideClick)
+    return () => document.removeEventListener('pointerdown', closeOnOutsideClick)
+  }, [])
+
+  function choose(day) {
+    onChange(dateValue(day))
+    setMonth(new Date(day.getFullYear(), day.getMonth(), 1))
+    setIsOpen(false)
+  }
+
+  function commitInput(event) {
+    const parsed = parseDate(event.currentTarget.value)
+    if (!parsed) {
+      event.currentTarget.value = value ? displayDate(value) : ''
+      return
+    }
+    onChange(parsed)
+    setMonth(dateFromValue(parsed))
+  }
+
+  return <div className="appointment-calendar" ref={rootRef}>
+    <div className="appointment-date-control">
+      <input key={value || 'empty'} type="text" inputMode="numeric" placeholder="dd/mm/aaaa" defaultValue={value ? displayDate(value) : ''} aria-label="Data do agendamento" onBlur={commitInput} onKeyDown={event => { if (event.key === 'Enter') { event.preventDefault(); event.currentTarget.blur() } }} />
+      <button className="appointment-date-toggle" type="button" aria-label="Abrir calendário" aria-haspopup="dialog" aria-expanded={isOpen} onClick={() => setIsOpen(open => !open)}><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8"><rect x="4" y="5" width="16" height="15" rx="2" /><path d="M8 3v4M16 3v4M4 10h16" /></svg></button>
+    </div>
+    {isOpen && <div className="appointment-calendar-popover" role="dialog" aria-label="Escolher data">
+      <div className="appointment-calendar-header">
+        <button type="button" aria-label="Mês anterior" onClick={() => setMonth(current => new Date(current.getFullYear(), current.getMonth() - 1, 1))}>‹</button>
+        <strong>{monthLabel}</strong>
+        <button type="button" aria-label="Mês seguinte" onClick={() => setMonth(current => new Date(current.getFullYear(), current.getMonth() + 1, 1))}>›</button>
+      </div>
+      <div className="appointment-calendar-weekdays" aria-hidden="true">{['S', 'T', 'Q', 'Q', 'S', 'S', 'D'].map((day, index) => <span key={`${day}-${index}`}>{day}</span>)}</div>
+      <div className="appointment-calendar-days">{days.map(day => {
+        const dayValue = dateValue(day)
+        const outside = day.getMonth() !== month.getMonth()
+        return <button key={dayValue} className={`${outside ? 'outside ' : ''}${dayValue === value ? 'selected ' : ''}${dayValue === today ? 'today' : ''}`} type="button" onClick={() => choose(day)}>{day.getDate()}</button>
+      })}</div>
+      <button className="appointment-calendar-today" type="button" onClick={() => choose(currentDate)}>Hoje</button>
+    </div>}
+  </div>
+}
+
 export default function RequestsPage() {
   const { token, user } = useAuth()
   const [filters, setFilters] = useState(emptyFilters)
@@ -67,7 +193,8 @@ export default function RequestsPage() {
   const [refusalReason, setRefusalReason] = useState('')
   const [interventionDescription, setInterventionDescription] = useState('')
   const [appointmentType, setAppointmentType] = useState('levantamento')
-  const [appointmentDate, setAppointmentDate] = useState('')
+  const [appointmentDay, setAppointmentDay] = useState('')
+  const [appointmentTime, setAppointmentTime] = useState('')
   const [appointmentPlace, setAppointmentPlace] = useState('')
   const detailRef = useRef(null)
   const managementRef = useRef(null)
@@ -139,6 +266,10 @@ export default function RequestsPage() {
     if (!selectedId) {
       setSelectedRequest(null)
       setDetailStatus('idle')
+      setAppointments([])
+      setAppointmentStatus('idle')
+      setInterventions([])
+      setInterventionStatus('idle')
       return undefined
     }
 
@@ -156,56 +287,30 @@ export default function RequestsPage() {
         return response.json()
       })
       .then(data => {
-        if (!data.pedido) throw new Error('Resposta inválida')
+        if (!data.pedido || !Array.isArray(data.intervencoes) || !Array.isArray(data.agendamentos)) throw new Error('Resposta inválida')
         setSelectedRequest(data.pedido)
-        setDetailStatus('ready')
-      })
-      .catch(error => {
-        if (error.name !== 'AbortError') setDetailStatus('error')
-      })
-
-    return () => controller.abort()
-  }, [selectedId, token, revision])
-
-  useEffect(() => {
-    if (!selectedId) return undefined
-    const controller = new AbortController()
-    fetch(`${api}/api/pedidos/${selectedId}/agendamentos`, {
-      headers: { Authorization: `Bearer ${token}` },
-      signal: controller.signal,
-    })
-      .then(response => {
-        if (!response.ok) throw new Error('Agendamentos indisponíveis')
-        return response.json()
-      })
-      .then(data => {
-        if (!Array.isArray(data.agendamentos)) throw new Error('Resposta inválida')
+        setInterventions(data.intervencoes)
         setAppointments(data.agendamentos)
+        setDetailStatus('ready')
+        setInterventionStatus('ready')
         setAppointmentStatus('ready')
       })
-      .catch(error => { if (error.name !== 'AbortError') setAppointmentStatus('error') })
+      .catch(error => {
+        if (error.name !== 'AbortError') {
+          setDetailStatus('error')
+          setInterventionStatus('error')
+          setAppointmentStatus('error')
+        }
+      })
+
     return () => controller.abort()
   }, [selectedId, token, revision])
 
   useEffect(() => {
-    if (!selectedId) return undefined
-    const controller = new AbortController()
-    fetch(`${api}/api/pedidos/${selectedId}/intervencoes`, {
-      headers: { Authorization: `Bearer ${token}` },
-      signal: controller.signal,
-    })
-      .then(response => {
-        if (!response.ok) throw new Error('Intervenções indisponíveis')
-        return response.json()
-      })
-      .then(data => {
-        if (!Array.isArray(data.intervencoes)) throw new Error('Resposta inválida')
-        setInterventions(data.intervencoes)
-        setInterventionStatus('ready')
-      })
-      .catch(error => { if (error.name !== 'AbortError') setInterventionStatus('error') })
-    return () => controller.abort()
-  }, [selectedId, token, revision])
+    if (!actionMessage) return undefined
+    const timer = window.setTimeout(() => setActionMessage(null), 4000)
+    return () => window.clearTimeout(timer)
+  }, [actionMessage])
 
   function selectRequest(id) {
     if (managementRef.current?.open) managementRef.current.close()
@@ -214,7 +319,8 @@ export default function RequestsPage() {
     setUrgency('')
     setRefusalReason('')
     setInterventionDescription('')
-    setAppointmentDate('')
+    setAppointmentDay('')
+    setAppointmentTime('')
     setAppointmentPlace('')
     setSelectedRequest(null)
     setDetailStatus('loading')
@@ -229,13 +335,17 @@ export default function RequestsPage() {
   async function submitAction(event, kind) {
     event.preventDefault()
     if (!selectedId || action) return
+    if (kind === 'agendamento' && (!appointmentDay || !appointmentTime)) {
+      setActionMessage({ type: 'error', text: 'Escolha a data e a hora do agendamento.' })
+      return
+    }
     const id = selectedId
     const paths = { estado: '/estado', intervencao: '/intervencoes', agendamento: '/agendamentos' }
     const body = kind === 'estado'
       ? { estado: nextState, urgencia: Number(urgency || selected.urgencia), ...(nextState === 'recusado' ? { motivoRecusa: refusalReason.trim() } : {}) }
       : kind === 'intervencao'
         ? { descricao: interventionDescription.trim() || null }
-        : { tipo: appointmentType, dataHora: new Date(appointmentDate).toISOString(), local: appointmentPlace.trim() || null }
+        : { tipo: appointmentType, dataHora: new Date(`${appointmentDay}T${appointmentTime}`).toISOString(), local: appointmentPlace.trim() || null }
     setAction(kind)
     setActionMessage(null)
     try {
@@ -248,7 +358,7 @@ export default function RequestsPage() {
       if (!response.ok) throw new Error(data.error?.message || 'Não foi possível guardar a alteração.')
       if (kind === 'estado') { setNextState(''); setRefusalReason(''); setUrgency('') }
       if (kind === 'intervencao') setInterventionDescription('')
-      if (kind === 'agendamento') { setAppointmentDate(''); setAppointmentPlace('') }
+      if (kind === 'agendamento') { setAppointmentDay(''); setAppointmentTime(''); setAppointmentPlace('') }
       setActionMessage({ type: 'success', text: data.mensagem || 'Alteração guardada.' })
       managementRef.current?.close()
       setRevision(value => value + 1)
@@ -391,7 +501,11 @@ export default function RequestsPage() {
         </section>
       </>}
     </dialog>
-    <dialog ref={managementRef} className="request-management-dialog" aria-labelledby="request-management-title" onCancel={event => { if (action) event.preventDefault() }}>
+    <dialog ref={managementRef} className="request-management-dialog" aria-labelledby="request-management-title" onCancel={event => { if (action) event.preventDefault() }} onPointerDown={event => {
+      if (action) return
+      const bounds = event.currentTarget.getBoundingClientRect()
+      if (event.clientX < bounds.left || event.clientX > bounds.right || event.clientY < bounds.top || event.clientY > bounds.bottom) event.currentTarget.close()
+    }}>
       {canManage && <>
         <div className="request-management-header"><div><span className="requests-eyebrow">PEDIDO #{selected.id_pedido}</span><h2 id="request-management-title">{managementTitles[managementTab]}</h2></div><button type="button" aria-label="Fechar janela" disabled={Boolean(action)} onClick={() => managementRef.current?.close()}>×</button></div>
         {managementTab === 'estado' && <form className="request-action-form" onSubmit={event => submitAction(event, 'estado')}>
@@ -406,7 +520,12 @@ export default function RequestsPage() {
         </form>}
         {managementTab === 'agendamento' && <form className="request-action-form" onSubmit={event => submitAction(event, 'agendamento')}>
           <label>Tipo<select value={appointmentType} onChange={event => setAppointmentType(event.target.value)}>{Object.entries(appointmentTypes).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
-          <label>Data e hora<input type="datetime-local" required value={appointmentDate} onChange={event => setAppointmentDate(event.target.value)} /></label>
+          <div className="request-date-time">
+            <div>
+              <label>Data<AppointmentCalendar value={appointmentDay} onChange={setAppointmentDay} /></label>
+              <label>Hora<AppointmentTime value={appointmentTime} onChange={setAppointmentTime} /></label>
+            </div>
+          </div>
           <label>Local<input type="text" maxLength={255} value={appointmentPlace} onChange={event => setAppointmentPlace(event.target.value)} /></label>
           <button type="submit" disabled={Boolean(action)}>Criar agendamento</button>
         </form>}
