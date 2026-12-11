@@ -234,7 +234,7 @@ test(
 );
 
 test(
-    'PATCH de recusa valida o ID e exige perfil de técnico',
+    'PATCH de recusa valida o ID e permite o perfil de administrador',
     async t => {
         const tecnico = await iniciarServidorComEstado(
             t,
@@ -261,17 +261,17 @@ test(
             'administrador'
         );
 
-        const forbidden = await administrador.recusar({
+        const permitido = await administrador.recusar({
             motivoRecusa: 'Motivo'
         });
 
-        assert.equal(forbidden.status, 403);
+        assert.equal(permitido.status, 200);
 
         assert.equal(
             administrador.queries.some(
                 query => query.sql.includes('BEGIN')
             ),
-            false
+            true
         );
     }
 );
@@ -460,7 +460,7 @@ test(
 );
 
 test(
-    'PATCH permite apenas técnicos autenticados',
+    'PATCH permite administradores autenticados',
     async t => {
         const { atualizar, queries } =
             await iniciarServidorComEstado(
@@ -473,13 +473,13 @@ test(
             estado: 'em_analise'
         });
 
-        assert.equal(response.status, 403);
+        assert.equal(response.status, 200);
 
         assert.equal(
             queries.some(
                 query => query.sql.includes('BEGIN')
             ),
-            false
+            true
         );
     }
 );

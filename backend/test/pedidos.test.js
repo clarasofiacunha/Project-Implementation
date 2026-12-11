@@ -161,6 +161,20 @@ test('rotas de pedidos aplicam autenticação, permissões, listagem, criação,
         assert.equal(response.body.pedidos.length, 5);
     });
 
+    await t.test('técnico consulta apenas os pedidos atribuídos a si', async () => {
+        const response = await request(
+            'GET',
+            '/api/pedidos?responsavel=meu',
+            tokens.tecnico
+        );
+
+        assert.equal(response.status, 200);
+        assert.deepEqual(
+            new Set(obterIds(response)),
+            new Set([pedidos[0].id_pedido, pedidos[1].id_pedido])
+        );
+    });
+
     await t.test('administrador consulta todos os pedidos', async () => {
         const response = await request('GET', '/api/pedidos', tokens.administrador);
 
@@ -201,6 +215,20 @@ test('rotas de pedidos aplicam autenticação, permissões, listagem, criação,
 
         assert.equal(response.status, 200);
         assert.deepEqual(obterIds(response), [pedidos[4].id_pedido]);
+    });
+
+    await t.test('administrador pesquisa pedidos pelo nome parcial do técnico', async () => {
+        const response = await request(
+            'GET',
+            '/api/pedidos?colaborador=T%C3%A9cnico%20Teste',
+            tokens.administrador
+        );
+
+        assert.equal(response.status, 200);
+        assert.deepEqual(
+            new Set(obterIds(response)),
+            new Set([pedidos[0].id_pedido, pedidos[1].id_pedido])
+        );
     });
 
     await t.test('apenas administradores podem filtrar pedidos por colaborador', async () => {

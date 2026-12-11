@@ -24,6 +24,7 @@ const parametrosPermitidos = new Set([
     'urgencia',
     'software_id',
     'colaborador',
+    'responsavel',
     'ordenar_por',
     'direcao'
 ]);
@@ -69,6 +70,13 @@ function validarParametros(query) {
         )
     ) {
         return 'Parâmetro colaborador inválido.';
+    }
+
+    if (
+        query.responsavel !== undefined &&
+        query.responsavel !== 'meu'
+    ) {
+        return 'Parâmetro responsavel inválido.';
     }
 
     if (
@@ -169,10 +177,24 @@ function criarRouterPedidos({ pool, authConfig }) {
                 });
             }
 
-            adicionarCondicao(
-                'colaborador.nome ILIKE ?',
-                `%${req.query.colaborador.trim()}%`
+            const pesquisaColaborador = `%${req.query.colaborador.trim()}%`;
+            valores.push(pesquisaColaborador, pesquisaColaborador);
+            condicoes.push(
+                `(colaborador.nome ILIKE $${valores.length - 1} OR tecnico.nome ILIKE $${valores.length})`
             );
+        }
+
+        if (req.query.responsavel !== undefined) {
+            if (perfil !== 'tecnico') {
+                return res.status(403).json({
+                    error: {
+                        code: 'FORBIDDEN',
+                        message: 'Sem permissões para filtrar os pedidos atribuídos.'
+                    }
+                });
+            }
+
+            adicionarCondicao('p.id_tecnico = ?', id_utilizador);
         }
 
         const where = condicoes.length > 0
@@ -250,7 +272,7 @@ function criarRouterPedidos({ pool, authConfig }) {
     router.post(
         '/:id/agendamentos',
         autenticar,
-        exigirPerfil('tecnico'),
+        exigirPerfil('tecnico', 'administrador'),
         async (req, res) => {
             const { id } = req.params;
 
@@ -416,7 +438,7 @@ function criarRouterPedidos({ pool, authConfig }) {
     router.post(
         '/:id/intervencoes',
         autenticar,
-        exigirPerfil('tecnico'),
+        exigirPerfil('tecnico', 'administrador'),
         async (req, res) => {
             const idPedido = Number(req.params.id);
 
@@ -1124,6 +1146,86 @@ function criarRouterPedidos({ pool, authConfig }) {
         }
     );
 
+    // Atribuir técnico: apenas Administradores.
+    router.patch(
+        '/:id/tecnico',
+        autenticar,
+        exigirPerfil('administrador'),
+        async (req, res) => {
+            const idPedidoValido =
+                /^[1-9]\d*$/.test(req.params.id) &&
+                Number.isSafeInteger(Number(req.params.id));
+            const { idTecnico } = req.body ?? {};
+
+            if (
+                !idPedidoValido ||
+                !Number.isSafeInteger(idTecnico) ||
+                idTecnico < 1
+            ) {
+                return res.status(400).json({
+                    error: {
+                        code: 'INVALID_INPUT',
+                        message: 'O pedido e o técnico indicados são inválidos.'
+                    }
+                });
+            }
+
+            try {
+                const tecnico = await pool.query(
+                    `SELECT id_utilizador, nome
+                    FROM utilizador
+                    WHERE id_utilizador = $1
+                      AND perfil = 'tecnico'
+                      AND ativo = TRUE`,
+                    [idTecnico]
+                );
+
+                if (tecnico.rows.length === 0) {
+                    return res.status(404).json({
+                        error: {
+                            code: 'TECHNICIAN_NOT_FOUND',
+                            message: 'O técnico indicado não existe ou está inativo.'
+                        }
+                    });
+                }
+
+                const atualizacao = await pool.query(
+                    `UPDATE pedido
+                    SET id_tecnico = $1
+                    WHERE id_pedido = $2
+                      AND estado NOT IN ('concluido', 'cancelado', 'recusado')
+                    RETURNING id_pedido, id_tecnico`,
+                    [idTecnico, Number(req.params.id)]
+                );
+
+                if (atualizacao.rows.length === 0) {
+                    return res.status(409).json({
+                        error: {
+                            code: 'PEDIDO_CANNOT_BE_ASSIGNED',
+                            message: 'Não é possível atribuir um técnico a um pedido terminado ou inexistente.'
+                        }
+                    });
+                }
+
+                return res.status(200).json({
+                    mensagem: 'Técnico atribuído com sucesso.',
+                    pedido: {
+                        ...atualizacao.rows[0],
+                        nome_tecnico: tecnico.rows[0].nome
+                    }
+                });
+            } catch (error) {
+                console.error('Erro ao atribuir técnico:', error.message);
+                return res.status(500).json({
+                    error: {
+                        code: 'INTERNAL_ERROR',
+                        message: 'Ocorreu um erro interno ao atribuir o técnico.'
+                    }
+                });
+            }
+        }
+    );
+
     // Assumir pedido: apenas Técnicos.
     router.patch(
         '/:id/responsavel',
@@ -1244,7 +1346,7 @@ function criarRouterPedidos({ pool, authConfig }) {
     router.patch(
         '/:id/estado',
         autenticar,
-        exigirPerfil('tecnico'),
+        exigirPerfil('tecnico', 'administrador'),
         async (req, res) => {
             const idPedidoValido =
                 /^[1-9]\d*$/.test(req.params.id) &&
@@ -1307,7 +1409,10 @@ function criarRouterPedidos({ pool, authConfig }) {
                     });
                 }
 
-                if (Number(rows[0].id_tecnico) !== Number(req.auth.user.id_utilizador)) {
+                if (
+                    req.auth.user.perfil !== 'administrador' &&
+                    Number(rows[0].id_tecnico) !== Number(req.auth.user.id_utilizador)
+                ) {
                     await client.query('ROLLBACK');
                     transactionStarted = false;
 
