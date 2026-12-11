@@ -9,6 +9,7 @@ import ProfilePage from '../pages/ProfilePage/ProfilePage.jsx'
 import RequestsPage from '../pages/RequestsPage/RequestsPage.jsx'
 import GestaoUtilizadores from '../pages/GestaoUtilizadores/GestaoUtilizadores.jsx'
 import ChangePasswordPage from '../pages/ChangePasswordPage/ChangePasswordPage.jsx'
+import TeamPage from '../pages/TeamPage/TeamPage.jsx'
 
 function PageContent({ path, page, user, requestId }) {
   if (path === '/new-request') return <NewRequestPage />
@@ -16,6 +17,7 @@ function PageContent({ path, page, user, requestId }) {
   if (path === '/profile') return <ProfilePage user={user} />
   if (path === '/help') return <HelpPage />
   if (path === '/users') return <GestaoUtilizadores />
+  if (path === '/team') return <TeamPage />
   if (path === '/change-password') return <ChangePasswordPage />
   return <OverviewPage path={path} page={page} user={user} />
 }
@@ -89,7 +91,7 @@ export default function PrivateLayout({ path, page, requestId }) {
       <main className="content">
         {new URLSearchParams(location.search).has('access') && <p className="notice" role="alert">Não tem permissão para aceder a esta página.</p>}
         {error && <p className="form-error" role="alert">{error}</p>}
-        <div className="page-heading">{path !== '/requests' && path !== '/my-requests' && path !== '/new-request' && path !== '/users' && !requestId && <span className="section-label">{path === '/' ? 'VISÃO GERAL' : page.title.toUpperCase()}</span>}<h1>{path === '/' ? `Olá, ${user.nome.split(' ')[0]}.` : requestId ? `Pedido #${requestId}` : page.title}</h1>{path !== '/requests' && path !== '/my-requests' && path !== '/new-request' && path !== '/users' && !requestId && <p>{path === '/' ? 'Bem-vindo à plataforma de pedidos de software.' : path === '/profile' ? 'Consulte as informações associadas à sua conta.' : path === '/help' ? 'Encontre respostas rápidas sobre a plataforma.' : path === '/change-password' ? 'Escolha uma palavra-passe que só você conheça.' : 'Esta área está preparada para futuras funcionalidades.'}</p>}</div>
+        <div className="page-heading">{path !== '/requests' && path !== '/my-requests' && path !== '/new-request' && path !== '/users' && !requestId && <span className="section-label">{path === '/' ? 'VISÃO GERAL' : page.title.toUpperCase()}</span>}<h1>{path === '/' ? `Olá, ${user.nome.split(' ')[0]}.` : requestId ? `Pedido #${requestId}` : page.title}</h1>{path !== '/requests' && path !== '/my-requests' && path !== '/new-request' && path !== '/users' && path !== '/team' && !requestId && <p>{path === '/' ? 'Bem-vindo à plataforma de pedidos de software.' : path === '/profile' ? 'Consulte as informações associadas à sua conta.' : path === '/help' ? 'Encontre respostas rápidas sobre a plataforma.' : path === '/change-password' ? 'Escolha uma palavra-passe que só você conheça.' : 'Esta área está preparada para futuras funcionalidades.'}</p>}</div>
         <PageContent path={path} page={page} user={user} requestId={requestId} />
       </main>
       <footer className="site-footer">

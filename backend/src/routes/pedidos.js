@@ -248,6 +248,56 @@ function criarRouterPedidos({ pool, authConfig }) {
     });
 
 
+    // Painel operacional da equipa: Técnicos e Administradores.
+    router.get('/equipa', autenticar, exigirPerfil('tecnico', 'administrador'), async (_req, res) => {
+        try {
+            const [resumo, equipa, porAtribuir, atividade] = await Promise.all([
+                pool.query(`SELECT estado, COUNT(*)::int AS total FROM pedido GROUP BY estado`),
+                pool.query(`
+                    SELECT u.id_utilizador, u.nome,
+                        COUNT(p.id_pedido) FILTER (WHERE p.estado IN ('pendente', 'em_analise', 'em_execucao'))::int AS pedidos_ativos,
+                        COUNT(p.id_pedido) FILTER (WHERE p.estado = 'em_execucao')::int AS em_execucao
+                    FROM utilizador u
+                    LEFT JOIN pedido p ON p.id_tecnico = u.id_utilizador
+                    WHERE u.perfil = 'tecnico' AND u.ativo = TRUE
+                    GROUP BY u.id_utilizador, u.nome
+                    ORDER BY pedidos_ativos DESC, u.nome
+                `),
+                pool.query(`
+                    SELECT p.id_pedido, p.urgencia, p.estado, software.nome AS nome_software,
+                        colaborador.nome AS nome_colaborador
+                    FROM pedido p
+                    INNER JOIN software ON software.id_software = p.id_software
+                    INNER JOIN utilizador colaborador ON colaborador.id_utilizador = p.id_colaborador
+                    WHERE p.id_tecnico IS NULL AND p.estado IN ('pendente', 'em_analise', 'em_execucao')
+                    ORDER BY p.urgencia DESC, p.data_criacao_pedido ASC
+                    LIMIT 5
+                `),
+                pool.query(`
+                    SELECT p.id_pedido, p.data_criacao_pedido AS data_hora,
+                        p.estado, software.nome AS nome_software, colaborador.nome AS nome_colaborador
+                    FROM pedido p
+                    INNER JOIN software ON software.id_software = p.id_software
+                    INNER JOIN utilizador colaborador ON colaborador.id_utilizador = p.id_colaborador
+                    ORDER BY p.data_criacao_pedido DESC
+                    LIMIT 5
+                `)
+            ]);
+
+            return res.json({
+                resumo: resumo.rows,
+                equipa: equipa.rows,
+                por_atribuir: porAtribuir.rows,
+                atividade: atividade.rows
+            });
+        } catch (error) {
+            console.error('Erro ao consultar o painel da equipa:', error.message);
+            return res.status(503).json({
+                error: { code: 'DATABASE_UNAVAILABLE', message: 'Não foi possível carregar a equipa técnica.' }
+            });
+        }
+    });
+
     // Rota que qualquer utilizador autenticado pode ver.
     router.get('/meus-pedidos', autenticar, (req, res) => {
         res.json({
