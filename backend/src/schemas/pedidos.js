@@ -13,6 +13,8 @@ const criarPedidoSchema = z.object({
         .min(1, 'A urgência mínima é 1.')
         .max(5, 'A urgência máxima é 5.'),
 
+    descricao: z.string().trim().max(5000).nullable().optional(),
+
     confirmar: z.boolean().optional()
 }).strict();
 
