@@ -8,6 +8,7 @@ RUN npm ci --omit=dev
 COPY src ./src
 COPY migrations ./migrations
 COPY scripts ./scripts
+COPY seeds ./seeds
 
 EXPOSE 3000
 

@@ -13,7 +13,8 @@ async function iniciarServidorComEstado(
     t,
     estadoInicial,
     perfil = 'tecnico',
-    responsavelId = 42
+    responsavelId = 42,
+    pedidoResponsavelId = null
 ) {
     const sessionId = randomUUID();
 
@@ -42,7 +43,7 @@ async function iniciarServidorComEstado(
                     rows: [{
                         id_pedido: 12,
                         estado: estadoInicial,
-                        id_tecnico: 17
+                        id_tecnico: pedidoResponsavelId
                     }]
                 };
             }
@@ -383,6 +384,29 @@ test(
 );
 
 test(
+    'PATCH responsável impede assumir um pedido já atribuído',
+    async t => {
+        const { assumir, queries } = await iniciarServidorComEstado(
+            t,
+            'em_analise',
+            'tecnico',
+            42,
+            17
+        );
+
+        const response = await assumir();
+
+        assert.equal(response.status, 409);
+        assert.equal(response.body.error.code, 'PEDIDO_ALREADY_ASSIGNED');
+        assert.equal(
+            queries.some(query => query.sql.includes('SET id_tecnico = $1')),
+            false
+        );
+    }
+);
+
+
+test(
     'PATCH estado exige que o técnico tenha assumido o pedido',
     async t => {
         const { atualizar, queries } = await iniciarServidorComEstado(
@@ -397,7 +421,7 @@ test(
         assert.equal(response.status, 403);
         assert.equal(
             response.body.error.code,
-            'REQUEST_NOT_ASSIGNED_TO_TECHNICIAN'
+            'REQUEST_NOT_EDITABLE'
         );
         assert.equal(
             queries.some(query => query.sql.includes('UPDATE pedido')),
@@ -460,17 +484,17 @@ test(
 );
 
 test(
-    'PATCH permite administradores autenticados',
+    'PATCH permite administradores apenas enquanto o pedido está em análise',
     async t => {
         const { atualizar, queries } =
             await iniciarServidorComEstado(
                 t,
-                'pendente',
+                'em_analise',
                 'administrador'
             );
 
         const response = await atualizar({
-            estado: 'em_analise'
+            estado: 'em_execucao'
         });
 
         assert.equal(response.status, 200);
@@ -480,6 +504,26 @@ test(
                 query => query.sql.includes('BEGIN')
             ),
             true
+        );
+    }
+);
+
+test(
+    'PATCH impede o administrador de alterar pedidos fora de análise',
+    async t => {
+        const { atualizar, queries } = await iniciarServidorComEstado(
+            t,
+            'em_execucao',
+            'administrador'
+        );
+
+        const response = await atualizar({ estado: 'concluido' });
+
+        assert.equal(response.status, 403);
+        assert.equal(response.body.error.code, 'REQUEST_NOT_EDITABLE');
+        assert.equal(
+            queries.some(query => query.sql.includes('UPDATE pedido')),
+            false
         );
     }
 );

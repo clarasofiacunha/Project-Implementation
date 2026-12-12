@@ -188,7 +188,7 @@ function criarRouterPedidos({ pool, authConfig }) {
         }
 
         if (req.query.colaborador !== undefined) {
-            if (perfil !== 'administrador') {
+            if (!['administrador', 'tecnico'].includes(perfil)) {
                 return res.status(403).json({
                     error: {
                         code: 'FORBIDDEN',
@@ -198,10 +198,8 @@ function criarRouterPedidos({ pool, authConfig }) {
             }
 
             const pesquisaColaborador = `%${req.query.colaborador.trim()}%`;
-            valores.push(pesquisaColaborador, pesquisaColaborador);
-            condicoes.push(
-                `(colaborador.nome ILIKE $${valores.length - 1} OR tecnico.nome ILIKE $${valores.length})`
-            );
+            valores.push(pesquisaColaborador);
+            condicoes.push(`colaborador.nome ILIKE $${valores.length}`);
         }
 
         if (req.query.responsavel !== undefined) {
@@ -421,6 +419,15 @@ function criarRouterPedidos({ pool, authConfig }) {
 
             const { tipo, dataHora, local = null } = resultado.data;
 
+            if (new Date(dataHora).getTime() <= Date.now()) {
+                return res.status(400).json({
+                    error: {
+                        code: 'APPOINTMENT_MUST_BE_FUTURE',
+                        message: 'A data e hora do agendamento têm de ser futuras.'
+                    }
+                });
+            }
+
             let client;
             let ownsClient = false;
             let transactionStarted = false;
@@ -436,7 +443,7 @@ function criarRouterPedidos({ pool, authConfig }) {
                 // Bloquear o pedido para evitar alterações concorrentes.
                 const resultadoPedido = await client.query(
                     `
-                    SELECT id_pedido, estado
+                    SELECT id_pedido, estado, id_tecnico
                     FROM pedido
                     WHERE id_pedido = $1
                     FOR UPDATE
@@ -458,6 +465,18 @@ function criarRouterPedidos({ pool, authConfig }) {
 
                 const pedido = resultadoPedido.rows[0];
 
+                if (Number(pedido.id_tecnico) !== Number(req.auth.user.id_utilizador)) {
+                    await client.query('ROLLBACK');
+                    transactionStarted = false;
+
+                    return res.status(403).json({
+                        error: {
+                            code: 'REQUEST_NOT_ASSIGNED_TO_TECHNICIAN',
+                            message: 'Só o técnico responsável pode criar agendamentos neste pedido.'
+                        }
+                    });
+                }
+
                 // Não permitir agendamentos para pedidos em estados terminais.
                 if (
                     ['concluido', 'cancelado', 'recusado'].includes(pedido.estado)
@@ -471,6 +490,31 @@ function criarRouterPedidos({ pool, authConfig }) {
                             message: 'Não é possível criar agendamentos para pedidos concluídos, cancelados ou recusados.'
                         }
                     });
+                }
+
+                const existentes = await client.query(
+                    `SELECT tipo, estado FROM agendamento WHERE id_pedido = $1 FOR UPDATE`,
+                    [idPedido]
+                );
+
+                const levantamento = existentes.rows.find(item => item.tipo === 'levantamento');
+
+                if (levantamento && levantamento.estado !== 'realizado') {
+                    await client.query('ROLLBACK');
+                    transactionStarted = false;
+                    return res.status(409).json({ error: { code: 'PICKUP_NOT_COMPLETED', message: 'Não é possível criar outro agendamento enquanto o levantamento não estiver realizado.' } });
+                }
+
+                if (existentes.rows.some(item => item.tipo === tipo)) {
+                    await client.query('ROLLBACK');
+                    transactionStarted = false;
+                    return res.status(409).json({ error: { code: 'APPOINTMENT_TYPE_EXISTS', message: 'Este pedido já tem um agendamento deste tipo.' } });
+                }
+
+                if (tipo === 'entrega' && !levantamento) {
+                    await client.query('ROLLBACK');
+                    transactionStarted = false;
+                    return res.status(409).json({ error: { code: 'PICKUP_NOT_COMPLETED', message: 'Só é possível agendar a entrega depois de o levantamento estar realizado.' } });
                 }
 
                 const { rows } = await client.query(
@@ -591,7 +635,7 @@ function criarRouterPedidos({ pool, authConfig }) {
 
                 const { rows: [pedido] } = await client.query(
                     `
-                    SELECT id_pedido, estado
+                    SELECT id_pedido, estado, id_tecnico
                     FROM pedido
                     WHERE id_pedido = $1
                     FOR UPDATE
@@ -607,6 +651,18 @@ function criarRouterPedidos({ pool, authConfig }) {
                         error: {
                             code: 'PEDIDO_NOT_FOUND',
                             message: 'Pedido não encontrado.'
+                        }
+                    });
+                }
+
+                if (Number(pedido.id_tecnico) !== Number(req.auth.user.id_utilizador)) {
+                    await client.query('ROLLBACK');
+                    transactionStarted = false;
+
+                    return res.status(403).json({
+                        error: {
+                            code: 'REQUEST_NOT_ASSIGNED_TO_TECHNICIAN',
+                            message: 'Só o técnico responsável pode registar intervenções neste pedido.'
                         }
                     });
                 }
@@ -636,6 +692,7 @@ function criarRouterPedidos({ pool, authConfig }) {
                         id_intervencao,
                         id_pedido,
                         data_hora,
+                        data_edicao,
                         descricao
                     `,
                     [
@@ -686,6 +743,79 @@ function criarRouterPedidos({ pool, authConfig }) {
 
 
     // Consultar detalhe de um pedido.
+    // Editar intervenção: apenas o técnico responsável pelo pedido.
+    router.patch('/:id/intervencoes/:idIntervencao', autenticar, exigirPerfil('tecnico'), async (req, res) => {
+        const idPedido = Number(req.params.id);
+        const idIntervencao = Number(req.params.idIntervencao);
+
+        if (!/^[1-9]\d*$/.test(req.params.id) || !Number.isSafeInteger(idPedido) ||
+            !/^[1-9]\d*$/.test(req.params.idIntervencao) || !Number.isSafeInteger(idIntervencao)) {
+            return res.status(400).json({ error: { code: 'INVALID_ID', message: 'Identificador inválido.' } });
+        }
+
+        const validacao = criarIntervencaoSchema.safeParse(req.body);
+        if (!validacao.success) {
+            return res.status(400).json({ error: { code: 'VALIDATION_ERROR', message: 'Dados da intervenção inválidos.', details: validacao.error.flatten() } });
+        }
+
+        let client;
+        let ownsClient = false;
+        let transactionStarted = false;
+
+        try {
+            const ligacao = await obterLigacao(pool);
+            client = ligacao.client;
+            ownsClient = ligacao.ownsClient;
+            await client.query('BEGIN');
+            transactionStarted = true;
+
+            const { rows: [intervencao] } = await client.query(
+                `SELECT i.id_intervencao, p.estado, p.id_tecnico
+                 FROM intervencao i
+                 INNER JOIN pedido p ON p.id_pedido = i.id_pedido
+                 WHERE i.id_intervencao = $1 AND i.id_pedido = $2
+                 FOR UPDATE OF i, p`,
+                [idIntervencao, idPedido]
+            );
+
+            if (!intervencao) {
+                await client.query('ROLLBACK');
+                transactionStarted = false;
+                return res.status(404).json({ error: { code: 'INTERVENTION_NOT_FOUND', message: 'Intervenção não encontrada.' } });
+            }
+
+            if (Number(intervencao.id_tecnico) !== Number(req.auth.user.id_utilizador)) {
+                await client.query('ROLLBACK');
+                transactionStarted = false;
+                return res.status(403).json({ error: { code: 'REQUEST_NOT_ASSIGNED_TO_TECHNICIAN', message: 'Só o técnico responsável pode editar intervenções.' } });
+            }
+
+            if (['concluido', 'cancelado', 'recusado'].includes(intervencao.estado)) {
+                await client.query('ROLLBACK');
+                transactionStarted = false;
+                return res.status(409).json({ error: { code: 'PEDIDO_NOT_AVAILABLE', message: 'Não é possível editar intervenções neste pedido.' } });
+            }
+
+            const { rows: [atualizada] } = await client.query(
+                `UPDATE intervencao
+                 SET descricao = $1, data_edicao = now()
+                 WHERE id_intervencao = $2 AND id_pedido = $3
+                 RETURNING id_intervencao, id_pedido, data_hora, data_edicao, descricao`,
+                [validacao.data.descricao ?? null, idIntervencao, idPedido]
+            );
+
+            await client.query('COMMIT');
+            transactionStarted = false;
+            return res.status(200).json({ mensagem: 'Intervenção editada com sucesso.', intervencao: atualizada });
+        } catch (error) {
+            if (transactionStarted && client) await client.query('ROLLBACK');
+            console.error('Erro ao editar intervenção:', error.message);
+            return res.status(500).json({ error: { code: 'INTERNAL_ERROR', message: 'Ocorreu um erro interno ao editar a intervenção.' } });
+        } finally {
+            if (ownsClient && client && typeof client.release === 'function') client.release();
+        }
+    });
+
     router.get('/:id', autenticar, async (req, res) => {
         const { id } = req.params;
         const idPedido = Number(id);
@@ -703,6 +833,19 @@ function criarRouterPedidos({ pool, authConfig }) {
         }
 
         const { perfil, id_utilizador } = req.auth.user;
+
+        // Agendamentos sem resposta até à hora marcada são recusados automaticamente.
+        await pool.query(
+            `UPDATE agendamento
+             SET estado = CASE
+                 WHEN estado = 'aceite' THEN 'realizado'::estado_agendamento
+                 ELSE 'recusado'::estado_agendamento
+             END
+             WHERE id_pedido = $1
+               AND estado IN ('agendado', 'aceite')
+               AND data_hora <= now()`,
+            [idPedido]
+        );
 
         if (!['colaborador', 'tecnico', 'administrador'].includes(perfil)) {
             return res.status(403).json({
@@ -783,6 +926,7 @@ function criarRouterPedidos({ pool, authConfig }) {
                 SELECT
                     i.id_intervencao,
                     i.data_hora,
+                    i.data_edicao,
                     i.descricao
                 FROM intervencao i
                 WHERE i.id_pedido = $1
@@ -798,9 +942,14 @@ function criarRouterPedidos({ pool, authConfig }) {
                     a.tipo,
                     a.data_hora,
                     a.local,
-                    a.estado,
+                    CASE
+                        WHEN p.estado = 'cancelado' AND a.estado IN ('agendado', 'aceite') THEN 'cancelado'::estado_agendamento
+                        WHEN p.estado = 'recusado' AND a.estado IN ('agendado', 'aceite') THEN 'recusado'::estado_agendamento
+                        ELSE a.estado
+                    END AS estado,
                     responsavel.nome AS nome_responsavel
                 FROM agendamento a
+                INNER JOIN pedido p ON p.id_pedido = a.id_pedido
                 LEFT JOIN utilizador responsavel
                     ON responsavel.id_utilizador = a.id_responsavel
                 WHERE a.id_pedido = $1
@@ -853,7 +1002,11 @@ function criarRouterPedidos({ pool, authConfig }) {
                     a.tipo,
                     a.data_hora,
                     a.local,
-                    a.estado,
+                    CASE
+                        WHEN p.estado = 'cancelado' AND a.estado IN ('agendado', 'aceite') THEN 'cancelado'::estado_agendamento
+                        WHEN p.estado = 'recusado' AND a.estado IN ('agendado', 'aceite') THEN 'recusado'::estado_agendamento
+                        ELSE a.estado
+                    END AS estado,
                     responsavel.nome AS nome_responsavel
                 FROM pedido p
                 LEFT JOIN agendamento a ON a.id_pedido = p.id_pedido
@@ -902,6 +1055,7 @@ function criarRouterPedidos({ pool, authConfig }) {
                     i.id_intervencao,
                     i.id_pedido,
                     i.data_hora,
+                    i.data_edicao,
                     i.descricao
                 FROM pedido p
                 LEFT JOIN intervencao i ON i.id_pedido = p.id_pedido
@@ -1218,6 +1372,14 @@ function criarRouterPedidos({ pool, authConfig }) {
                     });
                 }
 
+                await client.query(
+                    `UPDATE agendamento
+                     SET estado = 'cancelado'
+                     WHERE id_pedido = $1
+                       AND estado IN ('agendado', 'aceite')`,
+                    [idPedido]
+                );
+
                 await client.query('COMMIT');
                 transactionStarted = false;
 
@@ -1304,7 +1466,8 @@ function criarRouterPedidos({ pool, authConfig }) {
                     `UPDATE pedido
                     SET id_tecnico = $1
                     WHERE id_pedido = $2
-                      AND estado NOT IN ('concluido', 'cancelado', 'recusado')
+                      AND estado = 'em_analise'
+                      AND id_tecnico IS NOT NULL
                     RETURNING id_pedido, id_tecnico`,
                     [idTecnico, Number(req.params.id)]
                 );
@@ -1404,11 +1567,24 @@ function criarRouterPedidos({ pool, authConfig }) {
                     });
                 }
 
+                if (rows[0].id_tecnico !== null) {
+                    await client.query('ROLLBACK');
+                    transactionStarted = false;
+
+                    return res.status(409).json({
+                        error: {
+                            code: 'PEDIDO_ALREADY_ASSIGNED',
+                            message: 'Este pedido já foi assumido por outro técnico.'
+                        }
+                    });
+                }
+
                 const atualizacao = await client.query(
                     `
                     UPDATE pedido
                     SET id_tecnico = $1
                     WHERE id_pedido = $2
+                      AND id_tecnico IS NULL
                     RETURNING id_pedido, id_tecnico
                     `,
                     [idTecnico, idPedido]
@@ -1521,16 +1697,17 @@ function criarRouterPedidos({ pool, authConfig }) {
                 }
 
                 if (
-                    req.auth.user.perfil !== 'administrador' &&
-                    Number(rows[0].id_tecnico) !== Number(req.auth.user.id_utilizador)
+                    (req.auth.user.perfil === 'administrador' && rows[0].estado !== 'em_analise') ||
+                    (req.auth.user.perfil !== 'administrador' &&
+                        Number(rows[0].id_tecnico) !== Number(req.auth.user.id_utilizador))
                 ) {
                     await client.query('ROLLBACK');
                     transactionStarted = false;
 
                     return res.status(403).json({
                         error: {
-                            code: 'REQUEST_NOT_ASSIGNED_TO_TECHNICIAN',
-                            message: 'Assume o pedido antes de alterar o estado.'
+                            code: 'REQUEST_NOT_EDITABLE',
+                            message: 'Só o técnico responsável pode alterar este pedido; o administrador só o pode alterar enquanto estiver em análise.'
                         }
                     });
                 }
@@ -1590,6 +1767,16 @@ function criarRouterPedidos({ pool, authConfig }) {
                             message: 'O pedido foi alterado por outra operação.'
                         }
                     });
+                }
+
+                if (alteracoes.estado === 'recusado') {
+                    await client.query(
+                        `UPDATE agendamento
+                         SET estado = 'recusado'
+                         WHERE id_pedido = $1
+                           AND estado IN ('agendado', 'aceite')`,
+                        [idPedido]
+                    );
                 }
 
                 await client.query('COMMIT');

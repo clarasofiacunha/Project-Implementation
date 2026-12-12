@@ -243,11 +243,17 @@ rotas nem define onde guardar o token. Usar HTTPS fora do ambiente local.
 
 ### Atualizacao do estado dos pedidos
 
-`PATCH /pedidos/:id/estado` permite a tecnicos e administradores atualizar o
+`PATCH /pedidos/:id/estado` permite ao técnico responsável, ou ao administrador
+enquanto o pedido estiver em análise, atualizar o
 estado de um pedido autenticado com Bearer. O corpo aceita `estado` e,
 obrigatoriamente ao recusar, `motivoRecusa`. A API rejeita campos adicionais,
 incluindo `data_conclusao`, que e definida pelo servidor quando o pedido passa
 a `concluido`.
+
+Um técnico só pode assumir um pedido sem responsável. Depois de assumido, o
+responsável deixa de poder ser trocado por técnicos; o administrador só pode
+alterá-lo enquanto o pedido estiver em `em_analise`. Intervenções e
+agendamentos podem ser registados apenas pelo técnico responsável pelo pedido.
 
 As transicoes permitidas sao `pendente` para `em_analise` ou `cancelado`,
 `em_analise` para `em_execucao` ou `recusado`, e `em_execucao` para `concluido`.
