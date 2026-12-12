@@ -80,7 +80,6 @@ export default function PrivateLayout({ path, page, requestId }) {
               </button>
               {menuOpen && <nav id="account-dropdown" className="account-dropdown" aria-label="Conta">
                 <a href="/profile" aria-current={path === '/profile' ? 'page' : undefined}>{routes['/profile'].title}</a>
-                <a href="/change-password" aria-current={path === '/change-password' ? 'page' : undefined}>{routes['/change-password'].title}</a>
                 {roleLinks.map(href => <a href={href} key={href} aria-current={path === href ? 'page' : undefined}>{routes[href].title}</a>)}
                 <button type="button" onClick={signOut} disabled={busy}>{busy ? 'A terminar sessão…' : 'Terminar sessão'}</button>
               </nav>}
@@ -91,7 +90,7 @@ export default function PrivateLayout({ path, page, requestId }) {
       <main className="content">
         {new URLSearchParams(location.search).has('access') && <p className="notice" role="alert">Não tem permissão para aceder a esta página.</p>}
         {error && <p className="form-error" role="alert">{error}</p>}
-        <div className="page-heading">{path !== '/requests' && path !== '/my-requests' && path !== '/new-request' && path !== '/users' && !requestId && <span className="section-label">{path === '/' ? 'VISÃO GERAL' : page.title.toUpperCase()}</span>}<h1>{path === '/' ? `Olá, ${user.nome.split(' ')[0]}.` : requestId ? `Pedido #${requestId}` : page.title}</h1>{path !== '/requests' && path !== '/my-requests' && path !== '/new-request' && path !== '/users' && path !== '/team' && !requestId && <p>{path === '/' ? 'Bem-vindo à plataforma de pedidos de software.' : path === '/profile' ? 'Consulte as informações associadas à sua conta.' : path === '/help' ? 'Encontre respostas rápidas sobre a plataforma.' : path === '/change-password' ? 'Escolha uma palavra-passe que só você conheça.' : 'Esta área está preparada para futuras funcionalidades.'}</p>}</div>
+        <div className="page-heading"><h1>{path === '/' ? `Olá, ${user.nome.split(' ')[0]}.` : requestId ? `Pedido #${requestId}` : page.title}</h1></div>
         <PageContent path={path} page={page} user={user} requestId={requestId} />
       </main>
       <footer className="site-footer">
