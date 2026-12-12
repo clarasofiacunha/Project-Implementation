@@ -25,6 +25,8 @@ const parametrosPermitidos = new Set([
     'software_id',
     'colaborador',
     'responsavel',
+    'atribuicao',
+    'tecnico_id',
     'ordenar_por',
     'direcao'
 ]);
@@ -77,6 +79,24 @@ function validarParametros(query) {
         query.responsavel !== 'meu'
     ) {
         return 'Parâmetro responsavel inválido.';
+    }
+
+    if (
+        query.atribuicao !== undefined &&
+        !['por_atribuir', 'meus', 'outros'].includes(query.atribuicao)
+    ) {
+        return 'Parâmetro atribuicao inválido.';
+    }
+
+    if (
+        query.tecnico_id !== undefined &&
+        (
+            typeof query.tecnico_id !== 'string' ||
+            !/^[1-9]\d*$/.test(query.tecnico_id) ||
+            !Number.isSafeInteger(Number(query.tecnico_id))
+        )
+    ) {
+        return 'Parâmetro tecnico_id inválido.';
     }
 
     if (
@@ -195,6 +215,47 @@ function criarRouterPedidos({ pool, authConfig }) {
             }
 
             adicionarCondicao('p.id_tecnico = ?', id_utilizador);
+        }
+
+        if (req.query.atribuicao !== undefined) {
+            if (!['tecnico', 'administrador'].includes(perfil)) {
+                return res.status(403).json({
+                    error: {
+                        code: 'FORBIDDEN',
+                        message: 'Sem permissões para filtrar a atribuição dos pedidos.'
+                    }
+                });
+            }
+
+            if (req.query.atribuicao === 'por_atribuir') {
+                condicoes.push('p.id_tecnico IS NULL');
+                condicoes.push("p.estado IN ('pendente', 'em_analise', 'em_execucao')");
+            } else if (perfil !== 'tecnico') {
+                return res.status(403).json({
+                    error: {
+                        code: 'FORBIDDEN',
+                        message: 'Este filtro de atribuição é exclusivo de técnicos.'
+                    }
+                });
+            } else if (req.query.atribuicao === 'meus') {
+                adicionarCondicao('p.id_tecnico = ?', id_utilizador);
+            } else {
+                adicionarCondicao('p.id_tecnico <> ?', id_utilizador);
+                condicoes.push('p.id_tecnico IS NOT NULL');
+            }
+        }
+
+        if (req.query.tecnico_id !== undefined) {
+            if (!['tecnico', 'administrador'].includes(perfil)) {
+                return res.status(403).json({
+                    error: {
+                        code: 'FORBIDDEN',
+                        message: 'Sem permissões para filtrar pedidos por técnico.'
+                    }
+                });
+            }
+
+            adicionarCondicao('p.id_tecnico = ?', Number(req.query.tecnico_id));
         }
 
         const where = condicoes.length > 0

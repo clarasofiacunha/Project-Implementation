@@ -175,6 +175,20 @@ test('rotas de pedidos aplicam autenticação, permissões, listagem, criação,
         );
     });
 
+    await t.test('técnico filtra pedidos sem responsável', async () => {
+        const response = await request(
+            'GET',
+            '/api/pedidos?atribuicao=por_atribuir',
+            tokens.tecnico
+        );
+
+        assert.equal(response.status, 200);
+        assert.deepEqual(
+            new Set(obterIds(response)),
+            new Set([pedidos[4].id_pedido])
+        );
+    });
+
     await t.test('administrador consulta todos os pedidos', async () => {
         const response = await request('GET', '/api/pedidos', tokens.administrador);
 
