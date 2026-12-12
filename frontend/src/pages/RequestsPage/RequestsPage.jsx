@@ -3,7 +3,7 @@ import { useAuth } from '../../auth/AuthContext.jsx'
 
 const api = import.meta.env.VITE_API_URL || ''
 const pageSize = 10
-const emptyFilters = { estado: '', urgencia: '', software_id: '', colaborador: '' }
+const emptyFilters = { estado: '', urgencia: '', software_id: '', colaborador: '', atribuicao: '', tecnico_id: '' }
 const states = {
   pendente: 'Pendente',
   em_analise: 'Em análise',
@@ -169,14 +169,20 @@ function AppointmentCalendar({ value, onChange }) {
   </div>
 }
 
-export default function RequestsPage({ onlyMine = false }) {
+export default function RequestsPage({ id, onlyMine = false }) {
   const { token, user } = useAuth()
-  const [filters, setFilters] = useState(() => onlyMine ? { ...emptyFilters, responsavel: 'meu' } : emptyFilters)
+  const [filters, setFilters] = useState(() => {
+    const params = new URLSearchParams(location.search)
+    const queryFilters = Object.fromEntries(Object.keys(emptyFilters)
+      .map(name => [name, params.get(name) || ''])
+      .filter(([, value]) => value))
+    return { ...emptyFilters, ...(onlyMine ? { responsavel: 'meu' } : {}), ...queryFilters }
+  })
   const [software, setSoftware] = useState([])
   const [softwareError, setSoftwareError] = useState(false)
   const [requests, setRequests] = useState([])
   const [status, setStatus] = useState('loading')
-  const [selectedId, setSelectedId] = useState(null)
+  const [selectedId, setSelectedId] = useState(() => id ? Number(id) : null)
   const [selectedRequest, setSelectedRequest] = useState(null)
   const [detailStatus, setDetailStatus] = useState('idle')
   const [appointments, setAppointments] = useState([])
@@ -203,11 +209,17 @@ export default function RequestsPage({ onlyMine = false }) {
   const [technicians, setTechnicians] = useState([])
   const [techniciansStatus, setTechniciansStatus] = useState('idle')
   const [assignedTechnician, setAssignedTechnician] = useState('')
+  const [filterToast, setFilterToast] = useState('')
+  const [filterToastLeaving, setFilterToastLeaving] = useState(false)
   const detailRef = useRef(null)
   const managementRef = useRef(null)
   const cancelDialogRef = useRef(null)
   const technicianDialogRef = useRef(null)
   const cancelBusyRef = useRef(false)
+
+  useEffect(() => {
+    setSelectedId(id ? Number(id) : null)
+  }, [id])
 
   useEffect(() => {
     const controller = new AbortController()
@@ -240,7 +252,9 @@ export default function RequestsPage({ onlyMine = false }) {
       })
       .then(data => {
         if (!Array.isArray(data.pedidos)) throw new Error('Resposta inválida')
-        setRequests(data.pedidos)
+        setRequests(filters.atribuicao === 'por_atribuir'
+          ? data.pedidos.filter(request => request.id_tecnico == null && ['pendente', 'em_analise', 'em_execucao'].includes(request.estado))
+          : data.pedidos)
         setStatus('ready')
       })
       .catch(error => { if (error.name !== 'AbortError') setStatus('error') })
@@ -254,6 +268,29 @@ export default function RequestsPage({ onlyMine = false }) {
   const canAssignTechnician = user?.perfil === 'administrador' && selected && !['concluido', 'cancelado', 'recusado'].includes(selected.estado)
   const hasFilters = Object.entries(filters).some(([name, value]) => name !== 'responsavel' && Boolean(value))
   const showsTechnician = !onlyMine && ['administrador', 'tecnico'].includes(user?.perfil)
+  const technicianFilterName = new URLSearchParams(location.search).get('tecnico')
+  const activeStates = ['pendente', 'em_analise', 'em_execucao']
+  const totalBy = predicate => requests.filter(predicate).length
+  const kpis = user?.perfil === 'administrador'
+    ? [
+        { label: 'Por atribuir', value: totalBy(request => request.id_tecnico == null && activeStates.includes(request.estado)), filter: { atribuicao: 'por_atribuir' } },
+        { label: 'Em execução', value: totalBy(request => request.estado === 'em_execucao'), filter: { estado: 'em_execucao' } },
+        { label: 'Urgência 5', value: totalBy(request => request.urgencia === 5 && activeStates.includes(request.estado)), filter: { urgencia: '5' } },
+        { label: 'Concluídos', value: totalBy(request => request.estado === 'concluido'), filter: { estado: 'concluido' } },
+      ]
+    : user?.perfil === 'tecnico'
+      ? [
+          { label: 'Por atribuir', value: totalBy(request => request.id_tecnico == null && activeStates.includes(request.estado)), filter: { atribuicao: 'por_atribuir' } },
+          { label: 'Os meus ativos', value: totalBy(request => Number(request.id_tecnico) === Number(user.id_utilizador) && activeStates.includes(request.estado)), mine: true },
+          { label: 'Em execução', value: totalBy(request => request.estado === 'em_execucao'), filter: { estado: 'em_execucao' } },
+          { label: 'Urgência 5', value: totalBy(request => request.urgencia === 5 && activeStates.includes(request.estado)), filter: { urgencia: '5' } },
+        ]
+      : [
+          { label: 'Pendentes', value: totalBy(request => request.estado === 'pendente'), filter: { estado: 'pendente' } },
+          { label: 'Em análise', value: totalBy(request => request.estado === 'em_analise'), filter: { estado: 'em_analise' } },
+          { label: 'Em execução', value: totalBy(request => request.estado === 'em_execucao'), filter: { estado: 'em_execucao' } },
+          { label: 'Concluídos', value: totalBy(request => request.estado === 'concluido'), filter: { estado: 'concluido' } },
+        ]
   const pageCount = Math.ceil(requests.length / pageSize)
   const pageStart = (page - 1) * pageSize
   const visibleRequests = requests.slice(pageStart, pageStart + pageSize)
@@ -333,6 +370,21 @@ export default function RequestsPage({ onlyMine = false }) {
     }
   }, [actionMessage])
 
+  useEffect(() => {
+    if (!filters.tecnico_id) return undefined
+    setFilterToastLeaving(false)
+    setFilterToast(`A mostrar pedidos atribuídos a ${technicianFilterName || 'técnico selecionado'}.`)
+    const leaveTimer = window.setTimeout(() => setFilterToastLeaving(true), 3600)
+    const closeTimer = window.setTimeout(() => {
+      setFilterToast('')
+      setFilterToastLeaving(false)
+    }, 4000)
+    return () => {
+      window.clearTimeout(leaveTimer)
+      window.clearTimeout(closeTimer)
+    }
+  }, [filters.tecnico_id, technicianFilterName])
+
   function showActionMessage(message) {
     setActionMessageLeaving(false)
     setActionMessage(message)
@@ -359,6 +411,10 @@ export default function RequestsPage({ onlyMine = false }) {
     setInterventionStatus('loading')
     setShowAllInterventions(false)
     setSelectedId(id)
+    if (location.pathname !== `/requests/${id}`) {
+      window.history.pushState({}, '', `/requests/${id}${location.search}`)
+      window.dispatchEvent(new PopStateEvent('popstate'))
+    }
   }
 
   async function cancelRequest() {
@@ -502,12 +558,26 @@ export default function RequestsPage({ onlyMine = false }) {
   }
 
   function clearFilters() {
+    window.history.replaceState({}, '', location.pathname)
     setFilters(onlyMine ? { ...emptyFilters, responsavel: 'meu' } : { ...emptyFilters })
     setStatus('loading')
     setSelectedId(null)
     setSelectedRequest(null)
     setDetailStatus('idle')
     setPage(1)
+  }
+
+  function applyKpiFilter(kpi) {
+    if (kpi.mine) {
+      window.location.assign('/my-requests')
+      return
+    }
+    setSelectedId(null)
+    setSelectedRequest(null)
+    setDetailStatus('idle')
+    setPage(1)
+    setStatus('loading')
+    setFilters({ ...emptyFilters, ...kpi.filter })
   }
 
   function changePage(nextPage) {
@@ -517,7 +587,9 @@ export default function RequestsPage({ onlyMine = false }) {
     setDetailStatus('idle')
   }
 
-  return <section className="requests-card">
+  return <>
+    {!onlyMine && status === 'ready' && <div className="requests-kpis requests-kpis-page" aria-label="Indicadores dos pedidos">{kpis.map(kpi => <button key={kpi.label} type="button" onClick={() => applyKpiFilter(kpi)}><span>{kpi.label}</span><strong>{kpi.value}</strong></button>)}</div>}
+    <section className="requests-card">
     <div className="requests-intro">
       <h2>{onlyMine ? 'Os meus pedidos' : 'Lista de pedidos'}</h2>
       {status === 'ready' && <span className="requests-count">{requests.length} {requests.length === 1 ? 'pedido' : 'pedidos'}</span>}
@@ -530,6 +602,13 @@ export default function RequestsPage({ onlyMine = false }) {
           {Object.entries(states).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
         </select>
       </label>
+      {user?.perfil === 'tecnico' && !onlyMine && <label>Atribuição
+        <select value={filters.atribuicao} onChange={event => changeFilter('atribuicao', event.target.value)}>
+          <option value="">Todos os pedidos</option>
+          <option value="por_atribuir">Por atribuir</option>
+          <option value="outros">Atribuídos a outro técnico</option>
+        </select>
+      </label>}
       <label>Urgência
         <select value={filters.urgencia} onChange={event => changeFilter('urgencia', event.target.value)}>
           <option value="">Todas</option>
@@ -575,6 +654,10 @@ export default function RequestsPage({ onlyMine = false }) {
       setSelectedId(null)
       setSelectedRequest(null)
       setDetailStatus('idle')
+      if (/^\/requests\/[1-9]\d*$/.test(location.pathname)) {
+        window.history.pushState({}, '', `/requests${location.search}`)
+        window.dispatchEvent(new PopStateEvent('popstate'))
+      }
     }} onPointerDown={event => {
       const bounds = event.currentTarget.getBoundingClientRect()
       if (event.clientX < bounds.left || event.clientX > bounds.right || event.clientY < bounds.top || event.clientY > bounds.bottom) event.currentTarget.close()
@@ -674,5 +757,7 @@ export default function RequestsPage({ onlyMine = false }) {
         {actionMessage?.type === 'error' && <p className={`request-action-message${actionMessageLeaving ? ' request-action-message-leaving' : ''}`} role="alert">{actionMessage.text}</p>}
       </>}
     </dialog>
-  </section>
+    </section>
+    {filterToast && <p className={`request-action-message${filterToastLeaving ? ' request-action-message-leaving' : ''}`} role="status">{filterToast}</p>}
+  </>
 }

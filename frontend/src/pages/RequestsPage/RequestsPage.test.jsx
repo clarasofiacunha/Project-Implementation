@@ -34,7 +34,7 @@ function json(body, status = 200) {
 function mockApi(detail, onRequest = () => json({})) {
   global.fetch = vi.fn((url, options = {}) => {
     if (url.endsWith('/software')) return Promise.resolve(json({ software: [] }))
-    if (url === '/api/pedidos' || url === '/api/pedidos?responsavel=meu') return Promise.resolve(json({ pedidos: [detail] }))
+    if (url === '/api/pedidos' || url.startsWith('/api/pedidos?')) return Promise.resolve(json({ pedidos: [detail] }))
     if (url === `/api/pedidos/${detail.id_pedido}`) {
       return Promise.resolve(json({ pedido: detail, intervencoes: [], agendamentos: [] }))
     }
@@ -143,6 +143,19 @@ describe('RequestsPage', () => {
       '/api/pedidos?responsavel=meu',
       expect.objectContaining({ headers: { Authorization: 'Bearer token-de-teste' } }),
     )
+  })
+
+  test('permite ao técnico filtrar pedidos por atribuição', async () => {
+    mockApi(request)
+
+    render(<RequestsPage />)
+    await screen.findByText('Microsoft 365')
+    fireEvent.change(screen.getByLabelText('Atribuição'), { target: { value: 'por_atribuir' } })
+
+    await waitFor(() => expect(global.fetch).toHaveBeenCalledWith(
+      '/api/pedidos?atribuicao=por_atribuir',
+      expect.objectContaining({ headers: { Authorization: 'Bearer token-de-teste' } }),
+    ))
   })
 
   test('permite ao administrador atribuir o pedido a um técnico ativo', async () => {
