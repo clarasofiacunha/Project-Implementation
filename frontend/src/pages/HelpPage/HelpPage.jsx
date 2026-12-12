@@ -2,8 +2,8 @@ import { useAuth } from '../../auth/AuthContext.jsx'
 
 const roleHelp = [
   { role: 'colaborador', title: 'Sou colaborador', items: ['Criar um pedido de software.', 'Acompanhar o estado dos seus pedidos.', 'Cancelar um pedido enquanto está pendente.'] },
-  { role: 'tecnico', title: 'Sou técnico', items: ['Encontrar pedidos por atribuir.', 'Assumir pedidos e atualizar o respetivo estado.', 'Registar intervenções e agendamentos.'] },
-  { role: 'administrador', title: 'Sou administrador', items: ['Atribuir ou alterar o técnico responsável.', 'Gerir contas de utilizador.', 'Acompanhar a distribuição de trabalho da equipa.'] },
+  { role: 'tecnico', title: 'Sou técnico', items: ['Encontrar pedidos por atribuir.', 'Assumir pedidos, atualizar o respetivo estado e registar intervenções e agendamentos.'] },
+  { role: 'administrador', title: 'Sou administrador', items: ['Alterar o técnico responsável enquanto o pedido está em análise.', 'Gerir contas de utilizador.', 'Acompanhar a distribuição de trabalho da equipa.'] },
 ]
 
 export default function HelpPage() {
@@ -21,7 +21,7 @@ export default function HelpPage() {
     <section className="help-section"><div className="help-section-heading"><span className="card-kicker">O SEU PERFIL</span><h2>O que pode fazer?</h2></div><div className="help-role-grid help-role-current"><article className="current"><span>{currentRole.role.toUpperCase()}</span><h3>{currentRole.title}</h3><ul>{currentRole.items.map(text => <li key={text}>{text}</li>)}</ul></article></div><p className="help-permissions-note">As funcionalidades disponíveis dependem do seu perfil de acesso.</p></section>
     <section className="help-section"><div className="help-section-heading"><span className="card-kicker">PERGUNTAS FREQUENTES</span><h2>Estados e gestão dos pedidos</h2></div><div className="help-list">
       <details><summary>O que significam os estados do pedido?</summary><p>Pendente é um pedido novo; em análise está a ser avaliado; em execução está em tratamento; concluído terminou com sucesso. Pedidos cancelados ou recusados não voltam a ser tratados.</p></details>
-      <details><summary>Como é atribuído um pedido a um técnico?</summary><p>Um técnico pode assumir um pedido ativo. Um administrador também pode atribuir ou alterar o técnico responsável a qualquer pedido ativo.</p></details>
+      <details><summary>Como é atribuído um pedido a um técnico?</summary><p>Um técnico assume um pedido que ainda não tenha responsável. Depois de assumido, nenhum outro técnico o pode assumir. O administrador só pode alterar o responsável enquanto o pedido estiver em análise.</p></details>
       <details><summary>Porque não consigo alterar um pedido?</summary><p>Os pedidos concluídos, cancelados e recusados ficam bloqueados. Para os restantes, as ações disponíveis dependem do seu perfil e da responsabilidade pelo pedido.</p></details>
       <details><summary>O que acontece quando um pedido é recusado?</summary><p>O técnico ou administrador indica o motivo da recusa, que fica visível nos detalhes do pedido para o colaborador.</p></details>
     </div></section>

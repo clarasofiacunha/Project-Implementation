@@ -67,7 +67,7 @@ describe('RequestsPage', () => {
 
     render(<RequestsPage />)
     await openRequest()
-    fireEvent.click(screen.getByRole('button', { name: 'Cancelar pedido' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Cancelar pedido' }))
 
     expect(screen.getByRole('heading', { name: 'Cancelar pedido?' })).toBeInTheDocument()
     expect(global.fetch).not.toHaveBeenCalledWith('/api/pedidos/1/cancelar', expect.anything())
@@ -95,7 +95,7 @@ describe('RequestsPage', () => {
     await waitFor(() => expect(screen.getByText('Estado do pedido atualizado com sucesso.')).toBeInTheDocument())
   })
 
-  test('permite assumir um pedido atribuído a outro técnico', async () => {
+  test('não permite assumir um pedido atribuído a outro técnico', async () => {
     const assignedToAnother = { ...request, id_tecnico: 17, nome_tecnico: 'Outra Técnica' }
     mockApi(assignedToAnother, (url, options) => {
       expect(url).toBe('/api/pedidos/1/responsavel')
@@ -105,9 +105,7 @@ describe('RequestsPage', () => {
 
     render(<RequestsPage />)
     await openRequest()
-    fireEvent.click(await screen.findByRole('button', { name: 'Assumir pedido' }))
-
-    await waitFor(() => expect(screen.getByText('Pedido assumido com sucesso.')).toBeInTheDocument())
+    expect(screen.queryByRole('button', { name: 'Assumir pedido' })).not.toBeInTheDocument()
   })
 
   test('permite ao administrador filtrar pedidos por colaborador', async () => {
@@ -116,7 +114,7 @@ describe('RequestsPage', () => {
 
     render(<RequestsPage />)
     await screen.findByText('Microsoft 365')
-    fireEvent.change(screen.getByLabelText('Colaborador ou técnico'), { target: { value: 'Colaborador Teste' } })
+    fireEvent.change(screen.getByLabelText('Colaborador'), { target: { value: 'Colaborador Teste' } })
 
     await waitFor(() => expect(global.fetch).toHaveBeenCalledWith(
       '/api/pedidos?colaborador=Colaborador+Teste',
@@ -124,12 +122,13 @@ describe('RequestsPage', () => {
     ))
   })
 
-  test('não mostra o filtro de colaborador a perfis não administrativos', async () => {
+  test('não mostra o filtro de colaborador ao próprio colaborador', async () => {
+    authState.user = { id_utilizador: 7, perfil: 'colaborador', nome: 'Colaborador Teste' }
     mockApi(request)
 
     render(<RequestsPage />)
 
-    expect(screen.queryByLabelText('Colaborador ou técnico')).not.toBeInTheDocument()
+    expect(screen.queryByLabelText('Colaborador')).not.toBeInTheDocument()
   })
 
   test('mostra os pedidos atribuídos ao técnico na lista própria sem a coluna de técnico', async () => {
