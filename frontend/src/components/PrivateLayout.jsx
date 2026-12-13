@@ -10,6 +10,7 @@ import RequestsPage from '../pages/RequestsPage/RequestsPage.jsx'
 import GestaoUtilizadores from '../pages/GestaoUtilizadores/GestaoUtilizadores.jsx'
 import ChangePasswordPage from '../pages/ChangePasswordPage/ChangePasswordPage.jsx'
 import TeamPage from '../pages/TeamPage/TeamPage.jsx'
+import SchedulePage from '../pages/SchedulePage/SchedulePage.jsx'
 import AppointmentNotices from './AppointmentNotices.jsx'
 
 function PageContent({ path, page, user, requestId }) {
@@ -19,6 +20,7 @@ function PageContent({ path, page, user, requestId }) {
   if (path === '/help') return <HelpPage />
   if (path === '/users') return <GestaoUtilizadores />
   if (path === '/team') return <TeamPage />
+  if (path === '/schedule') return <SchedulePage />
   if (path === '/change-password') return <ChangePasswordPage />
   return <OverviewPage path={path} page={page} user={user} />
 }
