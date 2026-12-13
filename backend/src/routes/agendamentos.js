@@ -8,6 +8,100 @@ function criarRouterAgendamentos({ pool, authConfig }) {
     const autenticar = createAuthenticate({ pool, authConfig });
     const exigirPerfil = criarExigirPerfil();
 
+    // Avisos do colaborador: derivados dos agendamentos atuais, sem persistir
+    // notificações ou leituras na base de dados.
+    router.get('/meus/avisos', autenticar, exigirPerfil('colaborador'), async (req, res) => {
+        try {
+            const { rows } = await pool.query(
+                `SELECT a.id_agendamento, a.id_pedido, a.tipo, a.data_hora, a.estado,
+                        s.nome AS nome_software
+                 FROM agendamento a
+                 INNER JOIN pedido p ON p.id_pedido = a.id_pedido
+                 INNER JOIN software s ON s.id_software = p.id_software
+                 WHERE p.id_colaborador = $1
+                   AND a.estado IN ('agendado', 'aceite')
+                   AND a.data_hora >= now()
+                 ORDER BY a.data_hora ASC, a.id_agendamento ASC`,
+                [req.auth.user.id_utilizador]
+            );
+
+            return res.json({ agendamentos: rows });
+        } catch (erro) {
+            console.error('Erro ao consultar avisos de agendamentos:', erro.message);
+            return res.status(503).json({ error: 'Não foi possível consultar os avisos de agendamentos.' });
+        }
+    });
+
+    // Calendário pessoal do técnico. Esta listagem é apenas de consulta e nunca
+    // devolve agendamentos atribuídos a outro técnico.
+    router.get('/meus', autenticar, exigirPerfil('tecnico', 'administrador'), async (req, res) => {
+        const isAdmin = req.auth.user.perfil === 'administrador';
+        const technicianFilter = req.query.tecnico_id;
+
+        if (technicianFilter !== undefined && (!isAdmin || !/^\d+$/.test(technicianFilter) || Number(technicianFilter) <= 0)) {
+            return res.status(400).json({ error: 'Técnico inválido.' });
+        }
+
+        const tecnicoId = isAdmin && technicianFilter !== undefined
+            ? Number(technicianFilter)
+            : req.auth.user.id_utilizador;
+        const scopeSql = isAdmin && technicianFilter === undefined
+            ? 'p.id_tecnico IS NOT NULL'
+            : 'p.id_tecnico = $1';
+        const queryParams = isAdmin && technicianFilter === undefined ? [] : [tecnicoId];
+
+        try {
+            // Mantém os estados apresentados no calendário sincronizados mesmo
+            // quando o técnico não abre o detalhe do pedido.
+            await pool.query(
+                `UPDATE agendamento a
+                 SET estado = CASE
+                     WHEN a.estado = 'aceite' THEN 'realizado'::estado_agendamento
+                     ELSE 'recusado'::estado_agendamento
+                 END
+                 FROM pedido p
+                 WHERE p.id_pedido = a.id_pedido
+                   AND ${scopeSql}
+                   AND a.estado IN ('agendado', 'aceite')
+                   AND a.data_hora <= now()`,
+                queryParams
+            );
+
+            const { rows } = await pool.query(
+                `SELECT
+                    a.id_agendamento,
+                    a.id_pedido,
+                    p.id_tecnico,
+                    a.tipo,
+                    a.data_hora,
+                    a.local,
+                    CASE
+                        WHEN p.estado = 'cancelado' AND a.estado IN ('agendado', 'aceite') THEN 'cancelado'::estado_agendamento
+                        WHEN p.estado = 'recusado' AND a.estado IN ('agendado', 'aceite') THEN 'recusado'::estado_agendamento
+                        ELSE a.estado
+                    END AS estado,
+                    p.estado AS estado_pedido,
+                    t.nome AS nome_tecnico,
+                    s.nome AS nome_software,
+                    c.nome AS nome_colaborador,
+                    c.setor AS setor_colaborador
+                 FROM agendamento a
+                 INNER JOIN pedido p ON p.id_pedido = a.id_pedido
+                 INNER JOIN utilizador t ON t.id_utilizador = p.id_tecnico
+                 INNER JOIN software s ON s.id_software = p.id_software
+                 INNER JOIN utilizador c ON c.id_utilizador = p.id_colaborador
+                 WHERE ${scopeSql}
+                 ORDER BY a.data_hora ASC, a.id_agendamento ASC`,
+                queryParams
+            );
+
+            return res.json({ agendamentos: rows });
+        } catch (erro) {
+            console.error('Erro ao consultar o calendário do técnico:', erro.message);
+            return res.status(503).json({ error: 'Não foi possível consultar os agendamentos.' });
+        }
+    });
+
     // PATCH /agendamentos/:id
     router.patch('/:id',
         autenticar,
