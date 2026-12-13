@@ -10,6 +10,7 @@ import RequestsPage from '../pages/RequestsPage/RequestsPage.jsx'
 import GestaoUtilizadores from '../pages/GestaoUtilizadores/GestaoUtilizadores.jsx'
 import ChangePasswordPage from '../pages/ChangePasswordPage/ChangePasswordPage.jsx'
 import TeamPage from '../pages/TeamPage/TeamPage.jsx'
+import AppointmentNotices from './AppointmentNotices.jsx'
 
 function PageContent({ path, page, user, requestId }) {
   if (path === '/new-request') return <NewRequestPage />
@@ -23,7 +24,7 @@ function PageContent({ path, page, user, requestId }) {
 }
 
 export default function PrivateLayout({ path, page, requestId }) {
-  const { user, logout } = useAuth()
+  const { user, token, logout } = useAuth()
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
   const [menuOpen, setMenuOpen] = useState(false)
@@ -90,6 +91,7 @@ export default function PrivateLayout({ path, page, requestId }) {
       <main className="content">
         {new URLSearchParams(location.search).has('access') && <p className="notice" role="alert">Não tem permissão para aceder a esta página.</p>}
         {error && <p className="form-error" role="alert">{error}</p>}
+        <AppointmentNotices token={token} profile={user.perfil} pageKey={`${path}:${requestId || ''}`} />
         <div className="page-heading"><h1>{path === '/' ? `Olá, ${user.nome.split(' ')[0]}.` : requestId ? `Pedido #${requestId}` : page.title}</h1></div>
         <PageContent path={path} page={page} user={user} requestId={requestId} />
       </main>
