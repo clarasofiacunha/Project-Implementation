@@ -535,6 +535,7 @@ export default function RequestsPage({ id, onlyMine = false }) {
       if (!response.ok) throw new Error(data?.error || 'Não foi possível responder ao agendamento.')
       showActionMessage({ type: 'success', text: estado === 'aceite' ? 'Agendamento aceite.' : 'Agendamento recusado.' })
       setRevision(value => value + 1)
+      window.dispatchEvent(new Event('appointment-notices:update'))
     } catch (error) {
       showActionMessage({ type: 'error', text: error.message || 'Não foi possível responder ao agendamento.' })
     } finally {
@@ -761,7 +762,7 @@ export default function RequestsPage({ id, onlyMine = false }) {
           {appointmentStatus === 'loading' && <p className="request-drawer-note" role="status">A carregar agendamentos…</p>}
           {appointmentStatus === 'error' && <p className="request-drawer-note" role="alert">Não foi possível carregar os agendamentos.</p>}
           {appointmentStatus === 'ready' && appointments.length === 0 && <p className="request-drawer-note">Sem agendamentos para este pedido.</p>}
-          {appointmentStatus === 'ready' && appointments.length > 0 && <ol className="request-appointments">{appointments.map(item => <li key={item.id_agendamento} className={canEditAppointment && ['agendado', 'aceite', 'recusado'].includes(item.estado) ? 'request-appointment-editable' : undefined} onClick={() => openAppointmentEditor(item)}>
+          {appointmentStatus === 'ready' && appointments.length > 0 && <ol className="request-appointments">{appointments.map(item => <li key={item.id_agendamento} className={`request-appointment-${item.tipo}${canEditAppointment && ['agendado', 'aceite', 'recusado'].includes(item.estado) ? ' request-appointment-editable' : ''}`} onClick={() => openAppointmentEditor(item)}>
             <div className="request-appointment-heading"><strong>{appointmentTypes[item.tipo] || item.tipo}</strong><span className={`request-appointment-state request-appointment-state-${item.estado}`}>{appointmentStates[item.estado] || item.estado}</span></div>
             <time dateTime={item.data_hora}>{dateTime(item.data_hora)}</time>
             <p>{item.local || 'Local por definir'}</p>
