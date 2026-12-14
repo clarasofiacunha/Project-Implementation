@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { labels } from '../../routes.js'
 import { useAuth } from '../../auth/AuthContext.jsx'
+import TeamPanels from '../../components/TeamPanels.jsx'
 
 const api = import.meta.env.VITE_API_URL || ''
 const activeStates = ['pendente', 'em_analise', 'em_execucao']
@@ -18,6 +19,18 @@ export default function OverviewPage({ user }) {
       .catch(error => { if (error.name !== 'AbortError') setStatus('error') })
     return () => controller.abort()
   }, [token])
+
+  // Administrador: fila por atribuir, carga da equipa e atividade recente
+  const [team, setTeam] = useState(null)
+  useEffect(() => {
+    if (user.perfil !== 'administrador') return undefined
+    const controller = new AbortController()
+    fetch(`${api}/api/pedidos/equipa`, { headers: { Authorization: `Bearer ${token}` }, signal: controller.signal })
+      .then(response => { if (!response.ok) throw new Error(); return response.json() })
+      .then(setTeam)
+      .catch(error => { if (error.name !== 'AbortError') setTeam(false) })
+    return () => controller.abort()
+  }, [token, user.perfil])
 
   const count = predicate => requests.filter(predicate).length
   const isTechnical = user.perfil === 'tecnico'
@@ -49,9 +62,13 @@ export default function OverviewPage({ user }) {
   return <div className="home-dashboard">
     <section className="home-primary"><div><span className="feature-kicker">PEDIDOS DE SOFTWARE <span aria-hidden="true">↗</span></span><h2>{primary.title}</h2><p>{primary.text}</p><a className="feature-link" href={primary.href}>{primary.action} <span aria-hidden="true">→</span></a></div></section>
     <section className="home-metrics" aria-label="Resumo de pedidos">{status === 'loading' && <p>A carregar indicadores…</p>}{status === 'error' && <p>Não foi possível carregar os indicadores.</p>}{status === 'ready' && metrics.map(metric => <a key={metric.label} href={metric.href}><span>{metric.label}</span><strong>{metric.value}</strong><small>Ver pedidos →</small></a>)}</section>
-    <div className="home-secondary-grid">
-      <section className="home-card"><span className="card-kicker">ACESSOS RÁPIDOS</span><h2>{isAdmin ? 'Gestão da plataforma' : isTechnical ? 'Operação técnica' : 'Os seus pedidos'}</h2><div className="home-links">{isAdmin ? <><a href="/requests?atribuicao=por_atribuir&estado=pendente">Pedidos por atribuir <span>→</span></a><a href="/team">Equipa técnica <span>→</span></a><a href="/users">Gerir utilizadores <span>→</span></a></> : isTechnical ? <><a href="/my-requests">Os meus pedidos <span>→</span></a><a href="/team">Equipa técnica <span>→</span></a></> : <><a href="/requests">Ver os meus pedidos <span>→</span></a><a href="/help">Precisa de ajuda? <span>→</span></a></>}</div></section>
+    {isAdmin
+      ? team === null ? <p className="team-message" role="status">A carregar a equipa técnica…</p>
+        : team === false ? <p className="team-message" role="alert">Não foi possível carregar a equipa técnica.</p>
+        : <TeamPanels data={team} />
+      : <div className="home-secondary-grid">
+      <section className="home-card"><span className="card-kicker">ACESSOS RÁPIDOS</span><h2>{isTechnical ? 'Operação técnica' : 'Os seus pedidos'}</h2><div className="home-links">{isTechnical ? <><a href="/my-requests">Os meus pedidos <span>→</span></a><a href="/team">Equipa técnica <span>→</span></a></> : <><a href="/requests">Ver os meus pedidos <span>→</span></a><a href="/help">Precisa de ajuda? <span>→</span></a></>}</div></section>
       <section className="home-card home-account"><span className="card-kicker">A SUA CONTA</span><div><span className="large-avatar" aria-hidden="true">{user.nome.charAt(0).toUpperCase()}</span><h2>{user.nome}</h2><p>{user.email}</p><span className="profile-pill">{labels[user.perfil]}</span></div></section>
-    </div>
+    </div>}
   </div>
 }

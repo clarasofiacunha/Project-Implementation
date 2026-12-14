@@ -323,7 +323,7 @@ function criarRouterPedidos({ pool, authConfig }) {
                     ORDER BY pedidos_ativos DESC, u.nome
                 `),
                 pool.query(`
-                    SELECT p.id_pedido, p.urgencia, p.estado, software.nome AS nome_software,
+                    SELECT p.id_pedido, p.urgencia, p.estado, p.data_criacao_pedido, software.nome AS nome_software,
                         colaborador.nome AS nome_colaborador
                     FROM pedido p
                     INNER JOIN software ON software.id_software = p.id_software

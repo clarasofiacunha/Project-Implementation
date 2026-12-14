@@ -5,7 +5,7 @@ export const routes = {
   '/my-requests': { title: 'Os meus pedidos', profiles: ['tecnico'] },
   '/schedule': { title: 'Agendamentos', profiles: ['tecnico', 'administrador'] },
   '/new-request': { title: 'Novo pedido', profiles: ['colaborador'] },
-  '/team': { title: 'Equipa técnica', profiles: ['tecnico', 'administrador'] },
+  '/team': { title: 'Equipa técnica', profiles: ['tecnico'] },
   '/admin': { title: 'Administração', profiles: ['administrador'] },
   '/users': { title: 'Utilizadores', profiles: ['administrador'] },
   '/profile': { title: 'O meu perfil', profiles: Object.keys(labels) },
