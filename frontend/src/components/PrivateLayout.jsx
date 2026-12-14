@@ -9,19 +9,24 @@ import ProfilePage from '../pages/ProfilePage/ProfilePage.jsx'
 import RequestsPage from '../pages/RequestsPage/RequestsPage.jsx'
 import GestaoUtilizadores from '../pages/GestaoUtilizadores/GestaoUtilizadores.jsx'
 import ChangePasswordPage from '../pages/ChangePasswordPage/ChangePasswordPage.jsx'
+import TeamPage from '../pages/TeamPage/TeamPage.jsx'
+import SchedulePage from '../pages/SchedulePage/SchedulePage.jsx'
+import AppointmentNotices from './AppointmentNotices.jsx'
 
 function PageContent({ path, page, user, requestId }) {
   if (path === '/new-request') return <NewRequestPage />
-  if (path === '/requests' || requestId) return <RequestsPage id={requestId} />
+  if (path === '/requests' || path === '/my-requests' || requestId) return <RequestsPage id={requestId} onlyMine={path === '/my-requests' || (user.perfil === 'tecnico' && requestId && window.history.state?.from === '/my-requests')} />
   if (path === '/profile') return <ProfilePage user={user} />
   if (path === '/help') return <HelpPage />
   if (path === '/users') return <GestaoUtilizadores />
+  if (path === '/team') return <TeamPage />
+  if (path === '/schedule') return <SchedulePage />
   if (path === '/change-password') return <ChangePasswordPage />
   return <OverviewPage path={path} page={page} user={user} />
 }
 
 export default function PrivateLayout({ path, page, requestId }) {
-  const { user, logout } = useAuth()
+  const { user, token, logout } = useAuth()
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
   const [menuOpen, setMenuOpen] = useState(false)
@@ -68,7 +73,7 @@ export default function PrivateLayout({ path, page, requestId }) {
       <header className="site-header">
         <div className="header-top">
           <a className="logo-link" href="/" aria-label="Início" aria-current={path === '/' ? 'page' : undefined}><LogoMark /></a>
-          <nav ref={navRef} className="top-nav" aria-label="Navegação principal">{mainLinks.map(href => <a href={href} key={href} aria-current={path === href || (requestId && href === '/requests') ? 'page' : undefined}>{routes[href].title}</a>)}</nav>
+          <nav ref={navRef} className="top-nav" aria-label="Navegação principal">{mainLinks.map(href => <a href={href} key={href} aria-current={path === href || (requestId && href === (window.history.state?.from === '/my-requests' ? '/my-requests' : '/requests')) ? 'page' : undefined}>{routes[href].title}</a>)}</nav>
           <div className="account">
             <div className="account-menu" ref={menuRef}>
               <button ref={menuButtonRef} className="account-profile" type="button" aria-label="Menu da conta" aria-expanded={menuOpen} aria-controls={menuOpen ? 'account-dropdown' : undefined} onClick={() => setMenuOpen(open => !open)}>
@@ -78,7 +83,6 @@ export default function PrivateLayout({ path, page, requestId }) {
               </button>
               {menuOpen && <nav id="account-dropdown" className="account-dropdown" aria-label="Conta">
                 <a href="/profile" aria-current={path === '/profile' ? 'page' : undefined}>{routes['/profile'].title}</a>
-                <a href="/change-password" aria-current={path === '/change-password' ? 'page' : undefined}>{routes['/change-password'].title}</a>
                 {roleLinks.map(href => <a href={href} key={href} aria-current={path === href ? 'page' : undefined}>{routes[href].title}</a>)}
                 <button type="button" onClick={signOut} disabled={busy}>{busy ? 'A terminar sessão…' : 'Terminar sessão'}</button>
               </nav>}
@@ -89,7 +93,8 @@ export default function PrivateLayout({ path, page, requestId }) {
       <main className="content">
         {new URLSearchParams(location.search).has('access') && <p className="notice" role="alert">Não tem permissão para aceder a esta página.</p>}
         {error && <p className="form-error" role="alert">{error}</p>}
-        <div className="page-heading">{path !== '/requests' && path !== '/new-request' && !requestId && <span className="section-label">{path === '/' ? 'VISÃO GERAL' : page.title.toUpperCase()}</span>}<h1>{path === '/' ? `Olá, ${user.nome.split(' ')[0]}.` : requestId ? `Pedido #${requestId}` : page.title}</h1>{path !== '/requests' && path !== '/new-request' && !requestId && <p>{path === '/' ? 'Bem-vindo à plataforma de pedidos de software.' : path === '/profile' ? 'Consulte as informações associadas à sua conta.' : path === '/help' ? 'Encontre respostas rápidas sobre a plataforma.' : path === '/users' ? 'Consulte, crie, ative ou desative contas e reponha palavras-passe dos utilizadores da plataforma.' : path === '/change-password' ? 'Escolha uma palavra-passe que só você conheça.' : 'Esta área está preparada para futuras funcionalidades.'}</p>}</div>
+        <AppointmentNotices token={token} profile={user.perfil} pageKey={`${path}:${requestId || ''}`} />
+        <div className="page-heading"><h1>{path === '/' ? `Olá, ${user.nome.split(' ')[0]}.` : requestId ? `Pedido #${requestId}` : page.title}</h1></div>
         <PageContent path={path} page={page} user={user} requestId={requestId} />
       </main>
       <footer className="site-footer">

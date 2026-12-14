@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useAuth } from '../../auth/AuthContext.jsx'
 
 const api = import.meta.env.VITE_API_URL || ''
-const empty = { softwareName: '', idSoftware: '', requestedVersion: '', tipo: '', urgencia: '' }
+const empty = { softwareName: '', idSoftware: '', tipo: '', urgencia: '', descricao: '' }
 const urgencyLabels = ['Muito baixa', 'Baixa', 'Normal', 'Alta', 'Muito alta']
 const requestStates = { pendente: 'Pendente', em_analise: 'Em análise', em_execucao: 'Em execução', concluido: 'Concluído', cancelado: 'Cancelado', recusado: 'Recusado' }
 const versionComparer = new Intl.Collator('pt-PT', { numeric: true, sensitivity: 'base' })
@@ -49,8 +49,6 @@ export default function NewRequestPage() {
   const confirmationOriginRef = useRef(null)
   const hasChanges = Object.values(values).some(Boolean)
   const softwareNames = [...new Set(software.map(item => item.nome))]
-  const knownVersions = [...new Set(software.filter(item => item.nome === values.softwareName).map(item => item.versao).filter(Boolean))]
-  const defaultSoftware = software.find(item => String(item.id_software) === values.idSoftware)
 
   useEffect(() => {
     const controller = new AbortController()
@@ -89,7 +87,7 @@ export default function NewRequestPage() {
 
   function chooseSoftware(name) {
     const item = latestCatalogEntry(software.filter(entry => entry.nome === name))
-    setValues(current => ({ ...current, softwareName: name, idSoftware: item ? String(item.id_software) : '', requestedVersion: item?.versao || '' }))
+    setValues(current => ({ ...current, softwareName: name, idSoftware: item ? String(item.id_software) : '' }))
     setErrors(current => ({ ...current, softwareName: '' }))
     setMessage('')
     setDuplicate(null)
@@ -115,7 +113,7 @@ export default function NewRequestPage() {
       const response = await fetch(`${api}/api/pedidos`, {
         method: 'POST',
         headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
-        body: JSON.stringify({ idSoftware: Number(values.idSoftware), tipo: values.tipo, urgencia: Number(values.urgencia), ...(confirmar ? { confirmar: true } : {}) }),
+        body: JSON.stringify({ idSoftware: Number(values.idSoftware), tipo: values.tipo, urgencia: Number(values.urgencia), descricao: values.descricao.trim() || null, ...(confirmar ? { confirmar: true } : {}) }),
       })
       const data = await response.json()
       if (response.status === 409 && data?.error?.code === 'ACTIVE_REQUEST_EXISTS') {
@@ -188,23 +186,17 @@ export default function NewRequestPage() {
             {!loading && <div className="software-options">{softwareNames.map((name, index) => {
               const icon = softwareIcons[name]
               const initials = name.split(/\s+/).slice(0, 2).map(word => word[0]).join('').toUpperCase()
+              const catalogEntry = latestCatalogEntry(software.filter(item => item.nome === name))
               return <label className={`software-option${values.softwareName === name ? ' selected' : ''}`} key={name}>
                 <input ref={index === 0 ? firstSoftwareRef : undefined} type="radio" name="software" value={name} checked={values.softwareName === name} disabled={loadError} onChange={event => chooseSoftware(event.target.value)} />
                 <span className="software-option-icon" aria-hidden="true">{icon ? <img src={`/images/${icon}.png`} alt="" /> : initials}</span>
-                <span className="software-option-text"><strong>{name}</strong></span>
+                <span className="software-option-text"><strong>{name}</strong><small>Versão {catalogEntry?.versao || 'não indicada'}</small></span>
               </label>
             })}</div>}
             {errors.softwareName && <small id="software-error" className="request-error">{errors.softwareName}</small>}
             {loadError && <small className="request-error" role="alert">Não foi possível carregar o software. <button className="request-text-button" type="button" onClick={() => window.location.reload()}>Tentar novamente</button></small>}
             {!loading && !loadError && software.length === 0 && <small>Ainda não há software disponível.</small>}
           </fieldset>
-          <div className="request-field request-version-field">
-            <label htmlFor="requested-version">Versão pretendida <span className="request-optional">(opcional)</span></label>
-            <input id="requested-version" type="text" list="known-version-suggestions" value={values.requestedVersion} maxLength={50} placeholder={values.softwareName ? 'Escreva a versão pretendida' : 'Selecione primeiro uma aplicação'} disabled={busy || !values.softwareName} onChange={event => change('requestedVersion', event.target.value)} onBlur={() => { if (!values.requestedVersion.trim() && defaultSoftware?.versao) setValues(current => ({ ...current, requestedVersion: defaultSoftware.versao })) }} />
-            <datalist id="known-version-suggestions">{knownVersions.map(version => <option key={version} value={version} />)}</datalist>
-            <small>{values.requestedVersion.trim() && values.requestedVersion.trim() !== defaultSoftware?.versao ? `Esta alteração é apenas uma pré-visualização. O pedido ficará associado à versão ${defaultSoftware?.versao || 'não especificada'} do catálogo.` : defaultSoftware?.versao ? 'Versão mais alta registada no catálogo, preenchida automaticamente.' : 'Não há versão registada no catálogo para esta aplicação.'}</small>
-            {values.requestedVersion.trim() && values.requestedVersion.trim() !== defaultSoftware?.versao && <p className="version-preview">Pré-visualização: {values.softwareName} — {values.requestedVersion.trim()}</p>}
-          </div>
           <fieldset className="request-field request-type-field" aria-invalid={Boolean(errors.tipo)} aria-describedby={errors.tipo ? 'type-error' : undefined} disabled={busy}>
             <legend>Tipo <span className="request-required">*</span></legend>
             <div className="request-type-options">
@@ -218,6 +210,10 @@ export default function NewRequestPage() {
             <div className="request-urgency-options">{urgencyLabels.map((label, index) => <label key={label} className={`request-urgency-option urgency-level-${index + 1}${values.urgencia === String(index + 1) ? ' selected' : ''}`}><input type="radio" name="urgencia" value={index + 1} checked={values.urgencia === String(index + 1)} onChange={event => change('urgencia', event.target.value)} /><span className="urgency-number" aria-hidden="true">{index + 1}</span><span>{label}</span></label>)}</div>
             {errors.urgencia && <small id="urgency-error" className="request-error">{errors.urgencia}</small>}
           </fieldset>
+          <div className="request-field request-description-field">
+            <label htmlFor="request-description">{'Descri\u00e7\u00e3o '}<span className="request-optional">(opcional)</span></label>
+            <textarea id="request-description" value={values.descricao} maxLength={5000} disabled={busy} placeholder={'Descreva o pedido, se necess\u00e1rio'} onChange={event => change('descricao', event.target.value)} />
+          </div>
         </div>
         <section className="request-information" aria-label="Informação do pedido"><h3>Informação do pedido</h3><div className="request-information-grid"><div><span>Colaborador</span><strong>{user.nome}</strong></div><div><span>Data de criação</span><strong>Definida após a submissão</strong></div></div></section>
         {message && <p className="form-error" role="alert">{message}</p>}
@@ -228,7 +224,7 @@ export default function NewRequestPage() {
       <div className="request-confirmation-main">
         <span className="request-confirmation-icon" aria-hidden="true">!</span>
         <div className="request-confirmation-copy"><span className="request-confirmation-kicker">CONFIRMAÇÃO</span><h3 id="request-confirmation-title">{pendingAction === 'clear' ? 'Limpar formulário?' : 'Cancelar pedido?'}</h3><p id="request-confirmation-description">Os dados introduzidos serão perdidos.</p></div>
-        <button type="button" className="request-confirmation-close" aria-label="Fechar confirmação" onClick={dismissConfirmation}>×</button>
+        <button type="button" className="request-confirmation-close" aria-label="Fechar confirmação" onClick={dismissConfirmation}><svg aria-hidden="true" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round"><path d="M3 3l10 10M13 3 3 13" /></svg></button>
       </div>
       <div className="request-confirmation-actions"><button type="button" onClick={confirmAction}>{pendingAction === 'clear' ? 'Sim, limpar' : 'Sim, cancelar'}</button></div>
     </section>}
@@ -236,7 +232,7 @@ export default function NewRequestPage() {
       <div className="request-confirmation-main">
         <span className="request-confirmation-icon" aria-hidden="true">!</span>
         <div className="request-confirmation-copy"><span className="request-confirmation-kicker">PEDIDO DUPLICADO</span><h2 id="duplicate-title">Pedido ativo encontrado</h2><p id="duplicate-description">Já existe um pedido ativo para este software.</p>{duplicate.id_pedido && <p>Pedido #{duplicate.id_pedido}{duplicate.estado ? ` · ${requestStates[duplicate.estado] || duplicate.estado}` : ''}. <a href={`/requests/${duplicate.id_pedido}`}>Ver pedido existente</a></p>}<p>Deseja criar outro pedido?</p></div>
-        <button type="button" className="request-confirmation-close" aria-label="Voltar ao formulário" disabled={busy} onClick={dismissDuplicate}>×</button>
+        <button type="button" className="request-confirmation-close" aria-label="Voltar ao formulário" disabled={busy} onClick={dismissDuplicate}><svg aria-hidden="true" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round"><path d="M3 3l10 10M13 3 3 13" /></svg></button>
       </div>
       <div className="request-confirmation-actions"><button type="button" className="request-secondary" disabled={busy} onClick={dismissDuplicate}>Voltar</button><button type="button" disabled={busy} onClick={() => submit(true)}>{busy ? 'A criar…' : 'Confirmar e criar'}</button></div>
     </section>}

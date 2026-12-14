@@ -161,6 +161,34 @@ test('rotas de pedidos aplicam autenticação, permissões, listagem, criação,
         assert.equal(response.body.pedidos.length, 5);
     });
 
+    await t.test('técnico consulta apenas os pedidos atribuídos a si', async () => {
+        const response = await request(
+            'GET',
+            '/api/pedidos?responsavel=meu',
+            tokens.tecnico
+        );
+
+        assert.equal(response.status, 200);
+        assert.deepEqual(
+            new Set(obterIds(response)),
+            new Set([pedidos[0].id_pedido, pedidos[1].id_pedido])
+        );
+    });
+
+    await t.test('técnico filtra pedidos sem responsável', async () => {
+        const response = await request(
+            'GET',
+            '/api/pedidos?atribuicao=por_atribuir',
+            tokens.tecnico
+        );
+
+        assert.equal(response.status, 200);
+        assert.deepEqual(
+            new Set(obterIds(response)),
+            new Set([pedidos[4].id_pedido])
+        );
+    });
+
     await t.test('administrador consulta todos os pedidos', async () => {
         const response = await request('GET', '/api/pedidos', tokens.administrador);
 
@@ -190,6 +218,42 @@ test('rotas de pedidos aplicam autenticação, permissões, listagem, criação,
         assert.equal(response.status, 200);
         assert.equal(response.body.pedidos.length, 2);
         assert.ok(response.body.pedidos.every(pedido => pedido.id_software === softwareB));
+    });
+
+    await t.test('administrador pesquisa pedidos pelo nome parcial do colaborador', async () => {
+        const response = await request(
+            'GET',
+            '/api/pedidos?colaborador=segundo%20COLABORADOR',
+            tokens.administrador
+        );
+
+        assert.equal(response.status, 200);
+        assert.deepEqual(obterIds(response), [pedidos[4].id_pedido]);
+    });
+
+    await t.test('administrador pesquisa pedidos pelo nome parcial do técnico', async () => {
+        const response = await request(
+            'GET',
+            '/api/pedidos?colaborador=T%C3%A9cnico%20Teste',
+            tokens.administrador
+        );
+
+        assert.equal(response.status, 200);
+        assert.deepEqual(
+            new Set(obterIds(response)),
+            new Set([pedidos[0].id_pedido, pedidos[1].id_pedido])
+        );
+    });
+
+    await t.test('apenas administradores podem filtrar pedidos por colaborador', async () => {
+        const response = await request(
+            'GET',
+            '/api/pedidos?colaborador=Colaborador',
+            tokens.tecnico
+        );
+
+        assert.equal(response.status, 403);
+        assert.equal(response.body.error.code, 'FORBIDDEN');
     });
 
     await t.test('combina os filtros de estado, urgência e software', async () => {
@@ -741,5 +805,46 @@ test('rotas de pedidos aplicam autenticação, permissões, listagem, criação,
                 body: unauthorized
             });
         }
+    });
+
+    await t.test('administrador atribui pedidos pendentes sem técnico e altera os pedidos em análise', async () => {
+        const path = id => `/api/pedidos/${id}/tecnico`;
+        const outroTecnico = await criarUtilizador(
+            client, 'Outro Técnico', 'outro-tecnico-pedidos@example.test', 'tecnico'
+        );
+
+        const semPermissao = await request('PATCH', path(pedidos[4].id_pedido), tokens.tecnico, {
+            idTecnico: tecnico.id_utilizador
+        });
+        assert.equal(semPermissao.status, 403);
+
+        const atribuicao = await request('PATCH', path(pedidos[4].id_pedido), tokens.administrador, {
+            idTecnico: tecnico.id_utilizador
+        });
+        assert.equal(atribuicao.status, 200);
+        assert.equal(atribuicao.body.pedido.id_tecnico, tecnico.id_utilizador);
+
+        const { rows: [pendente] } = await client.query(
+            'SELECT estado, id_tecnico FROM pedido WHERE id_pedido = $1',
+            [pedidos[4].id_pedido]
+        );
+        assert.equal(pendente.estado, 'pendente');
+        assert.equal(pendente.id_tecnico, tecnico.id_utilizador);
+
+        const reatribuicaoPendente = await request('PATCH', path(pedidos[4].id_pedido), tokens.administrador, {
+            idTecnico: outroTecnico.id_utilizador
+        });
+        assert.equal(reatribuicaoPendente.status, 409);
+
+        const reatribuicaoAnalise = await request('PATCH', path(pedidos[1].id_pedido), tokens.administrador, {
+            idTecnico: outroTecnico.id_utilizador
+        });
+        assert.equal(reatribuicaoAnalise.status, 200);
+        assert.equal(reatribuicaoAnalise.body.pedido.id_tecnico, outroTecnico.id_utilizador);
+
+        const concluido = await request('PATCH', path(pedidos[2].id_pedido), tokens.administrador, {
+            idTecnico: outroTecnico.id_utilizador
+        });
+        assert.equal(concluido.status, 409);
     });
 });

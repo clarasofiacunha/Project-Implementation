@@ -3,7 +3,9 @@ import { useAuth } from '../../auth/AuthContext.jsx'
 
 const api = import.meta.env.VITE_API_URL || ''
 const pageSize = 10
-const emptyFilters = { estado: '', urgencia: '', software_id: '' }
+const emptyFilters = { estado: '', urgencia: '', software_id: '', colaborador: '', atribuicao: '', tecnico_id: '' }
+const activeStates = ['pendente', 'em_analise', 'em_execucao']
+const activeStateOrder = { em_execucao: 0, em_analise: 1, pendente: 2 }
 const states = {
   pendente: 'Pendente',
   em_analise: 'Em análise',
@@ -14,9 +16,9 @@ const states = {
 }
 const types = { instalacao: 'Instalação', ativacao: 'Ativação' }
 const appointmentTypes = { levantamento: 'Levantamento', entrega: 'Entrega' }
-const appointmentStates = { agendado: 'Agendado', realizado: 'Realizado', cancelado: 'Cancelado' }
+const appointmentStates = { agendado: 'A aguardar resposta', aceite: 'Aceite', recusado: 'Recusado', realizado: 'Realizado', cancelado: 'Cancelado' }
 const nextStates = { pendente: ['em_analise'], em_analise: ['em_execucao', 'recusado'], em_execucao: ['concluido'] }
-const managementTitles = { estado: 'Alterar estado', intervencao: 'Nova intervenção', agendamento: 'Novo agendamento' }
+const managementTitles = { estado: 'Alterar estado', intervencao: 'Nova intervenção', editarIntervencao: 'Editar intervenção', agendamento: 'Novo agendamento', editarAgendamento: 'Editar agendamento' }
 const softwareIcons = { 'Microsoft 365': 'microsoft365', 'Visual Studio Code': 'vscode', 'Power BI Desktop': 'powerbi', 'Adobe Acrobat Reader': 'acrobat', 'Zoom Workplace': 'zoom', Jira: 'jira', Confluence: 'confluence', 'GitHub Desktop': 'github', Figma: 'figma', Notion: 'notion', Slack: 'slack', 'Docker Desktop': 'docker' }
 
 function date(value) {
@@ -34,6 +36,10 @@ function duration(milliseconds) {
   const hours = Math.floor((minutes % 1440) / 60)
   const rest = minutes % 60
   return [days && `${days} d`, hours && `${hours} h`, (rest || (!days && !hours)) && `${rest} min`].filter(Boolean).join(' ')
+}
+
+function searchName(value) {
+  return value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase('pt-PT')
 }
 
 function resolutionLabel(request) {
@@ -169,14 +175,21 @@ function AppointmentCalendar({ value, onChange }) {
   </div>
 }
 
-export default function RequestsPage() {
+export default function RequestsPage({ id, onlyMine = false }) {
   const { token, user } = useAuth()
-  const [filters, setFilters] = useState(emptyFilters)
+  const [filters, setFilters] = useState(() => {
+    const params = new URLSearchParams(location.search)
+    const queryFilters = Object.fromEntries(Object.keys(emptyFilters)
+      .map(name => [name, params.get(name) || ''])
+      .filter(([name, value]) => value && !(user?.perfil === 'administrador' && name === 'colaborador')))
+    return { ...emptyFilters, ...(onlyMine ? { responsavel: 'meu', estado: 'ativos' } : {}), ...queryFilters }
+  })
   const [software, setSoftware] = useState([])
   const [softwareError, setSoftwareError] = useState(false)
   const [requests, setRequests] = useState([])
+  const [peopleSearch, setPeopleSearch] = useState(() => user?.perfil === 'administrador' ? new URLSearchParams(location.search).get('colaborador') || '' : '')
   const [status, setStatus] = useState('loading')
-  const [selectedId, setSelectedId] = useState(null)
+  const [selectedId, setSelectedId] = useState(() => id ? Number(id) : null)
   const [selectedRequest, setSelectedRequest] = useState(null)
   const [detailStatus, setDetailStatus] = useState('idle')
   const [appointments, setAppointments] = useState([])
@@ -190,18 +203,32 @@ export default function RequestsPage() {
   const [cancelError, setCancelError] = useState('')
   const [action, setAction] = useState('')
   const [actionMessage, setActionMessage] = useState(null)
+  const [actionMessageLeaving, setActionMessageLeaving] = useState(false)
   const [managementTab, setManagementTab] = useState('estado')
   const [nextState, setNextState] = useState('')
   const [urgency, setUrgency] = useState('')
   const [refusalReason, setRefusalReason] = useState('')
   const [interventionDescription, setInterventionDescription] = useState('')
+  const [editingIntervention, setEditingIntervention] = useState(null)
   const [appointmentType, setAppointmentType] = useState('levantamento')
   const [appointmentDay, setAppointmentDay] = useState('')
   const [appointmentTime, setAppointmentTime] = useState('')
   const [appointmentPlace, setAppointmentPlace] = useState('')
+  const [editingAppointment, setEditingAppointment] = useState(null)
+  const [technicians, setTechnicians] = useState([])
+  const [techniciansStatus, setTechniciansStatus] = useState('idle')
+  const [assignedTechnician, setAssignedTechnician] = useState('')
+  const [filterToast, setFilterToast] = useState('')
+  const [filterToastLeaving, setFilterToastLeaving] = useState(false)
   const detailRef = useRef(null)
   const managementRef = useRef(null)
+  const cancelDialogRef = useRef(null)
+  const technicianDialogRef = useRef(null)
   const cancelBusyRef = useRef(false)
+
+  useEffect(() => {
+    setSelectedId(id ? Number(id) : null)
+  }, [id])
 
   useEffect(() => {
     const controller = new AbortController()
@@ -223,7 +250,7 @@ export default function RequestsPage() {
 
   useEffect(() => {
     const controller = new AbortController()
-    const params = new URLSearchParams(Object.entries(filters).filter(([, value]) => value))
+    const params = new URLSearchParams(Object.entries(filters).filter(([name, value]) => value && !(name === 'estado' && value === 'ativos') && !(onlyMine && name === 'responsavel' && filters.atribuicao === 'por_atribuir')))
     fetch(`${api}/api/pedidos${params.size ? `?${params}` : ''}`, {
       headers: { Authorization: `Bearer ${token}` },
       signal: controller.signal,
@@ -234,19 +261,61 @@ export default function RequestsPage() {
       })
       .then(data => {
         if (!Array.isArray(data.pedidos)) throw new Error('Resposta inválida')
-        setRequests(data.pedidos)
+        const filteredRequests = filters.atribuicao === 'por_atribuir'
+          ? data.pedidos.filter(request => request.id_tecnico == null && activeStates.includes(request.estado))
+          : filters.estado === 'ativos'
+            ? data.pedidos
+              .filter(request => activeStates.includes(request.estado))
+              .sort((first, second) => activeStateOrder[first.estado] - activeStateOrder[second.estado] || second.urgencia - first.urgencia || new Date(second.data_criacao_pedido) - new Date(first.data_criacao_pedido))
+            : data.pedidos
+        setRequests(filteredRequests)
         setStatus('ready')
       })
       .catch(error => { if (error.name !== 'AbortError') setStatus('error') })
     return () => controller.abort()
-  }, [token, filters, revision])
+  }, [token, filters, revision, onlyMine])
 
   const selected = selectedRequest
-  const canManage = user?.perfil === 'tecnico' && selected && !['concluido', 'cancelado', 'recusado'].includes(selected.estado)
-  const hasFilters = Object.values(filters).some(Boolean)
-  const pageCount = Math.ceil(requests.length / pageSize)
+  const canManage = ['tecnico', 'administrador'].includes(user?.perfil) && selected && !['concluido', 'cancelado', 'recusado'].includes(selected.estado)
+  const canAssume = user?.perfil === 'tecnico' && canManage && selected.id_tecnico == null
+  const canUpdateState = canManage && (Number(selected.id_tecnico) === Number(user?.id_utilizador) || (user?.perfil === 'administrador' && selected.estado === 'em_analise'))
+  const canAssignTechnician = user?.perfil === 'administrador' && selected && ((selected.estado === 'pendente' && selected.id_tecnico == null) || selected.estado === 'em_analise')
+  const canAddIntervention = user?.perfil === 'tecnico' && canManage && Number(selected.id_tecnico) === Number(user.id_utilizador)
+  const pickupAppointment = appointments.find(item => item.tipo === 'levantamento')
+  const deliveryAppointment = appointments.find(item => item.tipo === 'entrega')
+  const canAddAppointment = user?.perfil === 'tecnico' && canManage && Number(selected.id_tecnico) === Number(user.id_utilizador) && (!pickupAppointment || (pickupAppointment.estado === 'realizado' && !deliveryAppointment))
+  const canEditAppointment = user?.perfil === 'tecnico' && canManage && Number(selected.id_tecnico) === Number(user.id_utilizador)
+  const canRespondToAppointment = user?.perfil === 'colaborador' && selected && !['cancelado', 'recusado'].includes(selected.estado) && Number(selected.id_colaborador) === Number(user.id_utilizador)
+  const hasFilters = Boolean(peopleSearch.trim()) || Object.entries(filters).some(([name, value]) => name !== 'responsavel' && !(name === 'estado' && value === 'ativos') && Boolean(value))
+  const showsTechnician = !onlyMine && ['administrador', 'tecnico'].includes(user?.perfil)
+  const technicianFilterName = new URLSearchParams(location.search).get('tecnico')
+  const displayedRequests = user?.perfil === 'administrador' && peopleSearch.trim()
+    ? requests.filter(request => [request.nome_tecnico, request.nome_colaborador].some(name => searchName(name || '').includes(searchName(peopleSearch.trim()))))
+    : requests
+  const totalBy = predicate => displayedRequests.filter(predicate).length
+  const kpis = user?.perfil === 'administrador'
+    ? [
+        { label: 'Por atribuir', value: totalBy(request => request.id_tecnico == null && activeStates.includes(request.estado)), filter: { atribuicao: 'por_atribuir' } },
+        { label: 'Em execução', value: totalBy(request => request.estado === 'em_execucao'), filter: { estado: 'em_execucao' } },
+        { label: 'Urgência 5', value: totalBy(request => request.urgencia === 5 && activeStates.includes(request.estado)), filter: { urgencia: '5' } },
+        { label: 'Concluídos', value: totalBy(request => request.estado === 'concluido'), filter: { estado: 'concluido' } },
+      ]
+    : user?.perfil === 'tecnico'
+      ? [
+          { label: 'Por atribuir', value: totalBy(request => request.id_tecnico == null && activeStates.includes(request.estado)), filter: { atribuicao: 'por_atribuir' } },
+          { label: 'Os meus ativos', value: totalBy(request => Number(request.id_tecnico) === Number(user.id_utilizador) && activeStates.includes(request.estado)), mine: true },
+          { label: 'Em execução', value: totalBy(request => request.estado === 'em_execucao'), filter: { estado: 'em_execucao' } },
+          { label: 'Urgência 5', value: totalBy(request => request.urgencia === 5 && activeStates.includes(request.estado)), filter: { urgencia: '5' } },
+        ]
+      : [
+          { label: 'Pendentes', value: totalBy(request => request.estado === 'pendente'), filter: { estado: 'pendente' } },
+          { label: 'Em análise', value: totalBy(request => request.estado === 'em_analise'), filter: { estado: 'em_analise' } },
+          { label: 'Em execução', value: totalBy(request => request.estado === 'em_execucao'), filter: { estado: 'em_execucao' } },
+          { label: 'Concluídos', value: totalBy(request => request.estado === 'concluido'), filter: { estado: 'concluido' } },
+        ]
+  const pageCount = Math.ceil(displayedRequests.length / pageSize)
   const pageStart = (page - 1) * pageSize
-  const visibleRequests = requests.slice(pageStart, pageStart + pageSize)
+  const visibleRequests = displayedRequests.slice(pageStart, pageStart + pageSize)
   const pageNumbers = [page - 1, page, page + 1].filter(number => number >= 1 && number <= pageCount)
 
   useEffect(() => {
@@ -312,21 +381,52 @@ export default function RequestsPage() {
 
   useEffect(() => {
     if (!actionMessage) return undefined
-    const timer = window.setTimeout(() => setActionMessage(null), 4000)
-    return () => window.clearTimeout(timer)
+    const leaveTimer = window.setTimeout(() => setActionMessageLeaving(true), 3600)
+    const closeTimer = window.setTimeout(() => {
+      setActionMessage(null)
+      setActionMessageLeaving(false)
+    }, 4000)
+    return () => {
+      window.clearTimeout(leaveTimer)
+      window.clearTimeout(closeTimer)
+    }
   }, [actionMessage])
+
+  useEffect(() => {
+    if (!filters.tecnico_id) return undefined
+    setFilterToastLeaving(false)
+    setFilterToast(`A mostrar pedidos atribuídos a ${technicianFilterName || 'técnico selecionado'}.`)
+    const leaveTimer = window.setTimeout(() => setFilterToastLeaving(true), 3600)
+    const closeTimer = window.setTimeout(() => {
+      setFilterToast('')
+      setFilterToastLeaving(false)
+    }, 4000)
+    return () => {
+      window.clearTimeout(leaveTimer)
+      window.clearTimeout(closeTimer)
+    }
+  }, [filters.tecnico_id, technicianFilterName])
+
+  function showActionMessage(message) {
+    setActionMessageLeaving(false)
+    setActionMessage(message)
+  }
 
   function selectRequest(id) {
     if (managementRef.current?.open) managementRef.current.close()
+    if (cancelDialogRef.current?.open) cancelDialogRef.current.close()
+    if (technicianDialogRef.current?.open) technicianDialogRef.current.close()
     setCancelError('')
     setActionMessage(null)
     setNextState('')
     setUrgency('')
     setRefusalReason('')
     setInterventionDescription('')
+    setEditingIntervention(null)
     setAppointmentDay('')
     setAppointmentTime('')
     setAppointmentPlace('')
+    setEditingAppointment(null)
     setSelectedRequest(null)
     setDetailStatus('loading')
     setAppointments([])
@@ -335,6 +435,10 @@ export default function RequestsPage() {
     setInterventionStatus('loading')
     setShowAllInterventions(false)
     setSelectedId(id)
+    if (location.pathname !== `/requests/${id}`) {
+      window.history.pushState(onlyMine ? { from: '/my-requests' } : {}, '', `/requests/${id}${location.search}`)
+      window.dispatchEvent(new PopStateEvent('popstate'))
+    }
   }
 
   async function cancelRequest() {
@@ -347,6 +451,8 @@ export default function RequestsPage() {
       const data = await response.json()
       if (!response.ok) throw new Error(data?.error?.message || 'Não foi possível cancelar o pedido.')
       setSelectedRequest(current => current ? { ...current, estado: 'cancelado' } : current)
+      cancelDialogRef.current?.close()
+      showActionMessage({ type: 'success', text: data.mensagem || 'Pedido cancelado com sucesso.' })
       setRevision(value => value + 1)
     } catch (error) {
       setCancelError(error.message || 'Não foi possível cancelar o pedido.')
@@ -356,47 +462,166 @@ export default function RequestsPage() {
     }
   }
 
+  function openCancelConfirmation() {
+    setCancelError('')
+    cancelDialogRef.current?.showModal()
+  }
+
+  async function openTechnicianAssignment() {
+    if (!selected || action) return
+    setAssignedTechnician(selected.id_tecnico ? String(selected.id_tecnico) : '')
+    setTechniciansStatus('loading')
+    technicianDialogRef.current?.showModal()
+    try {
+      const response = await fetch(`${api}/api/utilizadores?perfil=tecnico&ativo=true`, {
+        headers: { Authorization: `Bearer ${token}` },
+      })
+      const data = await response.json()
+      if (!response.ok || !Array.isArray(data)) throw new Error('Não foi possível carregar os técnicos ativos.')
+      setTechnicians(data)
+      setTechniciansStatus('ready')
+    } catch (error) {
+      setTechnicians([])
+      setTechniciansStatus('error')
+    }
+  }
+
+  async function assignTechnician(event) {
+    event.preventDefault()
+    if (!selected || !assignedTechnician || action) return
+    setAction('tecnico')
+    try {
+      const response = await fetch(`${api}/api/pedidos/${selected.id_pedido}/tecnico`, {
+        method: 'PATCH',
+        headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ idTecnico: Number(assignedTechnician) }),
+      })
+      const data = await response.json()
+      if (!response.ok) throw new Error(data?.error?.message || 'Não foi possível alterar o técnico.')
+      technicianDialogRef.current?.close()
+      showActionMessage({ type: 'success', text: data.mensagem || 'Técnico atribuído com sucesso.' })
+      setRevision(value => value + 1)
+    } catch (error) {
+      showActionMessage({ type: 'error', text: error.message || 'Não foi possível alterar o técnico.' })
+    } finally {
+      setAction('')
+    }
+  }
+
+  async function assumeRequest() {
+    if (!selected || action) return
+    setAction('assumir')
+    setActionMessage(null)
+    try {
+      const response = await fetch(`${api}/api/pedidos/${selected.id_pedido}/responsavel`, {
+        method: 'PATCH',
+        headers: { Authorization: `Bearer ${token}` },
+      })
+      const contentType = response.headers.get('content-type') || ''
+      const data = contentType.includes('application/json') ? await response.json() : null
+      if (!response.ok) throw new Error(data?.error?.message || 'A ação não está disponível na API atual. Reinicie ou reconstrua o backend.')
+      showActionMessage({ type: 'success', text: data.mensagem || 'Pedido assumido com sucesso.' })
+      setRevision(value => value + 1)
+    } catch (error) {
+      showActionMessage({ type: 'error', text: error.message || 'Não foi possível assumir o pedido.' })
+    } finally {
+      setAction('')
+    }
+  }
+
+  async function respondToAppointment(appointment, estado) {
+    if (action) return
+    setAction(`agendamento-${appointment.id_agendamento}`)
+    setActionMessage(null)
+    try {
+      const response = await fetch(`${api}/api/agendamentos/${appointment.id_agendamento}`, {
+        method: 'PATCH',
+        headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ estado }),
+      })
+      const data = await response.json()
+      if (!response.ok) throw new Error(data?.error || 'Não foi possível responder ao agendamento.')
+      showActionMessage({ type: 'success', text: estado === 'aceite' ? 'Agendamento aceite.' : 'Agendamento recusado.' })
+      setRevision(value => value + 1)
+      window.dispatchEvent(new Event('appointment-notices:update'))
+    } catch (error) {
+      showActionMessage({ type: 'error', text: error.message || 'Não foi possível responder ao agendamento.' })
+    } finally {
+      setAction('')
+    }
+  }
+
   async function submitAction(event, kind) {
     event.preventDefault()
     if (!selectedId || action) return
-    if (kind === 'agendamento' && (!appointmentDay || !appointmentTime)) {
-      setActionMessage({ type: 'error', text: 'Escolha a data e a hora do agendamento.' })
+    if (['agendamento', 'editarAgendamento'].includes(kind) && (!appointmentDay || !appointmentTime)) {
+      showActionMessage({ type: 'error', text: 'Escolha a data e a hora do agendamento.' })
+      return
+    }
+    if (['agendamento', 'editarAgendamento'].includes(kind) && !appointmentPlace.trim()) {
+      showActionMessage({ type: 'error', text: 'Indique o local do agendamento.' })
+      return
+    }
+    if (['agendamento', 'editarAgendamento'].includes(kind) && new Date(`${appointmentDay}T${appointmentTime}`).getTime() <= Date.now()) {
+      showActionMessage({ type: 'error', text: 'Escolha uma data e hora futuras para o agendamento.' })
       return
     }
     const id = selectedId
-    const paths = { estado: '/estado', intervencao: '/intervencoes', agendamento: '/agendamentos' }
+    const paths = { estado: '/estado', intervencao: '/intervencoes', editarIntervencao: `/intervencoes/${editingIntervention?.id_intervencao}`, agendamento: '/agendamentos', editarAgendamento: null }
     const body = kind === 'estado'
       ? { estado: nextState, urgencia: Number(urgency || selected.urgencia), ...(nextState === 'recusado' ? { motivoRecusa: refusalReason.trim() } : {}) }
-      : kind === 'intervencao'
+      : kind === 'editarIntervencao'
+        ? { descricao: editingIntervention?.descricao?.trim() || null }
+        : kind === 'intervencao'
         ? { descricao: interventionDescription.trim() || null }
-        : { tipo: appointmentType, dataHora: new Date(`${appointmentDay}T${appointmentTime}`).toISOString(), local: appointmentPlace.trim() || null }
+        : kind === 'editarAgendamento'
+          ? { dataHora: new Date(`${appointmentDay}T${appointmentTime}`).toISOString(), local: appointmentPlace.trim() }
+          : { tipo: appointmentType, dataHora: new Date(`${appointmentDay}T${appointmentTime}`).toISOString(), local: appointmentPlace.trim() }
     setAction(kind)
     setActionMessage(null)
     try {
-      const response = await fetch(`${api}/api/pedidos/${id}${paths[kind]}`, {
-        method: kind === 'estado' ? 'PATCH' : 'POST',
+      const endpoint = kind === 'editarAgendamento' ? `${api}/api/agendamentos/${editingAppointment?.id_agendamento}/detalhes` : `${api}/api/pedidos/${id}${paths[kind]}`
+      const response = await fetch(endpoint, {
+        method: ['estado', 'editarIntervencao', 'editarAgendamento'].includes(kind) ? 'PATCH' : 'POST',
         headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
         body: JSON.stringify(body),
       })
       const data = await response.json()
       if (!response.ok) throw new Error(data.error?.message || 'Não foi possível guardar a alteração.')
       if (kind === 'estado') { setNextState(''); setRefusalReason(''); setUrgency('') }
-      if (kind === 'intervencao') setInterventionDescription('')
-      if (kind === 'agendamento') { setAppointmentDay(''); setAppointmentTime(''); setAppointmentPlace('') }
-      setActionMessage({ type: 'success', text: data.mensagem || 'Alteração guardada.' })
+      if (['intervencao', 'editarIntervencao'].includes(kind)) { setInterventionDescription(''); setEditingIntervention(null) }
+      if (['agendamento', 'editarAgendamento'].includes(kind)) { setAppointmentDay(''); setAppointmentTime(''); setAppointmentPlace(''); setEditingAppointment(null) }
+      showActionMessage({ type: 'success', text: data.mensagem || 'Alteração guardada.' })
       managementRef.current?.close()
       setRevision(value => value + 1)
     } catch (error) {
-      setActionMessage({ type: 'error', text: error.message || 'Não foi possível guardar a alteração.' })
+      showActionMessage({ type: 'error', text: error.message || 'Não foi possível guardar a alteração.' })
     } finally {
       setAction('')
     }
   }
 
   function openManagement(kind) {
+    if (kind === 'agendamento') setAppointmentType(pickupAppointment ? 'entrega' : 'levantamento')
     setManagementTab(kind)
     setActionMessage(null)
     managementRef.current?.showModal()
+  }
+
+  function openInterventionEditor(intervention) {
+    if (!canAddIntervention) return
+    setEditingIntervention({ ...intervention, descricao: intervention.descricao || '' })
+    openManagement('editarIntervencao')
+  }
+
+  function openAppointmentEditor(appointment) {
+    if (!canEditAppointment || !['agendado', 'aceite', 'recusado'].includes(appointment.estado)) return
+    const when = new Date(appointment.data_hora)
+    setEditingAppointment(appointment)
+    setAppointmentDay(dateValue(when))
+    setAppointmentTime(when.toLocaleTimeString('pt-PT', { hour: '2-digit', minute: '2-digit', hour12: false }))
+    setAppointmentPlace(appointment.local || '')
+    openManagement('editarAgendamento')
   }
 
   function changeFilter(name, value) {
@@ -408,13 +633,37 @@ export default function RequestsPage() {
     setFilters(current => ({ ...current, [name]: value }))
   }
 
+  function changePeopleSearch(value) {
+    setSelectedId(null)
+    setSelectedRequest(null)
+    setDetailStatus('idle')
+    setPage(1)
+    setPeopleSearch(value)
+  }
+
   function clearFilters() {
-    setFilters({ ...emptyFilters })
+    window.history.replaceState({}, '', location.pathname)
+    setFilters(onlyMine ? { ...emptyFilters, responsavel: 'meu', estado: 'ativos' } : { ...emptyFilters })
+    setPeopleSearch('')
     setStatus('loading')
     setSelectedId(null)
     setSelectedRequest(null)
     setDetailStatus('idle')
     setPage(1)
+  }
+
+  function applyKpiFilter(kpi) {
+    if (kpi.mine) {
+      window.location.assign('/my-requests')
+      return
+    }
+    setSelectedId(null)
+    setSelectedRequest(null)
+    setDetailStatus('idle')
+    setPage(1)
+    setStatus('loading')
+    setFilters({ ...emptyFilters, ...kpi.filter })
+    setPeopleSearch('')
   }
 
   function changePage(nextPage) {
@@ -424,19 +673,29 @@ export default function RequestsPage() {
     setDetailStatus('idle')
   }
 
-  return <section className="requests-card">
+  return <>
+    {!onlyMine && status === 'ready' && <div className="requests-kpis requests-kpis-page" aria-label="Indicadores dos pedidos">{kpis.map(kpi => <button key={kpi.label} type="button" onClick={() => applyKpiFilter(kpi)}><span>{kpi.label}</span><strong>{kpi.value}</strong></button>)}</div>}
+    <section className="requests-card">
     <div className="requests-intro">
-      <h2>Lista de pedidos</h2>
-      {status === 'ready' && <span className="requests-count">{requests.length} {requests.length === 1 ? 'pedido' : 'pedidos'}</span>}
+      <h2>{onlyMine ? 'Os meus pedidos' : 'Lista de pedidos'}</h2>
+      {status === 'ready' && <span className="requests-count">{displayedRequests.length} {displayedRequests.length === 1 ? 'pedido' : 'pedidos'}</span>}
     </div>
     <aside className="requests-filters" aria-label="Filtros de pedidos">
-      <h3>Filtros</h3><p>A lista atualiza automaticamente.</p>
+      <h3>Filtros</h3>
       <label>Estado
         <select value={filters.estado} onChange={event => changeFilter('estado', event.target.value)}>
+          {onlyMine && <option value="ativos">Ativos</option>}
           <option value="">Todos</option>
-          {Object.entries(states).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+          {Object.entries(states).filter(([value]) => !onlyMine || activeStates.includes(value)).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
         </select>
       </label>
+      {user?.perfil === 'tecnico' && <label>Atribuição
+        <select value={filters.atribuicao} onChange={event => changeFilter('atribuicao', event.target.value)}>
+          <option value="">{onlyMine ? 'Os meus pedidos' : 'Todos os pedidos'}</option>
+          <option value="por_atribuir">Por atribuir</option>
+          {!onlyMine && <option value="outros">Atribuídos a outro técnico</option>}
+        </select>
+      </label>}
       <label>Urgência
         <select value={filters.urgencia} onChange={event => changeFilter('urgencia', event.target.value)}>
           <option value="">Todas</option>
@@ -449,22 +708,28 @@ export default function RequestsPage() {
           {software.map(item => <option key={item.id_software} value={item.id_software}>{item.nome}{item.versao ? ` — ${item.versao}` : ''}</option>)}
         </select>
       </label>
+      {user?.perfil === 'tecnico' && <label>Colaborador
+        <input type="search" value={filters.colaborador} placeholder="Pesquisar por nome" onChange={event => changeFilter('colaborador', event.target.value)} />
+      </label>}
+      {user?.perfil === 'administrador' && <label>Técnico ou colaborador
+        <input type="search" value={peopleSearch} placeholder="Pesquisar por nome" onChange={event => changePeopleSearch(event.target.value)} />
+      </label>}
       <button className="requests-clear" type="button" onClick={clearFilters} disabled={!hasFilters}>Limpar filtros</button>
     </aside>
     <div className="requests-results">
     {softwareError && <p className="requests-message requests-warning" role="alert">Não foi possível carregar os softwares.</p>}
     {status === 'loading' && <p className="requests-message" role="status">A carregar pedidos…</p>}
     {status === 'error' && <p className="requests-message" role="alert">Não foi possível carregar os pedidos.</p>}
-    {status === 'ready' && requests.length === 0 && <p className="requests-message">{hasFilters ? 'Não há pedidos com estes filtros.' : 'Ainda não existem pedidos.'}</p>}
-    {status === 'ready' && requests.length > 0 && <div className="requests-list"><div className="requests-table-wrap" key={page}><table className="requests-table" aria-label="Pedidos">
-      <thead><tr><th scope="col">N.º</th><th scope="col">Tipo</th><th scope="col">Estado</th><th scope="col">Urgência</th><th scope="col">Software</th><th scope="col">Criação</th></tr></thead>
+    {status === 'ready' && displayedRequests.length === 0 && <p className="requests-message">{hasFilters ? 'Não há pedidos com estes filtros.' : 'Ainda não existem pedidos.'}</p>}
+    {status === 'ready' && displayedRequests.length > 0 && <div className="requests-list"><div className="requests-table-wrap" key={page}><table className="requests-table" aria-label="Pedidos">
+      <thead><tr><th scope="col">N.º</th><th scope="col">Tipo</th><th scope="col">Estado</th><th scope="col">Urgência</th><th scope="col">Software</th>{showsTechnician && <th scope="col">Técnico</th>}<th scope="col">Criação</th></tr></thead>
       <tbody>{visibleRequests.map(request => <tr key={request.id_pedido} className={selectedId === request.id_pedido ? 'selected' : ''} aria-selected={selectedId === request.id_pedido} tabIndex={0} onClick={() => selectRequest(request.id_pedido)} onKeyDown={event => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); selectRequest(request.id_pedido) } }}>
         <td>{request.id_pedido}</td>
-        <td>{types[request.tipo] || request.tipo}</td><td><span className={`request-state request-state-${request.estado}`}>{states[request.estado] || request.estado}</span></td><td><span className={`request-urgency request-urgency-${request.urgencia}`}>{request.urgencia}</span></td><td>{request.nome_software}</td><td>{date(request.data_criacao_pedido)}</td>
+        <td>{types[request.tipo] || request.tipo}</td><td><span className={`request-state request-state-${request.estado}`}>{states[request.estado] || request.estado}</span></td><td><span className={`request-urgency request-urgency-${request.urgencia}`}>{request.urgencia}</span></td><td>{request.nome_software}</td>{showsTechnician && <td>{request.nome_tecnico || 'Por atribuir'}</td>}<td>{date(request.data_criacao_pedido)}</td>
       </tr>)}</tbody>
     </table></div>
       {pageCount > 1 && <nav className="requests-pagination" aria-label="Paginação de pedidos">
-        <span>A mostrar {pageStart + 1}–{Math.min(pageStart + pageSize, requests.length)} de {requests.length}</span>
+        <span>A mostrar {pageStart + 1}–{Math.min(pageStart + pageSize, displayedRequests.length)} de {displayedRequests.length}</span>
         <div className="requests-pagination-controls">
           <button className="requests-pagination-arrow" type="button" aria-label="Página anterior" onClick={() => changePage(page - 1)} disabled={page === 1}><svg aria-hidden="true" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><path d="m10 3-5 5 5 5" /></svg></button>
           <div className="requests-pagination-pages">{pageNumbers.map(number => <button key={number} type="button" aria-label={`Página ${number}`} aria-current={page === number ? 'page' : undefined} onClick={() => changePage(number)}>{number}</button>)}{pageCount > page + 2 && <span aria-hidden="true">…</span>}{pageCount > page + 1 && <button type="button" aria-label={`Última página, ${pageCount}`} onClick={() => changePage(pageCount)}>{pageCount}</button>}</div>
@@ -475,9 +740,14 @@ export default function RequestsPage() {
     </div>
     <dialog ref={detailRef} className="request-drawer" aria-labelledby="request-drawer-title" onClose={() => {
       if (managementRef.current?.open) managementRef.current.close()
+      if (cancelDialogRef.current?.open) cancelDialogRef.current.close()
       setSelectedId(null)
       setSelectedRequest(null)
       setDetailStatus('idle')
+      if (/^\/requests\/[1-9]\d*$/.test(location.pathname)) {
+        window.history.pushState({}, '', `${onlyMine ? '/my-requests' : '/requests'}${location.search}`)
+        window.dispatchEvent(new PopStateEvent('popstate'))
+      }
     }} onPointerDown={event => {
       const bounds = event.currentTarget.getBoundingClientRect()
       if (event.clientX < bounds.left || event.clientX > bounds.right || event.clientY < bounds.top || event.clientY > bounds.bottom) event.currentTarget.close()
@@ -490,7 +760,7 @@ export default function RequestsPage() {
           <button className="request-drawer-close" type="button" aria-label="Fechar detalhe" onClick={() => detailRef.current?.close()}><svg aria-hidden="true" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round"><path d="M3 3l10 10M13 3 3 13" /></svg></button>
         </div>
         <div className={`request-drawer-summary request-drawer-summary-${selected.estado}`}><div><span className="requests-eyebrow">ESTADO ATUAL</span><strong>{states[selected.estado] || selected.estado}</strong></div><span className={`request-urgency request-urgency-${selected.urgencia}`}>Urgência {selected.urgencia}</span></div>
-        <section className="request-drawer-section"><div className="request-section-heading"><h3>Pedido</h3><div>{canManage && <button type="button" onClick={() => openManagement('estado')}>Alterar estado</button>}{selected.estado === 'pendente' && user?.perfil === 'colaborador' && Number(selected.id_colaborador) === Number(user.id_utilizador) && <button type="button" disabled={cancelBusy} onClick={cancelRequest}>Cancelar pedido</button>}</div></div>{cancelError && <p className="request-drawer-note" role="alert">{cancelError}</p>}<dl className="request-facts">
+        <section className="request-drawer-section"><div className="request-section-heading"><h3>Pedido</h3><div>{canAssume && <button type="button" disabled={Boolean(action)} onClick={assumeRequest}>Assumir pedido</button>}{canUpdateState && <button type="button" onClick={() => openManagement('estado')}>Alterar estado</button>}{selected.estado === 'pendente' && user?.perfil === 'colaborador' && Number(selected.id_colaborador) === Number(user.id_utilizador) && <button type="button" disabled={cancelBusy} onClick={openCancelConfirmation}>Cancelar pedido</button>}</div></div><dl className="request-facts">
           <div className="request-fact request-fact-software"><dt>Software</dt><dd><span className="request-software-icon" aria-hidden="true">{softwareIcons[selected.nome_software] ? <img src={`/images/${softwareIcons[selected.nome_software]}.png`} alt="" /> : selected.nome_software.slice(0, 2).toUpperCase()}</span><span className="request-software-info"><strong>{selected.nome_software}</strong><small>Versão {selected.versao_software || 'não indicada'}</small></span></dd></div>
           <div className="request-fact request-fact-state"><dt>Estado</dt><dd><span className={`request-state request-state-${selected.estado}`}>{states[selected.estado] || selected.estado}</span></dd></div>
           <div className="request-fact request-fact-urgency"><dt>Urgência</dt><dd><strong>{selected.urgencia}<small> / 5</small></strong><span className={`request-urgency-track request-urgency-track-${selected.urgencia}`} role="img" aria-label={`Urgência ${selected.urgencia} de 5`}><span style={{ width: `${Number(selected.urgencia) * 20}%` }} /></span></dd></div>
@@ -500,61 +770,98 @@ export default function RequestsPage() {
           <div className="request-fact"><dt>Resolução</dt><dd className={selected.duracao_resolucao_ms == null ? 'request-fact-muted' : undefined}>{resolutionLabel(selected)}</dd></div>
           {selected.motivo_recusa && <div className="request-fact request-fact-wide"><dt>Motivo da recusa</dt><dd>{selected.motivo_recusa}</dd></div>}
         </dl></section>
-        <section className="request-drawer-section"><h3>Pessoas</h3><dl>
+        <section className="request-drawer-section"><div className="request-section-heading"><h3>Pessoas</h3>{canAssignTechnician && <button type="button" disabled={Boolean(action)} onClick={openTechnicianAssignment}>{selected.id_tecnico == null ? 'Atribuir técnico' : 'Alterar técnico'}</button>}</div><dl>
           <div><dt>Colaborador</dt><dd>{selected.nome_colaborador}</dd></div>
+          <div><dt>Setor</dt><dd>{selected.setor_colaborador || 'Não indicado'}</dd></div>
           <div><dt>Técnico</dt><dd>{selected.nome_tecnico || 'Por atribuir'}</dd></div>
         </dl></section>
-        {actionMessage?.type === 'success' && <p className="request-action-message" role="status">{actionMessage.text}</p>}
-        <section className="request-drawer-section"><div className="request-section-heading"><h3>Intervenções{interventionStatus === 'ready' ? ` (${interventions.length})` : ''}</h3>{canManage && <button type="button" onClick={() => openManagement('intervencao')}>+ Nova intervenção</button>}</div>
+        {actionMessage && <p className={`request-action-message${actionMessageLeaving ? ' request-action-message-leaving' : ''}`} role={actionMessage.type === 'error' ? 'alert' : 'status'}>{actionMessage.text}</p>}
+        <section className="request-drawer-section"><div className="request-section-heading"><h3>Intervenções{interventionStatus === 'ready' ? ` (${interventions.length})` : ''}</h3>{canAddIntervention && <button type="button" onClick={() => openManagement('intervencao')}>+ Nova intervenção</button>}</div>
           {interventionStatus === 'loading' && <p className="request-drawer-note" role="status">A carregar intervenções…</p>}
           {interventionStatus === 'error' && <p className="request-drawer-note" role="alert">Não foi possível carregar as intervenções.</p>}
           {interventionStatus === 'ready' && interventions.length === 0 && <p className="request-drawer-note">Sem intervenções para este pedido.</p>}
-          {interventionStatus === 'ready' && interventions.length > 0 && <ol className="request-interventions">{interventions.slice(0, showAllInterventions ? undefined : 3).map(item => <li key={item.id_intervencao}><time dateTime={item.data_hora}>{dateTime(item.data_hora)}</time><p>{item.descricao || 'Sem descrição.'}</p></li>)}</ol>}
+          {interventionStatus === 'ready' && interventions.length > 0 && <ol className="request-interventions">{interventions.slice(0, showAllInterventions ? undefined : 3).map(item => <li key={item.id_intervencao} className={canAddIntervention ? 'request-intervention-editable' : undefined} onClick={() => openInterventionEditor(item)} onKeyDown={event => { if (canAddIntervention && (event.key === 'Enter' || event.key === ' ')) { event.preventDefault(); openInterventionEditor(item) } }} tabIndex={canAddIntervention ? 0 : undefined} role={canAddIntervention ? 'button' : undefined} aria-label={canAddIntervention ? 'Editar intervenção' : undefined}><time dateTime={item.data_hora}>{dateTime(item.data_hora)}</time><p>{item.descricao || 'Sem descrição.'}</p>{item.data_edicao && <small>Editado em {dateTime(item.data_edicao)}</small>}</li>)}</ol>}
           {interventionStatus === 'ready' && interventions.length > 3 && <button className="request-interventions-more" type="button" onClick={() => setShowAllInterventions(value => !value)}>{showAllInterventions ? 'Mostrar menos' : `Ver mais ${interventions.length - 3}`}</button>}
         </section>
-        <section className="request-drawer-section"><div className="request-section-heading"><h3>Agendamentos{appointmentStatus === 'ready' ? ` (${appointments.length})` : ''}</h3>{canManage && <button type="button" onClick={() => openManagement('agendamento')}>+ Novo agendamento</button>}</div>
+        <section className="request-drawer-section"><div className="request-section-heading"><h3>Agendamentos{appointmentStatus === 'ready' ? ` (${appointments.length})` : ''}</h3>{canAddAppointment && <button type="button" onClick={() => openManagement('agendamento')}>+ Novo agendamento</button>}</div>
           {appointmentStatus === 'loading' && <p className="request-drawer-note" role="status">A carregar agendamentos…</p>}
           {appointmentStatus === 'error' && <p className="request-drawer-note" role="alert">Não foi possível carregar os agendamentos.</p>}
           {appointmentStatus === 'ready' && appointments.length === 0 && <p className="request-drawer-note">Sem agendamentos para este pedido.</p>}
-          {appointmentStatus === 'ready' && appointments.length > 0 && <ol className="request-appointments">{appointments.map(item => <li key={item.id_agendamento}>
+          {appointmentStatus === 'ready' && appointments.length > 0 && <ol className="request-appointments">{appointments.map(item => <li key={item.id_agendamento} className={`request-appointment-${item.tipo}${canEditAppointment && ['agendado', 'aceite', 'recusado'].includes(item.estado) ? ' request-appointment-editable' : ''}`} onClick={() => openAppointmentEditor(item)}>
             <div className="request-appointment-heading"><strong>{appointmentTypes[item.tipo] || item.tipo}</strong><span className={`request-appointment-state request-appointment-state-${item.estado}`}>{appointmentStates[item.estado] || item.estado}</span></div>
             <time dateTime={item.data_hora}>{dateTime(item.data_hora)}</time>
             <p>{item.local || 'Local por definir'}</p>
             {item.nome_responsavel && <small>Responsável: {item.nome_responsavel}</small>}
+            {canRespondToAppointment && item.estado === 'agendado' && <div className="request-appointment-actions-footer"><span className="request-appointment-actions"><button type="button" aria-label="Aceitar agendamento" title="Aceitar" disabled={Boolean(action)} onClick={() => respondToAppointment(item, 'aceite')}>{action === `agendamento-${item.id_agendamento}` ? '…' : '✓'}</button><button type="button" className="request-action-danger" aria-label="Recusar agendamento" title="Recusar" disabled={Boolean(action)} onClick={() => respondToAppointment(item, 'recusado')}>×</button></span></div>}
           </li>)}</ol>}
         </section>
       </>}
     </dialog>
+    <dialog ref={technicianDialogRef} className="request-management-dialog" aria-labelledby="technician-assignment-title" onCancel={event => { if (action) event.preventDefault() }}>
+      <div className="request-management-header"><div><span className="requests-eyebrow">PEDIDO #{selected?.id_pedido}</span><h2 id="technician-assignment-title">{selected?.id_tecnico == null ? 'Atribuir técnico' : 'Alterar técnico'}</h2></div><button type="button" aria-label="Fechar janela" disabled={Boolean(action)} onClick={() => technicianDialogRef.current?.close()}><svg aria-hidden="true" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round"><path d="M3 3l10 10M13 3 3 13" /></svg></button></div>
+      <form className="request-action-form" onSubmit={assignTechnician}>
+        <label>Técnico responsável
+          <select value={assignedTechnician} disabled={techniciansStatus !== 'ready' || Boolean(action)} onChange={event => setAssignedTechnician(event.target.value)}>
+            <option value="">Selecionar técnico</option>
+            {technicians.map(technician => <option key={technician.id_utilizador} value={technician.id_utilizador}>{technician.nome}</option>)}
+          </select>
+        </label>
+        {techniciansStatus === 'loading' && <p className="request-drawer-note" role="status">A carregar técnicos…</p>}
+        {techniciansStatus === 'error' && <p className="request-drawer-note" role="alert">Não foi possível carregar os técnicos ativos.</p>}
+        <button type="submit" disabled={!assignedTechnician || techniciansStatus !== 'ready' || Boolean(action)}>{action === 'tecnico' ? 'A guardar…' : selected?.id_tecnico == null ? 'Atribuir técnico' : 'Guardar técnico'}</button>
+      </form>
+    </dialog>
+    <dialog ref={cancelDialogRef} className="request-management-dialog request-cancel-dialog" aria-labelledby="cancel-request-title" onCancel={event => { if (cancelBusy) event.preventDefault() }}>
+      <div className="request-management-header"><div><span className="requests-eyebrow">PEDIDO #{selected?.id_pedido}</span><h2 id="cancel-request-title">Cancelar pedido?</h2></div><button type="button" aria-label="Fechar janela" disabled={cancelBusy} onClick={() => cancelDialogRef.current?.close()}><svg aria-hidden="true" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round"><path d="M3 3l10 10M13 3 3 13" /></svg></button></div>
+      <p className="request-cancel-dialog-copy">O pedido será cancelado e não poderá voltar a ser tratado.</p>
+      {cancelError && <p className="request-action-message" role="alert">{cancelError}</p>}
+      <div className="request-cancel-actions"><button type="button" disabled={cancelBusy} onClick={() => cancelDialogRef.current?.close()}>Manter pedido</button><button className="request-action-danger" type="button" disabled={cancelBusy} onClick={cancelRequest}>{cancelBusy ? 'A cancelar…' : 'Cancelar pedido'}</button></div>
+    </dialog>
     <dialog ref={managementRef} className="request-management-dialog" aria-labelledby="request-management-title" onCancel={event => { if (action) event.preventDefault() }} onPointerDown={event => {
       if (action) return
       const bounds = event.currentTarget.getBoundingClientRect()
-      if (event.clientX < bounds.left || event.clientX > bounds.right || event.clientY < bounds.top || event.clientY > bounds.bottom) event.currentTarget.close()
+      if (event.clientX < bounds.left || event.clientX > bounds.right || event.clientY < bounds.top || event.clientY > bounds.bottom) {
+        if (document.querySelector('.appointment-calendar-popover, .appointment-time-popover')) return
+        event.currentTarget.close()
+      }
     }}>
       {canManage && <>
-        <div className="request-management-header"><div><span className="requests-eyebrow">PEDIDO #{selected.id_pedido}</span><h2 id="request-management-title">{managementTitles[managementTab]}</h2></div><button type="button" aria-label="Fechar janela" disabled={Boolean(action)} onClick={() => managementRef.current?.close()}>×</button></div>
+        <div className="request-management-header"><div><span className="requests-eyebrow">PEDIDO #{selected.id_pedido}</span><h2 id="request-management-title">{managementTitles[managementTab]}</h2></div><button type="button" aria-label="Fechar janela" disabled={Boolean(action)} onClick={() => managementRef.current?.close()}><svg aria-hidden="true" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round"><path d="M3 3l10 10M13 3 3 13" /></svg></button></div>
         {managementTab === 'estado' && <form className="request-action-form" onSubmit={event => submitAction(event, 'estado')}>
           <label>Novo estado<select required value={nextState} onChange={event => setNextState(event.target.value)}><option value="">Selecionar estado</option>{nextStates[selected.estado].map(state => <option key={state} value={state}>{states[state]}</option>)}</select></label>
           <label>Urgência<select value={urgency || String(selected.urgencia)} onChange={event => setUrgency(event.target.value)}>{[1, 2, 3, 4, 5].map(value => <option key={value} value={value}>{value}</option>)}</select></label>
-          {nextState === 'recusado' && <label>Motivo da recusa<textarea required value={refusalReason} onChange={event => setRefusalReason(event.target.value)} /></label>}
-          <button type="submit" disabled={Boolean(action)}>Atualizar estado</button>
+          {nextState === 'recusado' && <label>Motivo da recusa<textarea required maxLength={500} value={refusalReason} onChange={event => setRefusalReason(event.target.value)} /></label>}
+          <button className={nextState === 'recusado' ? 'request-action-danger' : undefined} type="submit" disabled={Boolean(action)}>{nextState === 'recusado' ? 'Recusar pedido' : 'Atualizar estado'}</button>
         </form>}
-        {managementTab === 'intervencao' && <form className="request-action-form" onSubmit={event => submitAction(event, 'intervencao')}>
+        {managementTab === 'intervencao' && canAddIntervention && <form className="request-action-form" onSubmit={event => submitAction(event, 'intervencao')}>
           <label>Nova intervenção<textarea value={interventionDescription} onChange={event => setInterventionDescription(event.target.value)} placeholder="Descreve a intervenção" /></label>
           <button type="submit" disabled={Boolean(action)}>Registar intervenção</button>
         </form>}
-        {managementTab === 'agendamento' && <form className="request-action-form" onSubmit={event => submitAction(event, 'agendamento')}>
-          <label>Tipo<select value={appointmentType} onChange={event => setAppointmentType(event.target.value)}>{Object.entries(appointmentTypes).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
+        {managementTab === 'editarIntervencao' && canAddIntervention && <form className="request-action-form" onSubmit={event => submitAction(event, 'editarIntervencao')}>
+          <label>Mensagem da intervenção<textarea key={editingIntervention?.id_intervencao ?? 'editar'} value={editingIntervention?.descricao ?? ''} onChange={event => setEditingIntervention(current => current ? { ...current, descricao: event.target.value } : current)} placeholder="Descreve a intervenção" autoFocus /></label>
+          <button type="submit" disabled={Boolean(action)}>Guardar alteração</button>
+        </form>}
+        {managementTab === 'agendamento' && canAddAppointment && <form className="request-action-form" onSubmit={event => submitAction(event, 'agendamento')}>
+          <label>Tipo<select value={appointmentType} disabled>{Object.entries(appointmentTypes).filter(([value]) => value === appointmentType).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
           <div className="request-date-time">
             <div>
               <label>Data<AppointmentCalendar value={appointmentDay} onChange={setAppointmentDay} /></label>
               <label>Hora<AppointmentTime value={appointmentTime} onChange={setAppointmentTime} /></label>
             </div>
           </div>
-          <label>Local<input type="text" maxLength={255} value={appointmentPlace} onChange={event => setAppointmentPlace(event.target.value)} /></label>
+          <label>Local<input type="text" required maxLength={255} value={appointmentPlace} onChange={event => setAppointmentPlace(event.target.value)} /></label>
           <button type="submit" disabled={Boolean(action)}>Criar agendamento</button>
         </form>}
-        {actionMessage?.type === 'error' && <p className="request-action-message" role="alert">{actionMessage.text}</p>}
+        {managementTab === 'editarAgendamento' && canEditAppointment && <form className="request-action-form" onSubmit={event => submitAction(event, 'editarAgendamento')}>
+          <label>Tipo<input value={appointmentTypes[editingAppointment?.tipo] || ''} disabled /></label>
+          <div className="request-date-time"><div><label>Data<AppointmentCalendar value={appointmentDay} onChange={setAppointmentDay} /></label><label>Hora<AppointmentTime value={appointmentTime} onChange={setAppointmentTime} /></label></div></div>
+          <label>Local<input type="text" required maxLength={255} value={appointmentPlace} onChange={event => setAppointmentPlace(event.target.value)} /></label>
+          <button type="submit" disabled={Boolean(action)}>Guardar alteração</button>
+        </form>}
+        {actionMessage?.type === 'error' && <p className={`request-action-message${actionMessageLeaving ? ' request-action-message-leaving' : ''}`} role="alert">{actionMessage.text}</p>}
       </>}
     </dialog>
-  </section>
+    </section>
+    {filterToast && <p className={`request-action-message${filterToastLeaving ? ' request-action-message-leaving' : ''}`} role="status">{filterToast}</p>}
+  </>
 }

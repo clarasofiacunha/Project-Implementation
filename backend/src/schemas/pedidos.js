@@ -25,15 +25,10 @@ const atualizarEstadoPedidoSchema = z.object({
         .min(1, 'A urgência mínima é 1.')
         .max(5, 'A urgência máxima é 5.')
         .optional(),
-    motivoRecusa: z.string().optional()
-}).strict();
-
-// Schema para recusa de pedidos.
-const recusarPedidoSchema = z.object({
     motivoRecusa: z.string()
         .trim()
-        .min(1, 'O motivo da recusa é obrigatório.')
         .max(500, 'O motivo da recusa não pode ultrapassar 500 caracteres.')
+        .optional()
 }).strict();
 
 // Schema para criação de agendamentos.
@@ -61,7 +56,6 @@ const criarIntervencaoSchema = z.object({
 module.exports = {
     criarPedidoSchema,
     atualizarEstadoPedidoSchema,
-    recusarPedidoSchema,
     criarAgendamentoSchema,
     criarIntervencaoSchema
 };

@@ -377,6 +377,8 @@ test(
                     colaborador.nome
                 );
 
+                assert.equal(pedido.setor_colaborador, null);
+
                 assert.equal(
                     pedido.nome_tecnico,
                     tecnico.nome
@@ -448,14 +450,15 @@ test(
         // 9. RECUSAR PEDIDO
 
         await t.test(
-            'POST /recusar persiste o motivo visível para o colaborador',
+            'PATCH /estado persiste o motivo de recusa visível para o colaborador',
             async () => {
                 const recusa = await request(
-                    'POST',
-                    `/api/pedidos/${pedidoPorRecusar.id_pedido}/recusar`,
+                    'PATCH',
+                    `/api/pedidos/${pedidoPorRecusar.id_pedido}/estado`,
                     {
                         token: tokens.tecnico,
                         body: {
+                            estado: 'recusado',
                             motivoRecusa: 'Software não suportado'
                         }
                     }

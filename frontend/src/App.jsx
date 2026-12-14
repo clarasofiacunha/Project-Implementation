@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react'
 import { AuthProvider } from './auth/AuthContext.jsx'
 import ProtectedRoute from './auth/ProtectedRoute.jsx'
 import PrivateLayout from './components/PrivateLayout.jsx'
@@ -6,7 +7,14 @@ import LoginPage from './pages/LoginPage/LoginPage.jsx'
 import NotFoundPage from './pages/NotFoundPage/NotFoundPage.jsx'
 
 function Routes() {
-  const path = location.pathname.replace(/\/$/, '') || '/'
+  const [path, setPath] = useState(() => location.pathname.replace(/\/$/, '') || '/')
+
+  useEffect(() => {
+    function syncPath() { setPath(location.pathname.replace(/\/$/, '') || '/') }
+    window.addEventListener('popstate', syncPath)
+    return () => window.removeEventListener('popstate', syncPath)
+  }, [])
+
   if (legacyRoutes[path]) {
     location.replace(`${legacyRoutes[path]}${location.search}${location.hash}`)
     return null

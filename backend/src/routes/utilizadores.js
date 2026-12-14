@@ -111,8 +111,75 @@ function criarRouterUtilizadores({ pool, authConfig }) {
         }
     );
 
+    // 3. EDITAR UTILIZADOR (PATCH)
+    router.patch('/:id',
+        autenticar,
+        exigirPerfil('administrador'),
+        async (req, res) => {
+            const id = req.params.id;
+            const { nome, email, cargo, perfil } = req.body ?? {};
 
-    // 3. ATIVAR/DESATIVAR UTILIZADOR (PATCH)
+            if (!/^[1-9]\d*$/.test(id)) {
+                return res.status(400).json({ error: 'Identificador inválido.' });
+            }
+
+            if (
+                typeof nome !== 'string' || !nome.trim() || nome.trim().length > 150 ||
+                typeof email !== 'string' || email.trim().length > 255 ||
+                !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim()) ||
+                typeof cargo !== 'string' || cargo.trim().length > 100 ||
+                !['colaborador', 'tecnico', 'administrador'].includes(perfil)
+            ) {
+                return res.status(400).json({
+                    error: 'Dados inválidos. Verifica nome, email, cargo e perfil.'
+                });
+            }
+
+            if (
+                Number(id) === Number(req.auth.user.id_utilizador) &&
+                perfil !== 'administrador'
+            ) {
+                return res.status(409).json({
+                    error: 'Não é possível remover o perfil de administrador da própria conta.'
+                });
+            }
+
+            const nomeNormalizado = nome.trim();
+            const emailNormalizado = email.trim().toLowerCase();
+            const cargoNormalizado = cargo.trim() || 'por definir';
+
+            try {
+                const emailExistente = await pool.query(
+                    'SELECT id_utilizador FROM utilizador WHERE lower(email) = lower($1) AND id_utilizador <> $2',
+                    [emailNormalizado, id]
+                );
+
+                if (emailExistente.rows.length > 0) {
+                    return res.status(409).json({ error: 'Email já registado.' });
+                }
+
+                const resultado = await pool.query(
+                    `UPDATE utilizador
+                    SET nome = $1, email = $2, cargo = $3, perfil = $4
+                    WHERE id_utilizador = $5
+                    RETURNING id_utilizador, nome, email, cargo, perfil, ativo`,
+                    [nomeNormalizado, emailNormalizado, cargoNormalizado, perfil, id]
+                );
+
+                if (resultado.rows.length === 0) {
+                    return res.status(404).json({ error: 'Utilizador não encontrado.' });
+                }
+
+                return res.json(resultado.rows[0]);
+            } catch (erro) {
+                console.error(erro);
+                return res.status(500).json({ error: 'Erro ao atualizar utilizador.' });
+            }
+        }
+    );
+
+
+    // 4. ATIVAR/DESATIVAR UTILIZADOR (PATCH)
     router.patch('/:id/estado',
         autenticar,
         exigirPerfil('administrador'),
@@ -151,7 +218,7 @@ function criarRouterUtilizadores({ pool, authConfig }) {
         }
     );
 
-    // 4. REPOR PALAVRA-PASSE (PATCH)
+    // 5. REPOR PALAVRA-PASSE (PATCH)
     router.patch('/:id/palavra-passe',
         autenticar,
         exigirPerfil('administrador'),

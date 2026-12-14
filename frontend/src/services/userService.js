@@ -70,6 +70,13 @@ export function setUserStatus(token, id, ativo) {
   return request(token, `/${id}/estado`, { method: 'PATCH', body: { ativo } })
 }
 
+export function updateUser(token, id, { nome, email, cargo, perfil }) {
+  return request(token, `/${id}`, {
+    method: 'PATCH',
+    body: { nome, email, cargo, perfil },
+  })
+}
+
 export function resetUserPassword(token, id, novaPalavraPasse) {
   return request(token, `/${id}/palavra-passe`, {
     method: 'PATCH',
