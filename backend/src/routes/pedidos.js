@@ -465,21 +465,15 @@ function criarRouterPedidos({ pool, authConfig }) {
                     [idPedido]
                 );
 
-                const levantamento = existentes.rows.find(item => item.tipo === 'levantamento');
+                // Pode haver vários agendamentos (ex.: nova recolha ou segunda visita);
+                // a entrega só faz sentido depois de marcado um levantamento que não foi cancelado nem recusado.
+                const temLevantamento = existentes.rows.some(item =>
+                    item.tipo === 'levantamento' && !['cancelado', 'recusado'].includes(item.estado)
+                );
 
-                if (levantamento && levantamento.estado !== 'realizado') {
+                if (tipo === 'entrega' && !temLevantamento) {
                     await transacao.reverter();
-                    return res.status(409).json({ error: { code: 'PICKUP_NOT_COMPLETED', message: 'Não é possível criar outro agendamento enquanto o levantamento não estiver realizado.' } });
-                }
-
-                if (existentes.rows.some(item => item.tipo === tipo)) {
-                    await transacao.reverter();
-                    return res.status(409).json({ error: { code: 'APPOINTMENT_TYPE_EXISTS', message: 'Este pedido já tem um agendamento deste tipo.' } });
-                }
-
-                if (tipo === 'entrega' && !levantamento) {
-                    await transacao.reverter();
-                    return res.status(409).json({ error: { code: 'PICKUP_NOT_COMPLETED', message: 'Só é possível agendar a entrega depois de o levantamento estar realizado.' } });
+                    return res.status(409).json({ error: { code: 'PICKUP_REQUIRED', message: 'Só é possível agendar a entrega depois de marcar o levantamento.' } });
                 }
 
                 const { rows } = await client.query(

@@ -97,6 +97,36 @@ describe('RequestsPage', () => {
     expect(onRequest).not.toHaveBeenCalled()
   })
 
+  test('o tipo do novo agendamento é uma lista com levantamento e entrega', async () => {
+    mockApi({ ...request, estado: 'em_execucao' })
+
+    render(<RequestsPage />)
+    await openRequest()
+    fireEvent.click(screen.getByRole('button', { name: '+ Novo agendamento' }))
+    const tipo = screen.getByRole('combobox', { name: 'Tipo' })
+    expect(tipo).toBeEnabled()
+    expect(tipo).toHaveValue('levantamento')
+    expect(screen.getByRole('option', { name: 'Levantamento' })).toBeEnabled()
+    // Sem levantamento realizado a entrega aparece mas não pode ser escolhida
+    expect(screen.getByRole('option', { name: 'Entrega (depois do levantamento)' })).toBeDisabled()
+  })
+
+  test('depois de marcar o levantamento continua a poder criar agendamentos, incluindo a entrega', async () => {
+    const appointment = { id_agendamento: 5, id_pedido: 1, tipo: 'levantamento', estado: 'agendado', data_hora: '2027-01-10T10:00:00.000Z', local: 'Sala 1' }
+    mockApi({ ...request, estado: 'em_execucao' })
+    const baseFetch = global.fetch
+    global.fetch = vi.fn((url, options) => url === '/api/pedidos/1'
+      ? Promise.resolve(json({ pedido: { ...request, estado: 'em_execucao' }, intervencoes: [], agendamentos: [appointment] }))
+      : baseFetch(url, options))
+
+    render(<RequestsPage />)
+    await openRequest()
+    fireEvent.click(await screen.findByRole('button', { name: '+ Novo agendamento' }))
+    expect(screen.getByRole('combobox', { name: 'Tipo' })).toHaveValue('entrega')
+    expect(screen.getByRole('option', { name: 'Levantamento' })).toBeEnabled()
+    expect(screen.getByRole('option', { name: 'Entrega' })).toBeEnabled()
+  })
+
   test('só altera o agendamento depois da confirmação', async () => {
     const appointment = { id_agendamento: 5, id_pedido: 1, tipo: 'levantamento', estado: 'agendado', data_hora: '2027-01-10T10:00:00.000Z', local: 'Sala 1' }
     const onRequest = vi.fn(() => json({ mensagem: 'Agendamento atualizado.' }))

@@ -233,6 +233,31 @@ test('rotas de agendamentos permitem criar e consultar agendamentos', {
         assert.equal(response.body.error.code, 'PEDIDO_CANNOT_BE_SCHEDULED');
     });
 
+    // 4c. Depois de marcar o levantamento continua a ser possível criar mais agendamentos
+    await t.test('permite criar mais agendamentos depois de marcar o levantamento', async () => {
+        const novoPedido = await criarPedido(
+            client,
+            colaborador.id_utilizador,
+            softwareId,
+            'em_execucao',
+            tecnico.id_utilizador
+        );
+        const criar = (tipo, dataHora) => request(
+            'POST',
+            `/api/pedidos/${novoPedido.id_pedido}/agendamentos`,
+            { token: tokenTecnico, body: { tipo, dataHora, local: 'Sala B' } }
+        );
+
+        const entregaSemLevantamento = await criar('entrega', '2027-02-01T10:00:00Z');
+        assert.equal(entregaSemLevantamento.status, 409);
+        assert.equal(entregaSemLevantamento.body.error.code, 'PICKUP_REQUIRED');
+
+        assert.equal((await criar('levantamento', '2027-02-01T10:00:00Z')).status, 201);
+        assert.equal((await criar('levantamento', '2027-02-02T10:00:00Z')).status, 201);
+        assert.equal((await criar('entrega', '2027-02-03T10:00:00Z')).status, 201);
+        assert.equal((await criar('entrega', '2027-02-04T10:00:00Z')).status, 201);
+    });
+
     // 5. Consulta dos agendamentos
     await t.test(
         'técnico consegue consultar os agendamentos por ordem cronológica',

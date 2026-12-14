@@ -197,9 +197,9 @@ export default function RequestDetail({ requestId, onClose, onChanged }) {
   const canUpdateState = canManage && (Number(selected.id_tecnico) === Number(user?.id_utilizador) || (user?.perfil === 'administrador' && selected.estado === 'em_analise'))
   const canAssignTechnician = user?.perfil === 'administrador' && selected && ((selected.estado === 'pendente' && selected.id_tecnico == null) || selected.estado === 'em_analise')
   const canAddIntervention = user?.perfil === 'tecnico' && canManage && Number(selected.id_tecnico) === Number(user.id_utilizador)
-  const pickupAppointment = appointments.find(item => item.tipo === 'levantamento')
-  const deliveryAppointment = appointments.find(item => item.tipo === 'entrega')
-  const canAddAppointment = user?.perfil === 'tecnico' && canManage && Number(selected.id_tecnico) === Number(user.id_utilizador) && selected.estado === 'em_execucao' && (!pickupAppointment || (pickupAppointment.estado === 'realizado' && !deliveryAppointment))
+  // A entrega só pode ser marcada depois de um levantamento que não foi cancelado nem recusado
+  const hasPickup = appointments.some(item => item.tipo === 'levantamento' && !['cancelado', 'recusado'].includes(item.estado))
+  const canAddAppointment = user?.perfil === 'tecnico' && canManage && Number(selected.id_tecnico) === Number(user.id_utilizador) && selected.estado === 'em_execucao'
   const canEditAppointment = user?.perfil === 'tecnico' && canManage && Number(selected.id_tecnico) === Number(user.id_utilizador)
   const canRespondToAppointment = user?.perfil === 'colaborador' && selected && !['cancelado', 'recusado'].includes(selected.estado) && Number(selected.id_colaborador) === Number(user.id_utilizador)
 
@@ -434,7 +434,7 @@ export default function RequestDetail({ requestId, onClose, onChanged }) {
   }
 
   function openManagement(kind) {
-    if (kind === 'agendamento') setAppointmentType(pickupAppointment ? 'entrega' : 'levantamento')
+    if (kind === 'agendamento') setAppointmentType(hasPickup ? 'entrega' : 'levantamento')
     setManagementTab(kind)
     setActionMessage(null)
     setPendingAppointmentEdit(null)
@@ -558,7 +558,10 @@ export default function RequestDetail({ requestId, onClose, onChanged }) {
           <button type="submit" disabled={Boolean(action)}>Guardar alteração</button>
         </form>}
         {managementTab === 'agendamento' && canAddAppointment && <form className="request-action-form" onSubmit={event => submitAction(event, 'agendamento')}>
-          <label>Tipo<select value={appointmentType} disabled>{Object.entries(appointmentTypes).filter(([value]) => value === appointmentType).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
+          <label>Tipo<select value={appointmentType} onChange={event => setAppointmentType(event.target.value)}>
+            <option value="levantamento">{appointmentTypes.levantamento}</option>
+            <option value="entrega" disabled={!hasPickup}>{appointmentTypes.entrega}{hasPickup ? '' : ' (depois do levantamento)'}</option>
+          </select></label>
           <div className="request-date-time">
             <div>
               <label>Data<AppointmentCalendar value={appointmentDay} onChange={setAppointmentDay} /></label>
@@ -569,7 +572,7 @@ export default function RequestDetail({ requestId, onClose, onChanged }) {
           <button type="submit" disabled={Boolean(action)}>Criar agendamento</button>
         </form>}
         {managementTab === 'editarAgendamento' && canEditAppointment && <form className="request-action-form" onSubmit={event => submitAction(event, 'editarAgendamento')}>
-          <label>Tipo<input value={appointmentTypes[editingAppointment?.tipo] || ''} disabled /></label>
+          <label>Tipo<select value={editingAppointment?.tipo || ''} disabled>{Object.entries(appointmentTypes).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
           <div className="request-date-time"><div><label>Data<AppointmentCalendar value={appointmentDay} onChange={setAppointmentDay} /></label><label>Hora<AppointmentTime value={appointmentTime} onChange={setAppointmentTime} /></label></div></div>
           <label>Local<input type="text" required maxLength={255} value={appointmentPlace} onChange={event => setAppointmentPlace(event.target.value)} /></label>
           <button type="submit" disabled={Boolean(action)}>Guardar alteração</button>

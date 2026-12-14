@@ -447,7 +447,7 @@ BEGIN
 END;
 $$;
 
--- Pendentes e cancelados não têm agendamentos nem intervenções; recusados explicam-se em motivo_recusa.
+-- Pendentes, em análise e cancelados não têm agendamentos; recusados explicam-se em motivo_recusa.
 
 WITH config AS (
  SELECT COALESCE(NULLIF(current_setting('app.seed_reference_date', true),'')::date,
@@ -486,18 +486,10 @@ FROM (
 
 -- O portátil fica fora no máximo 1 dia útil: ativações e metade das instalações
 -- são entregues no próprio dia do levantamento.
+-- Em análise ainda não há agendamentos: o técnico só marca a recolha quando o pedido passa a em execução.
 WITH plano AS (
- SELECT id_pedido, id_tecnico, 'levantamento' AS tipo, 'agendado' AS estado,
-        pg_temp.seed_dia_util_seguinte(date_trunc('day', ref_ts) + (1+h%10)*interval '1 day') + (9+h%8)*interval '1 hour' AS data_hora,
-        ordem
- FROM seed_base WHERE estado='em_analise' AND h%2=0 AND h%3<>0
- UNION ALL
- SELECT id_pedido, id_tecnico, 'levantamento', 'cancelado',
-        criado + (ref_ts-criado)*0.3, ordem
- FROM seed_base WHERE estado='em_analise' AND h%2=1 AND h%3=0
- UNION ALL
- SELECT id_pedido, id_tecnico, 'levantamento', 'cancelado',
-        criado + (ref_ts-criado)*0.5, ordem
+ SELECT id_pedido, id_tecnico, 'levantamento' AS tipo, 'cancelado' AS estado,
+        criado + (ref_ts-criado)*0.5 AS data_hora, ordem
  FROM seed_base WHERE faltou
  UNION ALL
  SELECT id_pedido, id_tecnico, 'levantamento', 'agendado',
