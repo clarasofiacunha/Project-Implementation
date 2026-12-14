@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useAuth } from '../../auth/AuthContext.jsx'
 
 const api = import.meta.env.VITE_API_URL || ''
-const empty = { softwareName: '', idSoftware: '', requestedVersion: '', tipo: '', urgencia: '', descricao: '' }
+const empty = { softwareName: '', idSoftware: '', tipo: '', urgencia: '', descricao: '' }
 const urgencyLabels = ['Muito baixa', 'Baixa', 'Normal', 'Alta', 'Muito alta']
 const requestStates = { pendente: 'Pendente', em_analise: 'Em análise', em_execucao: 'Em execução', concluido: 'Concluído', cancelado: 'Cancelado', recusado: 'Recusado' }
 const versionComparer = new Intl.Collator('pt-PT', { numeric: true, sensitivity: 'base' })
@@ -49,8 +49,6 @@ export default function NewRequestPage() {
   const confirmationOriginRef = useRef(null)
   const hasChanges = Object.values(values).some(Boolean)
   const softwareNames = [...new Set(software.map(item => item.nome))]
-  const knownVersions = [...new Set(software.filter(item => item.nome === values.softwareName).map(item => item.versao).filter(Boolean))]
-  const defaultSoftware = software.find(item => String(item.id_software) === values.idSoftware)
 
   useEffect(() => {
     const controller = new AbortController()
@@ -89,7 +87,7 @@ export default function NewRequestPage() {
 
   function chooseSoftware(name) {
     const item = latestCatalogEntry(software.filter(entry => entry.nome === name))
-    setValues(current => ({ ...current, softwareName: name, idSoftware: item ? String(item.id_software) : '', requestedVersion: item?.versao || '' }))
+    setValues(current => ({ ...current, softwareName: name, idSoftware: item ? String(item.id_software) : '' }))
     setErrors(current => ({ ...current, softwareName: '' }))
     setMessage('')
     setDuplicate(null)
@@ -188,23 +186,17 @@ export default function NewRequestPage() {
             {!loading && <div className="software-options">{softwareNames.map((name, index) => {
               const icon = softwareIcons[name]
               const initials = name.split(/\s+/).slice(0, 2).map(word => word[0]).join('').toUpperCase()
+              const catalogEntry = latestCatalogEntry(software.filter(item => item.nome === name))
               return <label className={`software-option${values.softwareName === name ? ' selected' : ''}`} key={name}>
                 <input ref={index === 0 ? firstSoftwareRef : undefined} type="radio" name="software" value={name} checked={values.softwareName === name} disabled={loadError} onChange={event => chooseSoftware(event.target.value)} />
                 <span className="software-option-icon" aria-hidden="true">{icon ? <img src={`/images/${icon}.png`} alt="" /> : initials}</span>
-                <span className="software-option-text"><strong>{name}</strong></span>
+                <span className="software-option-text"><strong>{name}</strong><small>Versão {catalogEntry?.versao || 'não indicada'}</small></span>
               </label>
             })}</div>}
             {errors.softwareName && <small id="software-error" className="request-error">{errors.softwareName}</small>}
             {loadError && <small className="request-error" role="alert">Não foi possível carregar o software. <button className="request-text-button" type="button" onClick={() => window.location.reload()}>Tentar novamente</button></small>}
             {!loading && !loadError && software.length === 0 && <small>Ainda não há software disponível.</small>}
           </fieldset>
-          <div className="request-field request-version-field">
-            <label htmlFor="requested-version">Versão pretendida <span className="request-optional">(opcional)</span></label>
-            <input id="requested-version" type="text" list="known-version-suggestions" value={values.requestedVersion} maxLength={50} placeholder={values.softwareName ? 'Escreva a versão pretendida' : 'Selecione primeiro uma aplicação'} disabled={busy || !values.softwareName} onChange={event => change('requestedVersion', event.target.value)} onBlur={() => { if (!values.requestedVersion.trim() && defaultSoftware?.versao) setValues(current => ({ ...current, requestedVersion: defaultSoftware.versao })) }} />
-            <datalist id="known-version-suggestions">{knownVersions.map(version => <option key={version} value={version} />)}</datalist>
-            <small>{values.requestedVersion.trim() && values.requestedVersion.trim() !== defaultSoftware?.versao ? `Esta alteração é apenas uma pré-visualização. O pedido ficará associado à versão ${defaultSoftware?.versao || 'não especificada'} do catálogo.` : defaultSoftware?.versao ? 'Versão mais alta registada no catálogo, preenchida automaticamente.' : 'Não há versão registada no catálogo para esta aplicação.'}</small>
-            {values.requestedVersion.trim() && values.requestedVersion.trim() !== defaultSoftware?.versao && <p className="version-preview">Pré-visualização: {values.softwareName} — {values.requestedVersion.trim()}</p>}
-          </div>
           <fieldset className="request-field request-type-field" aria-invalid={Boolean(errors.tipo)} aria-describedby={errors.tipo ? 'type-error' : undefined} disabled={busy}>
             <legend>Tipo <span className="request-required">*</span></legend>
             <div className="request-type-options">
