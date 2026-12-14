@@ -644,3 +644,16 @@
 .segmented input:disabled + span { opacity: .55; }
 .segmented-option:has(input:disabled):hover span { background: transparent; color: #c5d3e2; }
 .segmented-option:has(input:disabled:checked):hover span { background: #add8ef; color: #14213a; }
+
+/* Lista de pedidos: filtros numa barra por cima da lista */
+.requests-card-stacked { grid-template-columns: minmax(0, 1fr); }
+.requests-filters.requests-filters-bar { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); align-items: start; gap: 14px 16px; padding: 16px 18px 18px; border: 1px solid #52617d; border-radius: 14px; background: #303c56; }
+.requests-filters-bar .requests-filters-head { display: flex; grid-column: 1 / -1; align-items: center; justify-content: space-between; gap: 12px; }
+.requests-filters-bar .requests-clear { padding: 0; }
+.requests-filters-bar .segmented { flex-wrap: nowrap; }
+.requests-filters-bar .segmented span { padding: 7px 6px; }
+.requests-filters-bar .requests-filter-group, .requests-filters-bar .requests-date-filter { align-content: start; }
+.requests-filters-bar .segmented { box-sizing: border-box; min-height: 40px; }
+.requests-filters-bar .segmented .segmented-option { display: flex; }
+.requests-filters-bar .segmented span { display: flex; flex: 1; align-items: center; justify-content: center; }
+.requests-filters-bar .requests-clear { white-space: nowrap; }

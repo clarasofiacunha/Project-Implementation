@@ -4,6 +4,7 @@ import { labels } from '../../routes.js'
 import { createUser, listUsers, resetUserPassword, setUserStatus, updateUser } from '../../services/userService.js'
 import CloseIcon from '../../components/CloseIcon.jsx'
 import SegmentedControl from '../../components/SegmentedControl.jsx'
+import FiltersBar from '../../components/FiltersBar.jsx'
 
 // Limites alinhados com a tabela utilizador (migrations) e com o backend.
 const limits = { nome: 150, email: 255, cargo: 100 }
@@ -363,14 +364,13 @@ export default function GestaoUtilizadores() {
     }
   }
 
-  return <section className="requests-card users-card">
+  return <section className="requests-card users-card requests-card-stacked">
     <div className="requests-intro">
       <h2>Lista de utilizadores</h2>
       {status === 'ready' && <span className="requests-count">{visibleUsers.length} {visibleUsers.length === 1 ? 'utilizador' : 'utilizadores'}</span>}
     </div>
 
-    <aside className="requests-filters" aria-label="Pesquisa e filtros de utilizadores">
-      <h3>Filtros</h3>
+    <FiltersBar label="Pesquisa e filtros de utilizadores" onClear={clearFilters} canClear={hasFilters}>
       <label>Pesquisar
         <input type="search" value={search} placeholder="Nome ou email" onChange={event => changeSearch(event.target.value)} />
       </label>
@@ -385,8 +385,7 @@ export default function GestaoUtilizadores() {
         <SegmentedControl name="filtro-ativo" labelledBy="users-filter-ativo" value={filters.ativo} onChange={value => changeFilter('ativo', value)}
           options={[{ value: '', label: 'Todos' }, { value: 'true', label: 'Ativo' }, { value: 'false', label: 'Inativo' }]} />
       </div>
-      <button className="requests-clear" type="button" onClick={clearFilters} disabled={!hasFilters}>Limpar filtros</button>
-    </aside>
+    </FiltersBar>
 
     <div className="requests-results">
       {feedback && <div className={`users-feedback users-feedback-${feedback.type}${feedbackLeaving ? ' users-feedback-leaving' : ''}`} role={feedback.type === 'error' ? 'alert' : 'status'}>

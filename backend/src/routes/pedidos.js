@@ -25,6 +25,7 @@ const estadosValidos = [
 const parametrosPermitidos = new Set([
     'estado',
     'urgencia',
+    'tipo',
     'software_id',
     'colaborador',
     'responsavel',
@@ -53,6 +54,13 @@ function validarParametros(query) {
         (typeof query.urgencia !== 'string' || !/^[1-5]$/.test(query.urgencia))
     ) {
         return 'O parâmetro urgencia deve ser um número entre 1 e 5.';
+    }
+
+    if (
+        query.tipo !== undefined &&
+        !['instalacao', 'ativacao'].includes(query.tipo)
+    ) {
+        return 'O parâmetro tipo deve ser instalacao ou ativacao.';
     }
 
     if (
@@ -161,6 +169,10 @@ function criarRouterPedidos({ pool, authConfig }) {
 
         if (req.query.urgencia !== undefined) {
             adicionarCondicao('p.urgencia = ?', Number(req.query.urgencia));
+        }
+
+        if (req.query.tipo !== undefined) {
+            adicionarCondicao('p.tipo = ?', req.query.tipo);
         }
 
         if (req.query.software_id !== undefined) {

@@ -3,16 +3,40 @@ import { useAuth } from '../../auth/AuthContext.jsx'
 import RequestDetail from '../../components/RequestDetail.jsx'
 import PersonCombobox from '../../components/PersonCombobox.jsx'
 import DateRangeSlider from '../../components/DateRangeSlider.jsx'
+import SegmentedControl from '../../components/SegmentedControl.jsx'
 import { activeStates, requestStates as states, requestTypes as types } from '../../labels.js'
 import { dayNumber, formatDate as date } from '../../format.js'
 import { requestKpis } from '../../requestKpis.js'
 import { apiRequest } from '../../services/api.js'
+import FiltersBar from '../../components/FiltersBar.jsx'
 
 const pageSize = 10
-const emptyFilters = { estado: '', urgencia: '', software_id: '', atribuicao: '', tecnico_id: '' }
+const emptyFilters = { estado: '', tipo: '', urgencia: '', software_id: '', atribuicao: '', tecnico_id: '' }
 const activeStateOrder = { em_execucao: 0, em_analise: 1, pendente: 2 }
 
 
+
+// Ordenações da lista (por defeito, os mais recentes primeiro)
+const sortOptions = [
+  { value: 'recentes', label: 'Mais recentes' },
+  { value: 'antigos', label: 'Mais antigos' },
+  { value: 'urgencia', label: 'Urgência (mais alta primeiro)' },
+  { value: 'estado', label: 'Estado do pedido' },
+  { value: 'software', label: 'Software (A–Z)' },
+  { value: 'tecnico', label: 'Técnico (A–Z)', staffOnly: true },
+]
+const stateOrder = { pendente: 0, em_analise: 1, em_execucao: 2, concluido: 3, cancelado: 4, recusado: 5 }
+const byDateDesc = (first, second) => new Date(second.data_criacao_pedido) - new Date(first.data_criacao_pedido)
+const byName = field => (first, second) => (first[field] || '\uffff').localeCompare(second[field] || '\uffff', 'pt-PT')
+const comparators = {
+  recentes: byDateDesc,
+  antigos: (first, second) => byDateDesc(second, first),
+  urgencia: (first, second) => second.urgencia - first.urgencia || byDateDesc(first, second),
+  estado: (first, second) => stateOrder[first.estado] - stateOrder[second.estado] || second.urgencia - first.urgencia || byDateDesc(first, second),
+  software: (first, second) => byName('nome_software')(first, second) || byDateDesc(first, second),
+  // Pedidos sem técnico ficam no fim
+  tecnico: (first, second) => byName('nome_tecnico')(first, second) || byDateDesc(first, second),
+}
 
 // Pessoas distintas de uma lista de pedidos, por ordem alfabética
 function uniquePeople(requests, idField, nameField) {
@@ -38,6 +62,7 @@ export default function RequestsPage({ id, onlyMine = false }) {
   // Todos os pedidos, sem filtros: os cartões do topo mostram sempre o panorama geral
   const [allRequests, setAllRequests] = useState([])
   const [collaboratorId, setCollaboratorId] = useState(() => new URLSearchParams(location.search).get('colaborador_id') || '')
+  const [sortBy, setSortBy] = useState('recentes')
   // Intervalo de datas de criação [desde, até] em dias; null = todas as datas
   const [dateRange, setDateRange] = useState(null)
   const [status, setStatus] = useState('loading')
@@ -109,9 +134,10 @@ export default function RequestsPage({ id, onlyMine = false }) {
   const technicianValue = filters.atribuicao === 'por_atribuir' && user?.perfil === 'administrador' ? 'nenhum' : filters.tecnico_id
   // Iguais aos indicadores da página inicial: totais gerais, só informativos
   const kpis = requestKpis(user, unfiltered ? requests : allRequests)
-  const pageCount = Math.ceil(displayedRequests.length / pageSize)
+  const sortedRequests = comparators[sortBy] ? [...displayedRequests].sort(comparators[sortBy]) : displayedRequests
+  const pageCount = Math.ceil(sortedRequests.length / pageSize)
   const pageStart = (page - 1) * pageSize
-  const visibleRequests = displayedRequests.slice(pageStart, pageStart + pageSize)
+  const visibleRequests = sortedRequests.slice(pageStart, pageStart + pageSize)
   const pageNumbers = [page - 1, page, page + 1].filter(number => number >= 1 && number <= pageCount)
 
 
@@ -138,6 +164,12 @@ export default function RequestsPage({ id, onlyMine = false }) {
     setPage(1)
     setStatus('loading')
     setFilters(current => ({ ...current, [name]: value }))
+  }
+
+  function changeSort(value) {
+    setSelectedId(null)
+    setPage(1)
+    setSortBy(value)
   }
 
   function changeDateRange(range) {
@@ -178,13 +210,22 @@ export default function RequestsPage({ id, onlyMine = false }) {
 
   return <>
     {!onlyMine && status === 'ready' && <div className="requests-kpis requests-kpis-page" aria-label="Indicadores dos pedidos">{kpis.map(kpi => <article key={kpi.label}><span>{kpi.label}</span><strong>{kpi.value}</strong></article>)}</div>}
-    <section className="requests-card">
+    <section className="requests-card requests-card-stacked">
     <div className="requests-intro">
       <h2>{onlyMine ? 'Os meus pedidos' : 'Lista de pedidos'}</h2>
       {status === 'ready' && <span className="requests-count">{displayedRequests.length} {displayedRequests.length === 1 ? 'pedido' : 'pedidos'}</span>}
     </div>
-    <aside className="requests-filters" aria-label="Filtros de pedidos">
-      <h3>Filtros</h3>
+    <FiltersBar label="Filtros de pedidos" onClear={clearFilters} canClear={hasFilters}>
+      <label>Ordenar por
+        <select value={sortBy} onChange={event => changeSort(event.target.value)}>
+          {sortOptions.filter(option => !option.staffOnly || showsTechnician).map(option => <option key={option.value} value={option.value}>{option.label}</option>)}
+        </select>
+      </label>
+      <div className="requests-filter-group">
+        <span id="requests-filter-tipo">Tipo</span>
+        <SegmentedControl name="filtro-tipo" labelledBy="requests-filter-tipo" value={filters.tipo} onChange={value => changeFilter('tipo', value)}
+          options={[{ value: '', label: 'Todos' }, ...Object.entries(types).map(([value, label]) => ({ value, label }))]} />
+      </div>
       <label>Estado
         <select value={filters.estado} onChange={event => changeFilter('estado', event.target.value)}>
           {onlyMine && <option value="ativos">Ativos</option>}
@@ -226,8 +267,7 @@ export default function RequestsPage({ id, onlyMine = false }) {
         <span>Data de criação</span>
         <DateRangeSlider min={dayBounds[0]} max={dayBounds[1]} value={shownRange} onChange={changeDateRange} />
       </div>}
-      <button className="requests-clear" type="button" onClick={clearFilters} disabled={!hasFilters}>Limpar filtros</button>
-    </aside>
+    </FiltersBar>
     <div className="requests-results">
     {softwareError && <p className="requests-message requests-warning" role="alert">Não foi possível carregar os softwares.</p>}
     {status === 'loading' && <p className="requests-message" role="status">A carregar pedidos…</p>}

@@ -212,6 +212,14 @@ test('rotas de pedidos aplicam autenticação, permissões, listagem, criação,
         assert.ok(response.body.pedidos.every(pedido => pedido.urgencia === 5));
     });
 
+    await t.test('filtra pedidos por tipo', async () => {
+        const response = await request('GET', '/api/pedidos?tipo=instalacao', tokens.administrador);
+
+        assert.equal(response.status, 200);
+        assert.ok(response.body.pedidos.length > 0);
+        assert.ok(response.body.pedidos.every(pedido => pedido.tipo === 'instalacao'));
+    });
+
     await t.test('filtra pedidos por software', async () => {
         const response = await request('GET', `/api/pedidos?software_id=${softwareB}`, tokens.administrador);
 
@@ -343,6 +351,7 @@ test('rotas de pedidos aplicam autenticação, permissões, listagem, criação,
     for (const [nome, query] of [
         ['estado inválido', 'estado=invalido'],
         ['urgência fora do intervalo', 'urgencia=6'],
+        ['tipo inválido', 'tipo=reparacao'],
         ['software_id inválido', 'software_id=-1'],
         ['critérios de ordenação inválidos', 'ordenar_por=nome'],
         ['direção inválida', 'direcao=random'],

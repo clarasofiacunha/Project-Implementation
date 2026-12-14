@@ -176,6 +176,38 @@ describe('RequestsPage', () => {
     await screen.findByText('2 pedidos')
   })
 
+  test('ordena a lista e filtra por tipo', async () => {
+    authState.user = { id_utilizador: 7, perfil: 'colaborador', nome: 'Colaborador Teste' }
+    const pedidos = [
+      { ...request, id_pedido: 1, urgencia: 2, estado: 'concluido', nome_software: 'Slack', data_criacao_pedido: '2026-12-05T10:00:00.000Z' },
+      { ...request, id_pedido: 2, urgencia: 5, estado: 'pendente', nome_software: 'Zoom Workplace', data_criacao_pedido: '2026-12-01T10:00:00.000Z' },
+      { ...request, id_pedido: 3, urgencia: 3, estado: 'em_execucao', nome_software: 'Figma', data_criacao_pedido: '2026-12-09T10:00:00.000Z' },
+    ]
+    global.fetch = vi.fn(url => {
+      if (url.endsWith('/software')) return Promise.resolve(json({ software: [] }))
+      if (url.startsWith('/api/pedidos')) return Promise.resolve(json({ pedidos }))
+      return Promise.resolve(json({}))
+    })
+    const order = () => within(screen.getByRole('table', { name: 'Pedidos' })).getAllByRole('row').slice(1).map(row => row.firstChild.textContent)
+
+    render(<RequestsPage />)
+    await screen.findByText('3 pedidos')
+    const sort = screen.getByLabelText('Ordenar por')
+
+    fireEvent.change(sort, { target: { value: 'recentes' } })
+    expect(order()).toEqual(['3', '1', '2'])
+    fireEvent.change(sort, { target: { value: 'antigos' } })
+    expect(order()).toEqual(['2', '1', '3'])
+    fireEvent.change(sort, { target: { value: 'estado' } })
+    expect(order()).toEqual(['2', '3', '1'])
+    fireEvent.change(sort, { target: { value: 'software' } })
+    expect(order()).toEqual(['3', '1', '2'])
+
+    // Tipo é enviado à API como os outros filtros
+    fireEvent.click(screen.getByRole('radio', { name: 'Ativação' }))
+    await waitFor(() => expect(global.fetch).toHaveBeenCalledWith('/api/pedidos?tipo=ativacao', expect.anything()))
+  })
+
   test('não mostra o filtro de colaborador ao próprio colaborador', async () => {
     authState.user = { id_utilizador: 7, perfil: 'colaborador', nome: 'Colaborador Teste' }
     mockApi(request)
