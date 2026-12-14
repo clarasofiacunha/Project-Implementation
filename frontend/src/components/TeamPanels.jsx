@@ -12,7 +12,7 @@ export default function TeamPanels({ data, onOpenRequest }) {
       </section>
     </div>
     <section className="team-panel"><div className="team-panel-heading"><div><span className="requests-eyebrow">ATIVIDADE RECENTE</span><h2>Pedidos criados recentemente</h2></div></div>
-      <ul className="team-activity">{data.atividade.map(item => <li key={item.id_pedido}><span className="team-activity-dot" /><div><a href={`/requests/${item.id_pedido}`}>Pedido #{item.id_pedido} · {item.nome_software}</a><small>Criado por {item.nome_colaborador} · {states[item.estado] || item.estado}</small></div></li>)}</ul>
+      <ul className="team-activity">{data.atividade.map(item => <li key={item.id_pedido}><span className="team-activity-dot" /><div><a href={`/requests/${item.id_pedido}`} onClick={onOpenRequest ? event => { event.preventDefault(); onOpenRequest(item.id_pedido) } : undefined}>Pedido #{item.id_pedido} · {item.nome_software}</a><small>Criado por {item.nome_colaborador} · {states[item.estado] || item.estado}</small></div></li>)}</ul>
     </section>
   </>
 }
