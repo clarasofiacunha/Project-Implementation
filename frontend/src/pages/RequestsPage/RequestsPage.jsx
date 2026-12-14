@@ -274,7 +274,7 @@ export default function RequestsPage({ id, onlyMine = false }) {
   const canManage = ['tecnico', 'administrador'].includes(user?.perfil) && selected && !['concluido', 'cancelado', 'recusado'].includes(selected.estado)
   const canAssume = user?.perfil === 'tecnico' && canManage && selected.id_tecnico == null
   const canUpdateState = canManage && (Number(selected.id_tecnico) === Number(user?.id_utilizador) || (user?.perfil === 'administrador' && selected.estado === 'em_analise'))
-  const canAssignTechnician = user?.perfil === 'administrador' && selected?.estado === 'em_analise' && selected.id_tecnico != null
+  const canAssignTechnician = user?.perfil === 'administrador' && selected && ((selected.estado === 'pendente' && selected.id_tecnico == null) || selected.estado === 'em_analise')
   const canAddIntervention = user?.perfil === 'tecnico' && canManage && Number(selected.id_tecnico) === Number(user.id_utilizador)
   const pickupAppointment = appointments.find(item => item.tipo === 'levantamento')
   const deliveryAppointment = appointments.find(item => item.tipo === 'entrega')

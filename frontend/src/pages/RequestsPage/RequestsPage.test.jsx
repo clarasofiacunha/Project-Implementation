@@ -171,10 +171,35 @@ describe('RequestsPage', () => {
 
     render(<RequestsPage />)
     await openRequest()
+    expect(screen.getByRole('button', { name: 'Alterar estado' })).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: 'Alterar técnico' }))
     await screen.findByRole('option', { name: 'Técnica Nova' })
     fireEvent.change(screen.getByLabelText('Técnico responsável'), { target: { value: '17' } })
     fireEvent.click(screen.getByRole('button', { name: 'Guardar técnico' }))
+
+    await waitFor(() => expect(screen.getByText('Técnico atribuído com sucesso.')).toBeInTheDocument())
+  })
+
+  test('mostra atribuição ao administrador num pedido pendente sem técnico', async () => {
+    authState.user = { id_utilizador: 1, perfil: 'administrador', nome: 'Admin Teste' }
+    const pending = { ...request, estado: 'pendente', id_tecnico: null, nome_tecnico: null }
+    mockApi(pending, (url, options) => {
+      if (url === '/api/utilizadores?perfil=tecnico&ativo=true') {
+        return json([{ id_utilizador: 17, nome: 'Técnica Nova', perfil: 'tecnico', ativo: true }])
+      }
+      expect(url).toBe('/api/pedidos/1/tecnico')
+      expect(options.method).toBe('PATCH')
+      expect(JSON.parse(options.body)).toEqual({ idTecnico: 17 })
+      return json({ mensagem: 'Técnico atribuído com sucesso.' })
+    })
+
+    render(<RequestsPage />)
+    await openRequest()
+    expect(screen.queryByRole('button', { name: 'Alterar estado' })).not.toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Atribuir técnico' }))
+    await screen.findByRole('option', { name: 'Técnica Nova' })
+    fireEvent.change(screen.getByLabelText('Técnico responsável'), { target: { value: '17' } })
+    fireEvent.click(screen.getAllByRole('button', { name: 'Atribuir técnico' }).at(-1))
 
     await waitFor(() => expect(screen.getByText('Técnico atribuído com sucesso.')).toBeInTheDocument())
   })

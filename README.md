@@ -252,7 +252,9 @@ a `concluido`.
 
 Um técnico só pode assumir um pedido sem responsável. Depois de assumido, o
 responsável deixa de poder ser trocado por técnicos; o administrador só pode
-alterá-lo enquanto o pedido estiver em `em_analise`. Intervenções e
+atribuir um técnico a pedidos `pendente` sem responsável, ou alterar a
+atribuição enquanto o pedido estiver em `em_analise`. A atribuição usa
+`PATCH /pedidos/:id/tecnico` com `idTecnico` de um técnico ativo. Intervenções e
 agendamentos podem ser registados apenas pelo técnico responsável pelo pedido.
 
 As transicoes permitidas sao `pendente` para `em_analise` ou `cancelado`,

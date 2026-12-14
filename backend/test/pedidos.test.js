@@ -806,4 +806,45 @@ test('rotas de pedidos aplicam autenticação, permissões, listagem, criação,
             });
         }
     });
+
+    await t.test('administrador atribui pedidos pendentes sem técnico e altera os pedidos em análise', async () => {
+        const path = id => `/api/pedidos/${id}/tecnico`;
+        const outroTecnico = await criarUtilizador(
+            client, 'Outro Técnico', 'outro-tecnico-pedidos@example.test', 'tecnico'
+        );
+
+        const semPermissao = await request('PATCH', path(pedidos[4].id_pedido), tokens.tecnico, {
+            idTecnico: tecnico.id_utilizador
+        });
+        assert.equal(semPermissao.status, 403);
+
+        const atribuicao = await request('PATCH', path(pedidos[4].id_pedido), tokens.administrador, {
+            idTecnico: tecnico.id_utilizador
+        });
+        assert.equal(atribuicao.status, 200);
+        assert.equal(atribuicao.body.pedido.id_tecnico, tecnico.id_utilizador);
+
+        const { rows: [pendente] } = await client.query(
+            'SELECT estado, id_tecnico FROM pedido WHERE id_pedido = $1',
+            [pedidos[4].id_pedido]
+        );
+        assert.equal(pendente.estado, 'pendente');
+        assert.equal(pendente.id_tecnico, tecnico.id_utilizador);
+
+        const reatribuicaoPendente = await request('PATCH', path(pedidos[4].id_pedido), tokens.administrador, {
+            idTecnico: outroTecnico.id_utilizador
+        });
+        assert.equal(reatribuicaoPendente.status, 409);
+
+        const reatribuicaoAnalise = await request('PATCH', path(pedidos[1].id_pedido), tokens.administrador, {
+            idTecnico: outroTecnico.id_utilizador
+        });
+        assert.equal(reatribuicaoAnalise.status, 200);
+        assert.equal(reatribuicaoAnalise.body.pedido.id_tecnico, outroTecnico.id_utilizador);
+
+        const concluido = await request('PATCH', path(pedidos[2].id_pedido), tokens.administrador, {
+            idTecnico: outroTecnico.id_utilizador
+        });
+        assert.equal(concluido.status, 409);
+    });
 });

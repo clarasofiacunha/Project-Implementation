@@ -1466,8 +1466,10 @@ function criarRouterPedidos({ pool, authConfig }) {
                     `UPDATE pedido
                     SET id_tecnico = $1
                     WHERE id_pedido = $2
-                      AND estado = 'em_analise'
-                      AND id_tecnico IS NOT NULL
+                      AND (
+                          (estado = 'pendente' AND id_tecnico IS NULL)
+                          OR estado = 'em_analise'
+                      )
                     RETURNING id_pedido, id_tecnico`,
                     [idTecnico, Number(req.params.id)]
                 );
@@ -1476,7 +1478,7 @@ function criarRouterPedidos({ pool, authConfig }) {
                     return res.status(409).json({
                         error: {
                             code: 'PEDIDO_CANNOT_BE_ASSIGNED',
-                            message: 'Não é possível atribuir um técnico a um pedido terminado ou inexistente.'
+                            message: 'Só é possível atribuir um pedido pendente sem técnico ou alterar o técnico de um pedido em análise.'
                         }
                     });
                 }
