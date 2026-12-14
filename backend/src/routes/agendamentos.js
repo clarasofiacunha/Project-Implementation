@@ -15,7 +15,7 @@ function criarRouterAgendamentos({ pool, authConfig }) {
     router.get('/meus/avisos', autenticar, exigirPerfil('colaborador'), async (req, res) => {
         try {
             const { rows } = await pool.query(
-                `SELECT a.id_agendamento, a.id_pedido, a.tipo, a.data_hora, a.estado,
+                `SELECT a.id_agendamento, a.id_pedido, a.tipo, a.data_hora, a.local, a.estado,
                         s.nome AS nome_software
                  FROM agendamento a
                  INNER JOIN pedido p ON p.id_pedido = a.id_pedido

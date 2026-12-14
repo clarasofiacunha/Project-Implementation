@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react'
-import { labels } from '../../routes.js'
 import { requestKpis } from '../../requestKpis.js'
 import { useAuth } from '../../auth/AuthContext.jsx'
 import TeamPanels from '../../components/TeamPanels.jsx'
+import PersonalPanels from '../../components/PersonalPanels.jsx'
 import RequestDetail from '../../components/RequestDetail.jsx'
 import { apiRequest } from '../../services/api.js'
 
@@ -33,6 +33,22 @@ export default function OverviewPage({ user }) {
     return () => controller.abort()
   }, [token, user.perfil, teamRevision])
 
+  const [appointments, setAppointments] = useState([])
+  useEffect(() => {
+    if (!['colaborador', 'tecnico'].includes(user.perfil)) return undefined
+    const controller = new AbortController()
+    const path = user.perfil === 'colaborador' ? '/api/agendamentos/meus/avisos' : '/api/agendamentos/meus'
+    apiRequest(token, path, { signal: controller.signal })
+      .then(data => {
+        const now = Date.now()
+        setAppointments((Array.isArray(data?.agendamentos) ? data.agendamentos : [])
+          .filter(item => ['agendado', 'aceite'].includes(item.estado) && new Date(item.data_hora).getTime() >= now)
+          .sort((first, second) => new Date(first.data_hora) - new Date(second.data_hora)))
+      })
+      .catch(error => { if (error.name !== 'AbortError') setAppointments([]) })
+    return () => controller.abort()
+  }, [token, user.perfil, teamRevision])
+
   const isTechnical = user.perfil === 'tecnico'
   const isAdmin = user.perfil === 'administrador'
   const metrics = requestKpis(user, requests)
@@ -50,10 +66,7 @@ export default function OverviewPage({ user }) {
       ? team === null ? <p className="team-message" role="status">A carregar a equipa técnica…</p>
         : team === false ? <p className="team-message" role="alert">Não foi possível carregar a equipa técnica.</p>
         : <TeamPanels data={team} onOpenRequest={setOpenRequestId} />
-      : <div className="home-secondary-grid">
-      <section className="home-card"><span className="card-kicker">ACESSOS RÁPIDOS</span><h2>{isTechnical ? 'Operação técnica' : 'Os seus pedidos'}</h2><div className="home-links">{isTechnical ? <><a href="/my-requests">Os meus pedidos <span>→</span></a><a href="/team">Equipa técnica <span>→</span></a></> : <><a href="/requests">Ver os meus pedidos <span>→</span></a><a href="/help">Precisa de ajuda? <span>→</span></a></>}</div></section>
-      <section className="home-card home-account"><span className="card-kicker">A SUA CONTA</span><div><span className="large-avatar" aria-hidden="true">{user.nome.charAt(0).toUpperCase()}</span><h2>{user.nome}</h2><p>{user.email}</p><span className="profile-pill">{labels[user.perfil]}</span></div></section>
-    </div>}
+      : status === 'ready' && <PersonalPanels user={user} requests={requests} appointments={appointments} onOpenRequest={setOpenRequestId} />}
     {openRequestId && <RequestDetail key={openRequestId} requestId={openRequestId} onClose={() => setOpenRequestId(null)} onChanged={() => setTeamRevision(value => value + 1)} />}
   </div>
 }

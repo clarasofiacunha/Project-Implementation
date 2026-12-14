@@ -261,6 +261,23 @@ test('rotas de agendamentos permitem criar e consultar agendamentos', {
         }
     );
 
+    // 5b. Próximos agendamentos do colaborador (página inicial e avisos)
+    await t.test('colaborador vê os seus próximos agendamentos com o local', async () => {
+        const response = await request(
+            'GET',
+            '/api/agendamentos/meus/avisos',
+            { token: tokenColaborador }
+        );
+
+        assert.equal(response.status, 200);
+        const entrega = response.body.agendamentos.find(item => item.tipo === 'entrega');
+        assert.ok(entrega);
+        assert.equal(entrega.local, 'Sala C');
+        assert.equal(entrega.id_pedido, pedido.id_pedido);
+        // O levantamento já realizado não aparece
+        assert.ok(response.body.agendamentos.every(item => ['agendado', 'aceite'].includes(item.estado)));
+    });
+
     // 6. Lista vazia
     await t.test(
         'devolve uma lista vazia quando o pedido não tem agendamentos',

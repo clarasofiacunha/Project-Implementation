@@ -657,3 +657,8 @@
 .requests-filters-bar .segmented .segmented-option { display: flex; }
 .requests-filters-bar .segmented span { display: flex; flex: 1; align-items: center; justify-content: center; }
 .requests-filters-bar .requests-clear { white-space: nowrap; }
+
+/* Painéis pessoais da página inicial (colaborador e técnico) */
+.team-panel-count { padding: 3px 10px; border-radius: 999px; background: #26334c; color: #c5ddec; font-size: 12px; font-weight: 800; }
+.team-more { margin: 10px 0 0; color: #aab9cc; font-size: 12px; }
+.team-queue .request-appointment-state { flex: 0 0 auto; font-style: normal; }
