@@ -32,3 +32,11 @@ export function dayDate(day) {
   const utc = new Date(day * DAY)
   return new Date(utc.getUTCFullYear(), utc.getUTCMonth(), utc.getUTCDate())
 }
+
+const monthYearFormatter = new Intl.DateTimeFormat('pt-PT', { month: 'long', year: 'numeric' })
+
+// "Dezembro de 2026" (só a primeira letra em maiúscula)
+export function formatMonthYear(value) {
+  const text = monthYearFormatter.format(new Date(value))
+  return text.charAt(0).toLocaleUpperCase('pt-PT') + text.slice(1)
+}

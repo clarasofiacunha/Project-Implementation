@@ -880,6 +880,20 @@ test('rotas de pedidos aplicam autenticação, permissões, listagem, criação,
         assert.equal(reatribuicaoAnalise.status, 200);
         assert.equal(reatribuicaoAnalise.body.pedido.id_tecnico, outroTecnico.id_utilizador);
 
+        // Em execução já não se troca o técnico
+        const emExecucao = await criarPedido({
+            colaboradorId: colaborador.id_utilizador,
+            tecnicoId: tecnico.id_utilizador,
+            softwareId: software,
+            urgencia: 3,
+            estado: 'em_execucao',
+            dataCriacao: '2026-01-20T10:00:00Z'
+        });
+        const execucao = await request('PATCH', path(emExecucao.id_pedido), tokens.administrador, {
+            idTecnico: outroTecnico.id_utilizador
+        });
+        assert.equal(execucao.status, 409);
+
         const concluido = await request('PATCH', path(pedidos[2].id_pedido), tokens.administrador, {
             idTecnico: outroTecnico.id_utilizador
         });

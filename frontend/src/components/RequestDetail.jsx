@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { useAuth } from '../auth/AuthContext.jsx'
 import { appointmentStates, appointmentTypes, requestStates as states, requestTypes as types } from '../labels.js'
-import { formatDate as date, formatDateTime as dateTime } from '../format.js'
+import { formatDate as date, formatDateTime as dateTime, formatMonthYear } from '../format.js'
 import CloseIcon from './CloseIcon.jsx'
 import { apiRequest } from '../services/api.js'
 
@@ -103,7 +103,7 @@ function AppointmentCalendar({ value, onChange }) {
   const firstDay = new Date(month.getFullYear(), month.getMonth(), 1)
   const start = new Date(month.getFullYear(), month.getMonth(), 1 - ((firstDay.getDay() + 6) % 7))
   const days = Array.from({ length: 42 }, (_, index) => new Date(start.getFullYear(), start.getMonth(), start.getDate() + index))
-  const monthLabel = new Intl.DateTimeFormat('pt-PT', { month: 'long', year: 'numeric' }).format(month)
+  const monthLabel = formatMonthYear(month)
 
   useEffect(() => {
     function closeOnOutsideClick(event) {
@@ -180,6 +180,8 @@ export default function RequestDetail({ requestId, onClose, onChanged }) {
   const [appointmentTime, setAppointmentTime] = useState('')
   const [appointmentPlace, setAppointmentPlace] = useState('')
   const [editingAppointment, setEditingAppointment] = useState(null)
+  // Alterações ao agendamento à espera de confirmação (lista "antes → depois")
+  const [pendingAppointmentEdit, setPendingAppointmentEdit] = useState(null)
   const [technicians, setTechnicians] = useState([])
   const [techniciansStatus, setTechniciansStatus] = useState('idle')
   const [assignedTechnician, setAssignedTechnician] = useState('')
@@ -365,9 +367,17 @@ export default function RequestDetail({ requestId, onClose, onChanged }) {
     }
   }
 
-  async function submitAction(event, kind) {
-    event.preventDefault()
+  async function submitAction(event, kind, confirmed = false) {
+    event?.preventDefault()
     if (!requestId || action) return
+    if (kind === 'intervencao' && !interventionDescription.trim()) {
+      showActionMessage({ type: 'error', text: 'Escreva a descrição da intervenção.' })
+      return
+    }
+    if (kind === 'editarIntervencao' && !editingIntervention?.descricao?.trim()) {
+      showActionMessage({ type: 'error', text: 'Escreva a descrição da intervenção.' })
+      return
+    }
     if (['agendamento', 'editarAgendamento'].includes(kind) && (!appointmentDay || !appointmentTime)) {
       showActionMessage({ type: 'error', text: 'Escolha a data e a hora do agendamento.' })
       return
@@ -380,14 +390,28 @@ export default function RequestDetail({ requestId, onClose, onChanged }) {
       showActionMessage({ type: 'error', text: 'Escolha uma data e hora futuras para o agendamento.' })
       return
     }
+    if (kind === 'editarAgendamento' && !confirmed) {
+      const nextWhen = new Date(`${appointmentDay}T${appointmentTime}`)
+      const changes = []
+      if (nextWhen.getTime() !== new Date(editingAppointment?.data_hora).getTime()) changes.push({ field: 'data', label: 'Data e hora', from: dateTime(editingAppointment?.data_hora), to: dateTime(nextWhen) })
+      if (appointmentPlace.trim() !== (editingAppointment?.local || '').trim()) changes.push({ field: 'local', label: 'Local', from: editingAppointment?.local || '—', to: appointmentPlace.trim() })
+      if (!changes.length) {
+        showActionMessage({ type: 'error', text: 'Não alterou nada no agendamento.' })
+        return
+      }
+      setActionMessage(null)
+      setPendingAppointmentEdit(changes)
+      return
+    }
+    setPendingAppointmentEdit(null)
     const id = requestId
     const paths = { estado: '/estado', intervencao: '/intervencoes', editarIntervencao: `/intervencoes/${editingIntervention?.id_intervencao}`, agendamento: '/agendamentos', editarAgendamento: null }
     const body = kind === 'estado'
       ? { estado: nextState, urgencia: Number(urgency || selected.urgencia), ...(nextState === 'recusado' ? { motivoRecusa: refusalReason.trim() } : {}) }
       : kind === 'editarIntervencao'
-        ? { descricao: editingIntervention?.descricao?.trim() || null }
+        ? { descricao: editingIntervention.descricao.trim() }
         : kind === 'intervencao'
-        ? { descricao: interventionDescription.trim() || null }
+        ? { descricao: interventionDescription.trim() }
         : kind === 'editarAgendamento'
           ? { dataHora: new Date(`${appointmentDay}T${appointmentTime}`).toISOString(), local: appointmentPlace.trim() }
           : { tipo: appointmentType, dataHora: new Date(`${appointmentDay}T${appointmentTime}`).toISOString(), local: appointmentPlace.trim() }
@@ -413,6 +437,7 @@ export default function RequestDetail({ requestId, onClose, onChanged }) {
     if (kind === 'agendamento') setAppointmentType(pickupAppointment ? 'entrega' : 'levantamento')
     setManagementTab(kind)
     setActionMessage(null)
+    setPendingAppointmentEdit(null)
     managementRef.current?.showModal()
   }
 
@@ -549,6 +574,15 @@ export default function RequestDetail({ requestId, onClose, onChanged }) {
           <label>Local<input type="text" required maxLength={255} value={appointmentPlace} onChange={event => setAppointmentPlace(event.target.value)} /></label>
           <button type="submit" disabled={Boolean(action)}>Guardar alteração</button>
         </form>}
+        {pendingAppointmentEdit && <><button className="request-confirmation-backdrop" type="button" aria-label="Fechar confirmação" disabled={Boolean(action)} onClick={() => setPendingAppointmentEdit(null)} /><section className="request-confirmation" role="alertdialog" aria-modal="true" tabIndex={-1} ref={element => element?.focus()} aria-labelledby="appointment-confirm-title" aria-describedby="appointment-confirm-description">
+          <div className="request-confirmation-main">
+            <span className="request-confirmation-icon" aria-hidden="true">!</span>
+            <div className="request-confirmation-copy"><span className="request-confirmation-kicker">CONFIRMAÇÃO</span><h3 id="appointment-confirm-title">Alterar o agendamento de {(appointmentTypes[editingAppointment?.tipo] || 'agendamento').toLowerCase()}?</h3>
+              <ul id="appointment-confirm-description" className="users-confirm-changes">{pendingAppointmentEdit.map(change => <li key={change.field}><strong>{change.label}:</strong> {change.from} → {change.to}</li>)}</ul></div>
+            <button type="button" className="request-confirmation-close" aria-label="Fechar confirmação" disabled={Boolean(action)} onClick={() => setPendingAppointmentEdit(null)}><CloseIcon /></button>
+          </div>
+          <div className="request-confirmation-actions"><button type="button" disabled={Boolean(action)} onClick={() => submitAction(null, 'editarAgendamento', true)}>{action === 'editarAgendamento' ? 'A guardar…' : 'Sim, alterar'}</button></div>
+        </section></>}
         {actionMessage?.type === 'error' && <p className={`request-action-message${actionMessageLeaving ? ' request-action-message-leaving' : ''}`} role="alert">{actionMessage.text}</p>}
       </>}
     </dialog>

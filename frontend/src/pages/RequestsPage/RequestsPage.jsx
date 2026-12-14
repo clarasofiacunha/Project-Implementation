@@ -210,7 +210,7 @@ export default function RequestsPage({ id, onlyMine = false }) {
 
   return <>
     {!onlyMine && status === 'ready' && <div className="requests-kpis requests-kpis-page" aria-label="Indicadores dos pedidos">{kpis.map(kpi => <article key={kpi.label}><span>{kpi.label}</span><strong>{kpi.value}</strong></article>)}</div>}
-    <section className="requests-card requests-card-stacked">
+    <section className="requests-card requests-card-side">
     <div className="requests-intro">
       <h2>{onlyMine ? 'Os meus pedidos' : 'Lista de pedidos'}</h2>
       {status === 'ready' && <span className="requests-count">{displayedRequests.length} {displayedRequests.length === 1 ? 'pedido' : 'pedidos'}</span>}

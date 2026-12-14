@@ -1,11 +1,10 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useAuth } from '../../auth/AuthContext.jsx'
 import { appointmentStates as statusLabels, appointmentTypes } from '../../labels.js'
-import { formatTime } from '../../format.js'
+import { formatMonthYear, formatTime } from '../../format.js'
 import { apiRequest } from '../../services/api.js'
 
 
-const monthFormatter = new Intl.DateTimeFormat('pt-PT', { month: 'long', year: 'numeric' })
 const fullDateFormatter = new Intl.DateTimeFormat('pt-PT', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })
 const weekdayLabels = ['Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb', 'Dom']
 
@@ -46,7 +45,8 @@ function firstName(name) {
 }
 
 function calendarEventLabel(appointment) {
-  if (['recusado', 'cancelado'].includes(appointment.estado)) return 'Recusado'
+  // Recusado, Cancelado e Realizado mostram o estado; os restantes mostram o tipo (Levantamento/Entrega)
+  if (['recusado', 'cancelado'].includes(appointment.estado)) return statusLabels[appointment.estado]
   if (appointment.estado === 'realizado') return 'Realizado'
   return appointmentTypes[appointment.tipo] || appointment.tipo
 }
@@ -105,7 +105,7 @@ export default function SchedulePage() {
     <div className="schedule-toolbar">
       <div className="schedule-week-controls" aria-label="Navegação do calendário">
         <button type="button" onClick={() => setMonthStart(current => addMonths(current, -1))} aria-label="Mês anterior">‹</button>
-        <strong>{monthFormatter.format(monthStart)}</strong>
+        <strong>{formatMonthYear(monthStart)}</strong>
         <button type="button" onClick={() => setMonthStart(current => addMonths(current, 1))} aria-label="Mês seguinte">›</button>
       </div>
       {user?.perfil === 'administrador' && <label className="schedule-technician-filter">Técnico
@@ -114,7 +114,6 @@ export default function SchedulePage() {
           {technicians.map(technician => <option key={technician.id_utilizador} value={technician.id_utilizador}>{technician.nome}</option>)}
         </select>
       </label>}
-      <button className="schedule-today" type="button" onClick={() => setMonthStart(startOfMonth(new Date()))}>Hoje</button>
     </div>
     {status === 'loading' && <p className="schedule-message" role="status">A carregar agendamentos…</p>}
     {status === 'error' && <p className="schedule-message" role="alert">Não foi possível carregar os seus agendamentos.</p>}

@@ -82,6 +82,45 @@ describe('RequestsPage', () => {
     await waitFor(() => expect(screen.getByText('Pedido cancelado com sucesso.')).toBeInTheDocument())
   })
 
+  test('não regista uma intervenção sem texto e mostra o erro', async () => {
+    const onRequest = vi.fn(() => json({}))
+    mockApi({ ...request, estado: 'em_execucao' }, onRequest)
+
+    render(<RequestsPage />)
+    await openRequest()
+    fireEvent.click(screen.getByRole('button', { name: '+ Nova intervenção' }))
+    fireEvent.change(screen.getByRole('textbox', { name: 'Nova intervenção' }), { target: { value: '   ' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Registar intervenção' }))
+
+    const dialog = screen.getByRole('dialog', { name: 'Nova intervenção' })
+    expect(await within(dialog).findByText('Escreva a descrição da intervenção.')).toBeInTheDocument()
+    expect(onRequest).not.toHaveBeenCalled()
+  })
+
+  test('só altera o agendamento depois da confirmação', async () => {
+    const appointment = { id_agendamento: 5, id_pedido: 1, tipo: 'levantamento', estado: 'agendado', data_hora: '2027-01-10T10:00:00.000Z', local: 'Sala 1' }
+    const onRequest = vi.fn(() => json({ mensagem: 'Agendamento atualizado.' }))
+    mockApi({ ...request, estado: 'em_execucao' }, onRequest)
+    const baseFetch = global.fetch
+    global.fetch = vi.fn((url, options) => url === '/api/pedidos/1'
+      ? Promise.resolve(json({ pedido: { ...request, estado: 'em_execucao' }, intervencoes: [], agendamentos: [appointment] }))
+      : baseFetch(url, options))
+
+    render(<RequestsPage />)
+    await openRequest()
+    fireEvent.click(await screen.findByText(/Sala 1/))
+    fireEvent.change(screen.getByLabelText('Local'), { target: { value: 'Sala 2' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Guardar alteração' }))
+
+    const confirmation = await screen.findByRole('alertdialog')
+    expect(confirmation).toHaveTextContent('Local: Sala 1 → Sala 2')
+    expect(onRequest).not.toHaveBeenCalled()
+
+    fireEvent.click(within(confirmation).getByRole('button', { name: 'Sim, alterar' }))
+    await waitFor(() => expect(onRequest).toHaveBeenCalledWith('/api/agendamentos/5/detalhes', expect.objectContaining({ method: 'PATCH' })))
+    expect(JSON.parse(onRequest.mock.calls[0][1].body)).toMatchObject({ local: 'Sala 2' })
+  })
+
   test('envia a recusa com motivo pela atualização de estado', async () => {
     mockApi(request, (url, options) => {
       expect(url).toBe('/api/pedidos/1/estado')
@@ -270,6 +309,18 @@ describe('RequestsPage', () => {
       expect.objectContaining({ headers: { Authorization: 'Bearer token-de-teste' } }),
     ))
   })
+  test('o administrador só troca o técnico em pedidos pendentes sem técnico ou em análise', async () => {
+    authState.user = { id_utilizador: 1, perfil: 'administrador', nome: 'Admin Teste' }
+    for (const estado of ['em_execucao', 'concluido', 'cancelado', 'recusado']) {
+      mockApi({ ...request, estado })
+      render(<RequestsPage />)
+      await openRequest()
+      expect(screen.queryByRole('button', { name: 'Alterar técnico' })).not.toBeInTheDocument()
+      expect(screen.queryByRole('button', { name: 'Atribuir técnico' })).not.toBeInTheDocument()
+      cleanup()
+    }
+  })
+
   test('permite ao administrador atribuir o pedido a um técnico ativo', async () => {
     authState.user = { id_utilizador: 1, perfil: 'administrador', nome: 'Admin Teste' }
     mockApi(request, (url, options) => {

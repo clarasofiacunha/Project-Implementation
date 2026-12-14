@@ -128,20 +128,14 @@ test(
 
         // 2. Descrição opcional
         await t.test(
-            'permite registar uma intervenção sem descrição',
+            'rejeita uma intervenção sem descrição',
             async () => {
-                const response = await request(
-                    'POST',
-                    rota,
-                    {
-                        token: tokenTecnico,
-                        body: {}
-                    }
-                );
+                for (const body of [{}, { descricao: '' }, { descricao: '   ' }, { descricao: null }]) {
+                    const response = await request('POST', rota, { token: tokenTecnico, body });
 
-                assert.equal(response.status, 201);
-                assert.equal(response.body.intervencao.descricao, null);
-                assert.ok(response.body.intervencao.data_hora);
+                    assert.equal(response.status, 400);
+                    assert.equal(response.body.error.message, 'Escreva a descrição da intervenção.');
+                }
             }
         );
 
@@ -303,7 +297,8 @@ test(
 
                 assert.equal(response.status, 200);
                 assert.ok(Array.isArray(response.body.intervencoes));
-                assert.equal(response.body.intervencoes.length, 2);
+                // Só a intervenção com descrição foi registada (as sem descrição são recusadas)
+                assert.equal(response.body.intervencoes.length, 1);
 
                 for (const intervencao of response.body.intervencoes) {
                     assert.equal(intervencao.id_pedido, idPedido);

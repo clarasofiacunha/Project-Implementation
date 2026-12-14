@@ -365,7 +365,7 @@
 .appointment-date-toggle svg, .appointment-time-toggle svg { width: 16px; height: 16px; vertical-align: middle; }
 .appointment-calendar-popover { position: absolute; z-index: 20; top: calc(100% + 6px); left: 0; width: min(236px, calc(100vw - 56px)); box-sizing: border-box; padding: 7px; border: 1px solid #526b87; border-radius: 7px; background: #2b3a54; box-shadow: 0 14px 28px #0e162599; }
 .appointment-calendar-header { display: grid; grid-template-columns: 26px 1fr 26px; align-items: center; margin-bottom: 6px; text-align: center; }
-.appointment-calendar-header strong { overflow: hidden; font-size: 12px; text-transform: capitalize; text-overflow: ellipsis; white-space: nowrap; }
+.appointment-calendar-header strong { overflow: hidden; font-size: 12px; text-overflow: ellipsis; white-space: nowrap; }
 .appointment-calendar-header button { justify-self: stretch; padding: 2px; border: 0; border-radius: 5px; background: transparent; color: #dcecf7; font-size: 18px; line-height: 1; cursor: pointer; }
 .appointment-calendar-header button:hover { background: #4b617a; }
 .appointment-calendar-weekdays, .appointment-calendar-days { display: grid; grid-template-columns: repeat(7, 1fr); gap: 2px; text-align: center; }
@@ -565,11 +565,10 @@
 .schedule-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .schedule-technician-filter { display: grid; gap: 3px; margin-left: auto; color: #c7d9e7; font-size: 10px; font-weight: 800; }.schedule-technician-filter select { min-width: 165px; padding: 6px 8px; border: 1px solid #61728d; border-radius: 6px; background: #35435e; color: #edf5fb; font: inherit; font-size: 12px; font-weight: 400; }
 .schedule-week-controls { display: inline-flex; align-items: center; gap: 8px; }
-.schedule-week-controls strong { min-width: 180px; color: #f1f5fb; font-size: 14px; text-align: center; text-transform: capitalize; }
-.schedule-week-controls button, .schedule-today { min-width: 33px; min-height: 33px; border: 1px solid #61728d; border-radius: 7px; background: #35435e; color: #dcecf7; font: inherit; font-weight: 800; }
+.schedule-week-controls strong { min-width: 180px; color: #f1f5fb; font-size: 14px; text-align: center; }
+.schedule-week-controls button { min-width: 33px; min-height: 33px; border: 1px solid #61728d; border-radius: 7px; background: #35435e; color: #dcecf7; font: inherit; font-weight: 800; }
 .schedule-week-controls button { font-size: 22px; line-height: 1; }
-.schedule-today { padding: 0 11px; font-size: 12px; }
-.schedule-week-controls button:hover, .schedule-today:hover { border-color: #add8ef; background: #415774; }
+.schedule-week-controls button:hover { border-color: #add8ef; background: #415774; }
 .schedule-calendar { overflow: hidden; border: 1px solid #52617d; border-radius: 11px; background: #303d57; }
 .schedule-weekdays, .schedule-month-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); }
 .schedule-weekdays { border-bottom: 1px solid #52617d; background: #35435e; }
@@ -635,18 +634,6 @@
 .segmented-option:has(input:disabled):hover span { background: transparent; color: #c5d3e2; }
 .segmented-option:has(input:disabled:checked):hover span { background: #add8ef; color: #14213a; }
 
-/* Lista de pedidos: filtros numa barra por cima da lista */
-.requests-card-stacked { grid-template-columns: minmax(0, 1fr); }
-.requests-filters.requests-filters-bar { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); align-items: start; gap: 14px 16px; padding: 16px 18px 18px; border: 1px solid #52617d; border-radius: 14px; background: #303c56; }
-.requests-filters-bar .requests-filters-head { display: flex; grid-column: 1 / -1; align-items: center; justify-content: space-between; gap: 12px; }
-.requests-filters-bar .requests-clear { padding: 0; }
-.requests-filters-bar .segmented { flex-wrap: nowrap; }
-.requests-filters-bar .segmented span { padding: 7px 6px; }
-.requests-filters-bar .requests-filter-group, .requests-filters-bar .requests-date-filter { align-content: start; }
-.requests-filters-bar .segmented { box-sizing: border-box; min-height: 40px; }
-.requests-filters-bar .segmented .segmented-option { display: flex; }
-.requests-filters-bar .segmented span { display: flex; flex: 1; align-items: center; justify-content: center; }
-.requests-filters-bar .requests-clear { white-space: nowrap; }
 
 /* Painéis pessoais da página inicial (colaborador e técnico) */
 .team-panel-count { padding: 3px 10px; border-radius: 999px; background: #26334c; color: #c5ddec; font-size: 12px; font-weight: 800; }
@@ -663,3 +650,18 @@
 .request-claim button:focus-visible { outline: 2px solid #cceaf8; outline-offset: 2px; }
 .request-claim button:disabled { opacity: .65; cursor: default; }
 @media (max-width: 520px) { .request-claim { flex-direction: column; align-items: stretch; } }
+
+/* Filtros numa coluna à esquerda da lista, fixa ao fazer scroll (Pedidos e Utilizadores) */
+.requests-card-side { grid-template-columns: 250px minmax(0, 1fr); align-items: start; }
+.requests-filters.requests-filters-side { position: sticky; top: 16px; gap: 12px; padding: 16px; border: 1px solid #52617d; border-radius: 14px; background: #303c56; }
+.requests-filters-side .requests-filters-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.requests-filters-side .requests-clear { padding: 0; white-space: nowrap; }
+.requests-filters-side label, .requests-filters-side .requests-filter-group, .requests-filters-side .requests-date-filter { gap: 6px; }
+.requests-filters-side input, .requests-filters-side select { min-height: 36px; padding: 7px 10px; }
+.requests-filters-side .segmented { flex-wrap: nowrap; box-sizing: border-box; min-height: 36px; gap: 2px; padding: 3px; }
+.requests-filters-side .segmented .segmented-option { display: flex; }
+.requests-filters-side .segmented span { display: flex; flex: 1; align-items: center; justify-content: center; padding: 6px 4px; font-size: 11.5px; }
+@media (max-width: 900px) {
+  .requests-card-side { grid-template-columns: minmax(0, 1fr); }
+  .requests-filters.requests-filters-side { position: static; }
+}

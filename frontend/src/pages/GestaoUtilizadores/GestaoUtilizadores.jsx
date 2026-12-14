@@ -364,7 +364,7 @@ export default function GestaoUtilizadores() {
     }
   }
 
-  return <section className="requests-card users-card requests-card-stacked">
+  return <section className="requests-card users-card requests-card-side">
     <div className="requests-intro">
       <h2>Lista de utilizadores</h2>
       {status === 'ready' && <span className="requests-count">{visibleUsers.length} {visibleUsers.length === 1 ? 'utilizador' : 'utilizadores'}</span>}

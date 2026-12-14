@@ -46,11 +46,13 @@ const criarAgendamentoSchema = z.object({
 }).strict();
 
 // Schema para criação de intervenções.
+// A intervenção regista o que correu mal: a descrição é obrigatória
+const mensagemDescricao = 'Escreva a descrição da intervenção.';
 const criarIntervencaoSchema = z.object({
-    descricao: z.string()
+    descricao: z.string({ error: mensagemDescricao })
         .trim()
-        .nullable()
-        .optional()
+        .min(1, { error: mensagemDescricao })
+        .max(5000, { error: 'A descrição da intervenção não pode ter mais de 5000 caracteres.' })
 }).strict();
 
 module.exports = {

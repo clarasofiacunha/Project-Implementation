@@ -563,7 +563,7 @@ function criarRouterPedidos({ pool, authConfig }) {
                 return res.status(400).json({
                     error: {
                         code: 'VALIDATION_ERROR',
-                        message: 'Dados da intervenção inválidos.',
+                        message: validacao.error.issues.find(issue => issue.path[0] === 'descricao')?.message || 'Dados da intervenção inválidos.',
                         details: validacao.error.flatten()
                     }
                 });
@@ -678,7 +678,7 @@ function criarRouterPedidos({ pool, authConfig }) {
 
         const validacao = criarIntervencaoSchema.safeParse(req.body);
         if (!validacao.success) {
-            return res.status(400).json({ error: { code: 'VALIDATION_ERROR', message: 'Dados da intervenção inválidos.', details: validacao.error.flatten() } });
+            return res.status(400).json({ error: { code: 'VALIDATION_ERROR', message: validacao.error.issues.find(issue => issue.path[0] === 'descricao')?.message || 'Dados da intervenção inválidos.', details: validacao.error.flatten() } });
         }
 
         let transacao;
