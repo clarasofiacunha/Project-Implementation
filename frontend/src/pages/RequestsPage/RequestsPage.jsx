@@ -250,7 +250,7 @@ export default function RequestsPage({ id, onlyMine = false }) {
 
   useEffect(() => {
     const controller = new AbortController()
-    const params = new URLSearchParams(Object.entries(filters).filter(([name, value]) => value && !(name === 'estado' && value === 'ativos')))
+    const params = new URLSearchParams(Object.entries(filters).filter(([name, value]) => value && !(name === 'estado' && value === 'ativos') && !(onlyMine && name === 'responsavel' && filters.atribuicao === 'por_atribuir')))
     fetch(`${api}/api/pedidos${params.size ? `?${params}` : ''}`, {
       headers: { Authorization: `Bearer ${token}` },
       signal: controller.signal,
@@ -273,7 +273,7 @@ export default function RequestsPage({ id, onlyMine = false }) {
       })
       .catch(error => { if (error.name !== 'AbortError') setStatus('error') })
     return () => controller.abort()
-  }, [token, filters, revision])
+  }, [token, filters, revision, onlyMine])
 
   const selected = selectedRequest
   const canManage = ['tecnico', 'administrador'].includes(user?.perfil) && selected && !['concluido', 'cancelado', 'recusado'].includes(selected.estado)
@@ -436,7 +436,7 @@ export default function RequestsPage({ id, onlyMine = false }) {
     setShowAllInterventions(false)
     setSelectedId(id)
     if (location.pathname !== `/requests/${id}`) {
-      window.history.pushState({}, '', `/requests/${id}${location.search}`)
+      window.history.pushState(onlyMine ? { from: '/my-requests' } : {}, '', `/requests/${id}${location.search}`)
       window.dispatchEvent(new PopStateEvent('popstate'))
     }
   }
@@ -689,11 +689,11 @@ export default function RequestsPage({ id, onlyMine = false }) {
           {Object.entries(states).filter(([value]) => !onlyMine || activeStates.includes(value)).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
         </select>
       </label>
-      {user?.perfil === 'tecnico' && !onlyMine && <label>Atribuição
+      {user?.perfil === 'tecnico' && <label>Atribuição
         <select value={filters.atribuicao} onChange={event => changeFilter('atribuicao', event.target.value)}>
-          <option value="">Todos os pedidos</option>
+          <option value="">{onlyMine ? 'Os meus pedidos' : 'Todos os pedidos'}</option>
           <option value="por_atribuir">Por atribuir</option>
-          <option value="outros">Atribuídos a outro técnico</option>
+          {!onlyMine && <option value="outros">Atribuídos a outro técnico</option>}
         </select>
       </label>}
       <label>Urgência
@@ -745,7 +745,7 @@ export default function RequestsPage({ id, onlyMine = false }) {
       setSelectedRequest(null)
       setDetailStatus('idle')
       if (/^\/requests\/[1-9]\d*$/.test(location.pathname)) {
-        window.history.pushState({}, '', `/requests${location.search}`)
+        window.history.pushState({}, '', `${onlyMine ? '/my-requests' : '/requests'}${location.search}`)
         window.dispatchEvent(new PopStateEvent('popstate'))
       }
     }} onPointerDown={event => {

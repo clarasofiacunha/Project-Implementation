@@ -15,7 +15,7 @@ import AppointmentNotices from './AppointmentNotices.jsx'
 
 function PageContent({ path, page, user, requestId }) {
   if (path === '/new-request') return <NewRequestPage />
-  if (path === '/requests' || path === '/my-requests' || requestId) return <RequestsPage id={requestId} onlyMine={path === '/my-requests'} />
+  if (path === '/requests' || path === '/my-requests' || requestId) return <RequestsPage id={requestId} onlyMine={path === '/my-requests' || (user.perfil === 'tecnico' && requestId && window.history.state?.from === '/my-requests')} />
   if (path === '/profile') return <ProfilePage user={user} />
   if (path === '/help') return <HelpPage />
   if (path === '/users') return <GestaoUtilizadores />
@@ -73,7 +73,7 @@ export default function PrivateLayout({ path, page, requestId }) {
       <header className="site-header">
         <div className="header-top">
           <a className="logo-link" href="/" aria-label="Início" aria-current={path === '/' ? 'page' : undefined}><LogoMark /></a>
-          <nav ref={navRef} className="top-nav" aria-label="Navegação principal">{mainLinks.map(href => <a href={href} key={href} aria-current={path === href || (requestId && href === '/requests') ? 'page' : undefined}>{routes[href].title}</a>)}</nav>
+          <nav ref={navRef} className="top-nav" aria-label="Navegação principal">{mainLinks.map(href => <a href={href} key={href} aria-current={path === href || (requestId && href === (window.history.state?.from === '/my-requests' ? '/my-requests' : '/requests')) ? 'page' : undefined}>{routes[href].title}</a>)}</nav>
           <div className="account">
             <div className="account-menu" ref={menuRef}>
               <button ref={menuButtonRef} className="account-profile" type="button" aria-label="Menu da conta" aria-expanded={menuOpen} aria-controls={menuOpen ? 'account-dropdown' : undefined} onClick={() => setMenuOpen(open => !open)}>

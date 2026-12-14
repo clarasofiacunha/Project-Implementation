@@ -54,7 +54,10 @@ describe('RequestsPage', () => {
     vi.restoreAllMocks()
   })
 
-  afterEach(() => cleanup())
+  afterEach(() => {
+    cleanup()
+    window.history.replaceState({}, '', '/')
+  })
 
   test('só cancela o pedido depois da confirmação', async () => {
     authState.user = { id_utilizador: 7, perfil: 'colaborador', nome: 'Colaborador Teste' }
@@ -148,15 +151,37 @@ describe('RequestsPage', () => {
 
   test('mostra os pedidos atribuídos ao técnico na lista própria sem a coluna de técnico', async () => {
     mockApi(request)
+    window.history.replaceState({}, '', '/my-requests')
 
     render(<RequestsPage onlyMine />)
 
     await screen.findByText('Microsoft 365')
     expect(screen.queryByRole('columnheader', { name: 'Técnico' })).not.toBeInTheDocument()
+    expect(screen.getByLabelText('Atribuição')).toBeInTheDocument()
+    expect(screen.queryByRole('option', { name: 'Atribuídos a outro técnico' })).not.toBeInTheDocument()
     expect(global.fetch).toHaveBeenCalledWith(
       '/api/pedidos?responsavel=meu',
       expect.objectContaining({ headers: { Authorization: 'Bearer token-de-teste' } }),
     )
+
+    fireEvent.click(within(screen.getByRole('table', { name: 'Pedidos' })).getByText('Microsoft 365'))
+    await screen.findByText('Pedido #1')
+    expect(window.history.state).toMatchObject({ from: '/my-requests' })
+  })
+
+  test('mostra pedidos por atribuir na lista do técnico sem limitar aos seus pedidos', async () => {
+    mockApi({ ...request, estado: 'pendente', id_tecnico: null, nome_tecnico: null })
+    window.history.replaceState({}, '', '/my-requests')
+
+    render(<RequestsPage onlyMine />)
+    await screen.findByRole('table', { name: 'Pedidos' })
+    fireEvent.change(screen.getByLabelText('Atribuição'), { target: { value: 'por_atribuir' } })
+
+    await waitFor(() => expect(global.fetch).toHaveBeenCalledWith(
+      '/api/pedidos?atribuicao=por_atribuir',
+      expect.objectContaining({ headers: { Authorization: 'Bearer token-de-teste' } }),
+    ))
+    expect(await screen.findByRole('table', { name: 'Pedidos' })).toBeInTheDocument()
   })
 
   test('permite ao técnico filtrar pedidos por atribuição', async () => {
@@ -164,6 +189,7 @@ describe('RequestsPage', () => {
 
     render(<RequestsPage />)
     await screen.findByText('Microsoft 365')
+    expect(screen.getByRole('option', { name: 'Atribuídos a outro técnico' })).toBeInTheDocument()
     fireEvent.change(screen.getByLabelText('Atribuição'), { target: { value: 'por_atribuir' } })
 
     await waitFor(() => expect(global.fetch).toHaveBeenCalledWith(
