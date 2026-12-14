@@ -2,8 +2,9 @@ import { useEffect, useState } from 'react'
 import { useAuth } from '../../auth/AuthContext.jsx'
 import RequestDetail from '../../components/RequestDetail.jsx'
 import PersonCombobox from '../../components/PersonCombobox.jsx'
+import DateRangeSlider from '../../components/DateRangeSlider.jsx'
 import { activeStates, requestStates as states, requestTypes as types } from '../../labels.js'
-import { formatDate as date } from '../../format.js'
+import { dayNumber, formatDate as date } from '../../format.js'
 import { requestKpis } from '../../requestKpis.js'
 import { apiRequest } from '../../services/api.js'
 
@@ -37,6 +38,8 @@ export default function RequestsPage({ id, onlyMine = false }) {
   // Todos os pedidos, sem filtros: os cartões do topo mostram sempre o panorama geral
   const [allRequests, setAllRequests] = useState([])
   const [collaboratorId, setCollaboratorId] = useState(() => new URLSearchParams(location.search).get('colaborador_id') || '')
+  // Intervalo de datas de criação [desde, até] em dias; null = todas as datas
+  const [dateRange, setDateRange] = useState(null)
   const [status, setStatus] = useState('loading')
   const [selectedId, setSelectedId] = useState(() => id ? Number(id) : null)
   const [page, setPage] = useState(1)
@@ -89,13 +92,18 @@ export default function RequestsPage({ id, onlyMine = false }) {
     return () => controller.abort()
   }, [token, revision, onlyMine, unfiltered])
 
-  const hasFilters = Boolean(collaboratorId) || Object.entries(filters).some(([name, value]) => name !== 'responsavel' && !(onlyMine && name === 'estado' && value === 'ativos') && Boolean(value))
+  const hasFilters = Boolean(collaboratorId) || Boolean(dateRange) || Object.entries(filters).some(([name, value]) => name !== 'responsavel' && !(onlyMine && name === 'estado' && value === 'ativos') && Boolean(value))
   const showsTechnician = !onlyMine && ['administrador', 'tecnico'].includes(user?.perfil)
-  const displayedRequests = collaboratorId
-    ? requests.filter(request => String(request.id_colaborador) === collaboratorId)
-    : requests
-  // Pessoas para as listas de filtros: todas as que têm pedidos, por ordem alfabética
+  // Pessoas e datas para os filtros: todos os pedidos (não só os filtrados), por ordem alfabética
   const peopleSource = onlyMine || unfiltered ? requests : allRequests
+  const creationDays = peopleSource.map(request => dayNumber(request.data_criacao_pedido))
+  const dayBounds = creationDays.length ? [Math.min(...creationDays), Math.max(...creationDays)] : null
+  const shownRange = dayBounds && (dateRange
+    ? [Math.max(dateRange[0], dayBounds[0]), Math.min(dateRange[1], dayBounds[1])]
+    : dayBounds)
+  const displayedRequests = requests.filter(request =>
+    (!collaboratorId || String(request.id_colaborador) === collaboratorId) &&
+    (!dateRange || (dayNumber(request.data_criacao_pedido) >= dateRange[0] && dayNumber(request.data_criacao_pedido) <= dateRange[1])))
   const technicianOptions = uniquePeople(peopleSource, 'id_tecnico', 'nome_tecnico')
   const collaboratorOptions = uniquePeople(peopleSource, 'id_colaborador', 'nome_colaborador')
   const technicianValue = filters.atribuicao === 'por_atribuir' && user?.perfil === 'administrador' ? 'nenhum' : filters.tecnico_id
@@ -132,6 +140,13 @@ export default function RequestsPage({ id, onlyMine = false }) {
     setFilters(current => ({ ...current, [name]: value }))
   }
 
+  function changeDateRange(range) {
+    setSelectedId(null)
+    setPage(1)
+    // O intervalo completo é o mesmo que não filtrar
+    setDateRange(dayBounds && range[0] <= dayBounds[0] && range[1] >= dayBounds[1] ? null : range)
+  }
+
   function changeCollaborator(value) {
     setSelectedId(null)
     setPage(1)
@@ -150,6 +165,7 @@ export default function RequestsPage({ id, onlyMine = false }) {
     window.history.replaceState({}, '', location.pathname)
     setFilters(onlyMine ? { ...emptyFilters, responsavel: 'meu', estado: 'ativos' } : { ...emptyFilters })
     setCollaboratorId('')
+    setDateRange(null)
     setStatus('loading')
     setSelectedId(null)
     setPage(1)
@@ -206,6 +222,10 @@ export default function RequestsPage({ id, onlyMine = false }) {
       {['administrador', 'tecnico'].includes(user?.perfil) && <label>Colaborador
         <PersonCombobox options={collaboratorOptions} value={collaboratorId} onChange={changeCollaborator} />
       </label>}
+      {shownRange && <div className="requests-date-filter">
+        <span>Data de criação</span>
+        <DateRangeSlider min={dayBounds[0]} max={dayBounds[1]} value={shownRange} onChange={changeDateRange} />
+      </div>}
       <button className="requests-clear" type="button" onClick={clearFilters} disabled={!hasFilters}>Limpar filtros</button>
     </aside>
     <div className="requests-results">

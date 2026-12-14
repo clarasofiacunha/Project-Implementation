@@ -8,6 +8,7 @@ vi.mock('../../auth/AuthContext.jsx', () => ({
 }))
 
 import RequestsPage from './RequestsPage.jsx'
+import { dayNumber } from '../../format.js'
 
 const request = {
   id_pedido: 1,
@@ -150,6 +151,31 @@ describe('RequestsPage', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Limpar filtros' }))
     await screen.findByText('2 pedidos')
   })
+  test('filtra os pedidos pela data de criação com o slider', async () => {
+    authState.user = { id_utilizador: 7, perfil: 'colaborador', nome: 'Colaborador Teste' }
+    const pedidos = [
+      { ...request, id_pedido: 1, nome_software: 'Slack', data_criacao_pedido: '2026-12-01T10:00:00.000Z' },
+      { ...request, id_pedido: 2, nome_software: 'Jira', data_criacao_pedido: '2026-12-10T10:00:00.000Z' },
+    ]
+    global.fetch = vi.fn(url => {
+      if (url.endsWith('/software')) return Promise.resolve(json({ software: [] }))
+      if (url.startsWith('/api/pedidos')) return Promise.resolve(json({ pedidos }))
+      return Promise.resolve(json({}))
+    })
+
+    render(<RequestsPage />)
+    await screen.findByText('2 pedidos')
+
+    // Mover o cursor "Desde" para o dia do pedido mais recente deixa só esse pedido
+    fireEvent.change(screen.getByLabelText('Desde'), { target: { value: String(dayNumber('2026-12-10T10:00:00.000Z')) } })
+    await screen.findByText('1 pedido')
+    expect(screen.getByText('Jira')).toBeInTheDocument()
+    expect(screen.queryByText('Slack')).not.toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Limpar filtros' }))
+    await screen.findByText('2 pedidos')
+  })
+
   test('não mostra o filtro de colaborador ao próprio colaborador', async () => {
     authState.user = { id_utilizador: 7, perfil: 'colaborador', nome: 'Colaborador Teste' }
     mockApi(request)
