@@ -4,10 +4,10 @@ import { formatDate as date } from '../format.js'
 export default function TeamPanels({ data, onOpenRequest }) {
   return <>
     <div className="team-dashboard-grid">
-      <section className="team-panel"><div className="team-panel-heading"><div><span className="requests-eyebrow">FILA</span><h2>Por atribuir</h2></div><a href="/requests?atribuicao=por_atribuir&estado=pendente">Ver todos</a></div>
+      <section className="team-panel"><div className="team-panel-heading"><div><span className="requests-eyebrow">FILA</span><h2>Por atribuir</h2></div></div>
         {data.por_atribuir.length === 0 ? <p className="team-empty">Não há pedidos pendentes de atribuição.</p> : <ul className="team-queue">{data.por_atribuir.map(request => <li key={request.id_pedido}><a href={`/requests/${request.id_pedido}`} onClick={onOpenRequest ? event => { event.preventDefault(); onOpenRequest(request.id_pedido) } : undefined}><span><strong>#{request.id_pedido} · {request.nome_software}</strong><small>{request.nome_colaborador} · {states[request.estado] || request.estado}{request.data_criacao_pedido && <> · {date(request.data_criacao_pedido)}</>}</small></span><b className={`request-urgency request-urgency-${request.urgencia}`}>{request.urgencia}</b></a></li>)}</ul>}
       </section>
-      <section className="team-panel"><div className="team-panel-heading"><div><span className="requests-eyebrow">DISTRIBUIÇÃO</span><h2>Carga da equipa</h2></div><a href="/requests">Ver pedidos</a></div>
+      <section className="team-panel"><div className="team-panel-heading"><div><span className="requests-eyebrow">DISTRIBUIÇÃO</span><h2>Carga da equipa</h2></div></div>
         {data.equipa.length === 0 ? <p className="team-empty">Não há técnicos ativos.</p> : <div className="team-members">{data.equipa.map(member => <a className="team-member-link" key={member.id_utilizador} href={`/requests?tecnico_id=${member.id_utilizador}`}><span className="team-member-avatar">{member.nome.charAt(0).toUpperCase()}</span><div><strong>{member.nome}</strong><small>{member.pedidos_ativos} ativos · {member.em_execucao} em execução</small></div><b>{member.pedidos_ativos}</b></a>)}</div>}
       </section>
     </div>

@@ -91,6 +91,8 @@ export default function GestaoUtilizadores() {
   const [formErrors, setFormErrors] = useState({})
   const [formError, setFormError] = useState('')
   const [resetConfirming, setResetConfirming] = useState(false)
+  // Alterações à espera de confirmação na edição (null = sem pop-up)
+  const [pendingEdit, setPendingEdit] = useState(null)
   const drawerRef = useRef(null)
   const confirmationRef = useRef(null)
 
@@ -239,10 +241,12 @@ export default function GestaoUtilizadores() {
     })
     setFormErrors({})
     setFormError('')
+    setPendingEdit(null)
     setDrawer({ mode: 'edit', user: target })
   }
 
   function closeDrawer() {
+    setPendingEdit(null)
     if (busyRef.current) return
     setDrawer(null)
     setCreateValues(emptyCreate)
@@ -314,12 +318,33 @@ export default function GestaoUtilizadores() {
     }
   }
 
-  async function submitEdit(event) {
+  // Nome, email, cargo e perfil: o que muda em relação aos dados atuais
+  function editChanges() {
+    const target = drawer.user
+    const before = { nome: target.nome, email: target.email, cargo: target.cargo === 'por definir' ? '' : (target.cargo || ''), perfil: target.perfil }
+    const after = { nome: editValues.nome.trim(), email: editValues.email.trim().toLowerCase(), cargo: editValues.cargo.trim(), perfil: editValues.perfil }
+    const names = { nome: 'Nome', email: 'Email', cargo: 'Cargo', perfil: 'Perfil' }
+    const show = (field, value) => field === 'perfil' ? labels[value] || value : value || 'por definir'
+    return Object.keys(names)
+      .filter(field => field === 'email' ? before.email.toLowerCase() !== after.email : before[field] !== after[field])
+      .map(field => ({ field, label: names[field], from: show(field, before[field]), to: show(field, after[field]) }))
+  }
+
+  function submitEdit(event) {
     event.preventDefault()
     const errors = validateEdit(editValues)
     setFormErrors(errors)
     setFormError('')
     if (Object.keys(errors).length) return
+    const changes = editChanges()
+    if (!changes.length) {
+      setFormError('Não há alterações para guardar.')
+      return
+    }
+    setPendingEdit(changes)
+  }
+
+  async function confirmEdit() {
     const target = drawer.user
     const result = await run(() => updateUser(token, target.id_utilizador, {
       nome: editValues.nome.trim(),
@@ -327,6 +352,7 @@ export default function GestaoUtilizadores() {
       cargo: editValues.cargo.trim(),
       perfil: editValues.perfil,
     }), `Os dados de ${editValues.nome.trim()} foram atualizados.`)
+    setPendingEdit(null)
     if (result === true) {
       setDrawer(null)
       setEditValues(emptyEdit)
@@ -474,6 +500,15 @@ export default function GestaoUtilizadores() {
             <button type="submit" className="users-primary" disabled={busy}>{busy ? 'A guardar…' : 'Guardar alterações'}</button>
           </div>
         </form>}
+        {drawer.mode === 'edit' && pendingEdit && <><button className="request-confirmation-backdrop" type="button" aria-label="Fechar confirmação" disabled={busy} onClick={() => setPendingEdit(null)} /><section className="request-confirmation" role="alertdialog" aria-modal="true" tabIndex={-1} ref={element => element?.focus()} aria-labelledby="edit-confirm-title" aria-describedby="edit-confirm-description" onKeyDown={event => { if (event.key === 'Escape' && !busy) { event.preventDefault(); event.stopPropagation(); setPendingEdit(null) } }}>
+          <div className="request-confirmation-main">
+            <span className="request-confirmation-icon" aria-hidden="true">!</span>
+            <div className="request-confirmation-copy"><span className="request-confirmation-kicker">CONFIRMAÇÃO</span><h3 id="edit-confirm-title">Guardar as alterações de {drawer.user.nome}?</h3>
+              <ul id="edit-confirm-description" className="users-confirm-changes">{pendingEdit.map(change => <li key={change.field}><strong>{change.label}:</strong> {change.from} → {change.to}</li>)}</ul></div>
+            <button type="button" className="request-confirmation-close" aria-label="Fechar confirmação" disabled={busy} onClick={() => setPendingEdit(null)}><CloseIcon /></button>
+          </div>
+          <div className="request-confirmation-actions"><button type="button" disabled={busy} onClick={confirmEdit}>{busy ? 'A guardar…' : 'Sim, guardar'}</button></div>
+        </section></>}
 
         {drawer.mode === 'reset' && <form className="users-form" noValidate onSubmit={submitReset}>
           <p className="request-drawer-note">Defina uma palavra-passe temporária e comunique-a ao utilizador por um canal seguro. Recomenda-se que o utilizador a altere depois de iniciar sessão, em “Alterar palavra-passe”.</p>
