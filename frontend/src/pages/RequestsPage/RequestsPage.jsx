@@ -1,20 +1,26 @@
 import { useEffect, useState } from 'react'
 import { useAuth } from '../../auth/AuthContext.jsx'
 import RequestDetail from '../../components/RequestDetail.jsx'
+import PersonCombobox from '../../components/PersonCombobox.jsx'
 import { activeStates, requestStates as states, requestTypes as types } from '../../labels.js'
 import { formatDate as date } from '../../format.js'
 import { requestKpis } from '../../requestKpis.js'
 import { apiRequest } from '../../services/api.js'
 
 const pageSize = 10
-const emptyFilters = { estado: '', urgencia: '', software_id: '', colaborador: '', atribuicao: '', tecnico_id: '' }
+const emptyFilters = { estado: '', urgencia: '', software_id: '', atribuicao: '', tecnico_id: '' }
 const activeStateOrder = { em_execucao: 0, em_analise: 1, pendente: 2 }
 
 
-function searchName(value) {
-  return value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase('pt-PT')
-}
 
+// Pessoas distintas de uma lista de pedidos, por ordem alfabética
+function uniquePeople(requests, idField, nameField) {
+  const people = new Map()
+  for (const request of requests) {
+    if (request[idField] != null && request[nameField]) people.set(String(request[idField]), request[nameField])
+  }
+  return [...people].map(([id, nome]) => ({ id, nome })).sort((first, second) => first.nome.localeCompare(second.nome, 'pt-PT'))
+}
 
 export default function RequestsPage({ id, onlyMine = false }) {
   const { token, user } = useAuth()
@@ -22,7 +28,7 @@ export default function RequestsPage({ id, onlyMine = false }) {
     const params = new URLSearchParams(location.search)
     const queryFilters = Object.fromEntries(Object.keys(emptyFilters)
       .map(name => [name, params.get(name) || ''])
-      .filter(([name, value]) => value && !(user?.perfil === 'administrador' && name === 'colaborador')))
+      .filter(([, value]) => value))
     return { ...emptyFilters, ...(onlyMine ? { responsavel: 'meu', estado: 'ativos' } : {}), ...queryFilters }
   })
   const [software, setSoftware] = useState([])
@@ -30,13 +36,11 @@ export default function RequestsPage({ id, onlyMine = false }) {
   const [requests, setRequests] = useState([])
   // Todos os pedidos, sem filtros: os cartões do topo mostram sempre o panorama geral
   const [allRequests, setAllRequests] = useState([])
-  const [peopleSearch, setPeopleSearch] = useState(() => user?.perfil === 'administrador' ? new URLSearchParams(location.search).get('colaborador') || '' : '')
+  const [collaboratorId, setCollaboratorId] = useState(() => new URLSearchParams(location.search).get('colaborador_id') || '')
   const [status, setStatus] = useState('loading')
   const [selectedId, setSelectedId] = useState(() => id ? Number(id) : null)
   const [page, setPage] = useState(1)
   const [revision, setRevision] = useState(0)
-  const [filterToast, setFilterToast] = useState('')
-  const [filterToastLeaving, setFilterToastLeaving] = useState(false)
 
   useEffect(() => {
     setSelectedId(id ? Number(id) : null)
@@ -85,12 +89,16 @@ export default function RequestsPage({ id, onlyMine = false }) {
     return () => controller.abort()
   }, [token, revision, onlyMine, unfiltered])
 
-  const hasFilters = Boolean(peopleSearch.trim()) || Object.entries(filters).some(([name, value]) => name !== 'responsavel' && !(onlyMine && name === 'estado' && value === 'ativos') && Boolean(value))
+  const hasFilters = Boolean(collaboratorId) || Object.entries(filters).some(([name, value]) => name !== 'responsavel' && !(onlyMine && name === 'estado' && value === 'ativos') && Boolean(value))
   const showsTechnician = !onlyMine && ['administrador', 'tecnico'].includes(user?.perfil)
-  const technicianFilterName = new URLSearchParams(location.search).get('tecnico')
-  const displayedRequests = user?.perfil === 'administrador' && peopleSearch.trim()
-    ? requests.filter(request => [request.nome_tecnico, request.nome_colaborador].some(name => searchName(name || '').includes(searchName(peopleSearch.trim()))))
+  const displayedRequests = collaboratorId
+    ? requests.filter(request => String(request.id_colaborador) === collaboratorId)
     : requests
+  // Pessoas para as listas de filtros: todas as que têm pedidos, por ordem alfabética
+  const peopleSource = onlyMine || unfiltered ? requests : allRequests
+  const technicianOptions = uniquePeople(peopleSource, 'id_tecnico', 'nome_tecnico')
+  const collaboratorOptions = uniquePeople(peopleSource, 'id_colaborador', 'nome_colaborador')
+  const technicianValue = filters.atribuicao === 'por_atribuir' && user?.perfil === 'administrador' ? 'nenhum' : filters.tecnico_id
   // Iguais aos indicadores da página inicial: totais gerais, só informativos
   const kpis = requestKpis(user, unfiltered ? requests : allRequests)
   const pageCount = Math.ceil(displayedRequests.length / pageSize)
@@ -98,21 +106,6 @@ export default function RequestsPage({ id, onlyMine = false }) {
   const visibleRequests = displayedRequests.slice(pageStart, pageStart + pageSize)
   const pageNumbers = [page - 1, page, page + 1].filter(number => number >= 1 && number <= pageCount)
 
-
-  useEffect(() => {
-    if (!filters.tecnico_id) return undefined
-    setFilterToastLeaving(false)
-    setFilterToast(`A mostrar pedidos atribuídos a ${technicianFilterName || 'técnico selecionado'}.`)
-    const leaveTimer = window.setTimeout(() => setFilterToastLeaving(true), 3600)
-    const closeTimer = window.setTimeout(() => {
-      setFilterToast('')
-      setFilterToastLeaving(false)
-    }, 4000)
-    return () => {
-      window.clearTimeout(leaveTimer)
-      window.clearTimeout(closeTimer)
-    }
-  }, [filters.tecnico_id, technicianFilterName])
 
 
   function selectRequest(id) {
@@ -139,16 +132,24 @@ export default function RequestsPage({ id, onlyMine = false }) {
     setFilters(current => ({ ...current, [name]: value }))
   }
 
-  function changePeopleSearch(value) {
+  function changeCollaborator(value) {
     setSelectedId(null)
     setPage(1)
-    setPeopleSearch(value)
+    setCollaboratorId(value)
+  }
+
+  // Técnico (administrador): um técnico, "Por atribuir" ou todos
+  function changeTechnician(value) {
+    setSelectedId(null)
+    setPage(1)
+    setStatus('loading')
+    setFilters(current => ({ ...current, tecnico_id: value && value !== 'nenhum' ? value : '', atribuicao: value === 'nenhum' ? 'por_atribuir' : '' }))
   }
 
   function clearFilters() {
     window.history.replaceState({}, '', location.pathname)
     setFilters(onlyMine ? { ...emptyFilters, responsavel: 'meu', estado: 'ativos' } : { ...emptyFilters })
-    setPeopleSearch('')
+    setCollaboratorId('')
     setStatus('loading')
     setSelectedId(null)
     setPage(1)
@@ -195,11 +196,15 @@ export default function RequestsPage({ id, onlyMine = false }) {
           {software.map(item => <option key={item.id_software} value={item.id_software}>{item.nome}{item.versao ? ` — ${item.versao}` : ''}</option>)}
         </select>
       </label>
-      {user?.perfil === 'tecnico' && <label>Colaborador
-        <input type="search" value={filters.colaborador} placeholder="Pesquisar por nome" onChange={event => changeFilter('colaborador', event.target.value)} />
+      {user?.perfil === 'administrador' && <label>Técnico
+        <select value={technicianValue} onChange={event => changeTechnician(event.target.value)}>
+          <option value="">Todos</option>
+          <option value="nenhum">Por atribuir</option>
+          {technicianOptions.map(person => <option key={person.id} value={person.id}>{person.nome}</option>)}
+        </select>
       </label>}
-      {user?.perfil === 'administrador' && <label>Técnico ou colaborador
-        <input type="search" value={peopleSearch} placeholder="Pesquisar por nome" onChange={event => changePeopleSearch(event.target.value)} />
+      {['administrador', 'tecnico'].includes(user?.perfil) && <label>Colaborador
+        <PersonCombobox options={collaboratorOptions} value={collaboratorId} onChange={changeCollaborator} />
       </label>}
       <button className="requests-clear" type="button" onClick={clearFilters} disabled={!hasFilters}>Limpar filtros</button>
     </aside>
@@ -227,6 +232,5 @@ export default function RequestsPage({ id, onlyMine = false }) {
     </div>
     {selectedId && <RequestDetail key={selectedId} requestId={selectedId} onClose={closeDetail} onChanged={() => setRevision(value => value + 1)} />}
     </section>
-    {filterToast && <p className={`request-action-message${filterToastLeaving ? ' request-action-message-leaving' : ''}`} role="status">{filterToast}</p>}
   </>
 }

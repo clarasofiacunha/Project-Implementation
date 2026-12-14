@@ -112,35 +112,44 @@ describe('RequestsPage', () => {
     expect(screen.queryByRole('button', { name: 'Assumir pedido' })).not.toBeInTheDocument()
   })
 
-  test('permite ao administrador pesquisar técnico ou colaborador no mesmo filtro', async () => {
+  test('o administrador filtra por técnico e por colaborador em campos separados', async () => {
     authState.user = { id_utilizador: 1, perfil: 'administrador', nome: 'Admin Teste' }
+    const pedidos = [
+      { ...request, id_pedido: 1, id_tecnico: 21, nome_tecnico: 'Sofia Mendes', id_colaborador: 31, nome_colaborador: 'Mariana Costa' },
+      { ...request, id_pedido: 2, id_tecnico: 22, nome_tecnico: 'Daniel Ferreira', id_colaborador: 32, nome_colaborador: 'Ana Silva' },
+    ]
     global.fetch = vi.fn(url => {
       if (url.endsWith('/software')) return Promise.resolve(json({ software: [] }))
-      if (url === '/api/pedidos') return Promise.resolve(json({ pedidos: [
-        { ...request, id_pedido: 1, nome_tecnico: 'Sofia Mendes', nome_colaborador: 'Ana Costa' },
-        { ...request, id_pedido: 2, nome_tecnico: 'João Silva', nome_colaborador: 'Bruno Ferreira' },
-      ] }))
+      if (url.startsWith('/api/pedidos')) return Promise.resolve(json({ pedidos }))
       return Promise.resolve(json({}))
     })
 
     render(<RequestsPage />)
-    const table = await screen.findByRole('table', { name: 'Pedidos' })
-    const search = screen.getByLabelText('Técnico ou colaborador')
-    fireEvent.change(search, { target: { value: 'joao' } })
+    await screen.findByRole('table', { name: 'Pedidos' })
 
-    expect(within(table).getByText('João Silva')).toBeInTheDocument()
-    expect(within(table).queryByText('Sofia Mendes')).not.toBeInTheDocument()
-    expect(screen.getByText('1 pedido')).toBeInTheDocument()
+    // Técnico: lista por ordem alfabética, com a opção "Por atribuir"
+    const technician = screen.getByLabelText('Técnico')
+    expect(within(technician).getAllByRole('option').map(option => option.textContent)).toEqual(['Todos', 'Por atribuir', 'Daniel Ferreira', 'Sofia Mendes'])
+    fireEvent.change(technician, { target: { value: '21' } })
+    await waitFor(() => expect(global.fetch).toHaveBeenCalledWith('/api/pedidos?tecnico_id=21', expect.anything()))
+    fireEvent.change(technician, { target: { value: '' } })
+    await screen.findByText('2 pedidos')
 
-    fireEvent.change(search, { target: { value: 'ana' } })
-    expect(within(table).getByText('Sofia Mendes')).toBeInTheDocument()
-    expect(within(table).queryByText('João Silva')).not.toBeInTheDocument()
-    expect(global.fetch).toHaveBeenCalledTimes(2)
+    // Colaborador: ao escrever a lista filtra; os nomes que começam pelo texto aparecem primeiro
+    const collaborator = screen.getByLabelText('Colaborador')
+    fireEvent.focus(collaborator)
+    fireEvent.change(collaborator, { target: { value: 'ana' } })
+    const listbox = screen.getByRole('listbox')
+    expect(within(listbox).getAllByRole('option').map(option => option.textContent)).toEqual(['Todos', 'Ana Silva', 'Mariana Costa'])
+
+    // Escolher um nome filtra por esse colaborador (não pelo texto "ana", que também apanhava a Mariana)
+    fireEvent.mouseDown(within(listbox).getByRole('option', { name: 'Ana Silva' }))
+    await screen.findByText('1 pedido')
+    expect(collaborator).toHaveValue('Ana Silva')
 
     fireEvent.click(screen.getByRole('button', { name: 'Limpar filtros' }))
-    await waitFor(() => expect(within(screen.getByRole('table', { name: 'Pedidos' })).getByText('João Silva')).toBeInTheDocument())
+    await screen.findByText('2 pedidos')
   })
-
   test('não mostra o filtro de colaborador ao próprio colaborador', async () => {
     authState.user = { id_utilizador: 7, perfil: 'colaborador', nome: 'Colaborador Teste' }
     mockApi(request)
