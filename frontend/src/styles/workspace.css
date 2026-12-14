@@ -503,11 +503,6 @@
 .request-type-icon, .urgency-number { color: #b7dff1; font-weight: 800; }
 .request-option-copy { display: grid; }
 .request-option-copy small { color: #aab9cc; font-size: 10px; }
-.request-information { padding-top: 12px; border-top: 1px solid #52617d; }
-.request-information h3 { margin: 0 0 8px; font-size: 14px; }
-.request-information-grid { display: flex; flex-wrap: wrap; gap: 18px; }
-.request-information-grid div { display: grid; gap: 3px; font-size: 12px; }
-.request-information-grid span { color: #aab9cc; }
 .request-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .request-actions button { padding: 9px 13px; border: 0; border-radius: 7px; background: #b7dff1; color: #19263b; font-weight: 800; cursor: pointer; }
 .request-actions .request-secondary { border: 1px solid #71829e; background: transparent; color: #edf0fb; }
@@ -545,15 +540,10 @@
 .request-field .request-type-option { min-height: 66px; gap: 10px; padding: 10px 12px; border-color: #8a9eb7; border-radius: 10px; background: #3d4d67; }
 .request-urgency-options { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 7px; }
 .request-field .request-urgency-option { min-height: 66px; flex-direction: column; align-items: center; justify-content: center; gap: 4px; padding: 6px 4px; border-color: #8a9eb7; border-radius: 10px; background: #3d4d67; text-align: center; }
-.request-information { padding-top: 22px; border-top: 1px solid #596880; }
-.request-information h3 { margin: 0 0 17px; font-size: 17px; }
-.request-information-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px 28px; }
-.request-information-grid div { display: grid; gap: 8px; }
-.request-information-grid strong { min-height: 40px; padding: 10px 13px; border: 1px solid #566e89; border-radius: 9px; background: #3d4d67; color: #f2f5fc; font-size: 13px; }
 .request-actions { justify-content: flex-end; gap: 10px; padding-top: 20px; border-top: 1px solid #596880; }
 .request-actions button { min-height: 40px; padding: 9px 17px; border: 1px solid #add8ef; border-radius: 9px; font-size: 13px; }
 @media (max-width: 1000px) { .software-options { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
-@media (max-width: 650px) { .request-fields-grid { grid-template-areas: "software" "type" "urgency" "description"; grid-template-columns: 1fr; } .request-information-grid { grid-template-columns: 1fr; } .software-options { grid-template-columns: repeat(2, minmax(0, 1fr)); } .request-urgency-options { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (max-width: 650px) { .request-fields-grid { grid-template-areas: "software" "type" "urgency" "description"; grid-template-columns: 1fr; } .software-options { grid-template-columns: repeat(2, minmax(0, 1fr)); } .request-urgency-options { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 
 .request-field .request-type-option:hover, .request-field .request-urgency-option:hover { border-color: #add8ef; background: #455b75; }
 .request-field .request-type-option.selected { border-color: #add8ef; background: #526f8a; }

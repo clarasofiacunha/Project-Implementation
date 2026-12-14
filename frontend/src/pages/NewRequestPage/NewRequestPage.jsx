@@ -213,7 +213,6 @@ export default function NewRequestPage() {
             <textarea id="request-description" value={values.descricao} maxLength={5000} disabled={busy} placeholder={'Descreva o pedido, se necess\u00e1rio'} onChange={event => change('descricao', event.target.value)} />
           </div>
         </div>
-        <section className="request-information" aria-label="Informação do pedido"><h3>Informação do pedido</h3><div className="request-information-grid"><div><span>Colaborador</span><strong>{user.nome}</strong></div><div><span>Data de criação</span><strong>Definida após a submissão</strong></div></div></section>
         {message && <p className="form-error" role="alert">{message}</p>}
         <div className="request-actions"><button type="button" className="request-secondary" disabled={busy} onClick={clear}>Limpar</button><button type="button" className="request-secondary" disabled={busy} onClick={cancel}>Cancelar</button><button ref={submitButtonRef} type="submit" disabled={busy || loading || loadError || software.length === 0 || Boolean(duplicate) || Boolean(pendingAction)}>{busy ? 'A enviar…' : 'Submeter pedido'}</button></div>
       </form>
