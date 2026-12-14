@@ -120,17 +120,17 @@ export default function LoginPage() {
                 <div className="ticket-board-bar">
                   <span className="board-symbol">◇</span>
                   <strong>Pedidos</strong>
-                  <span>Visão geral</span>
-                  <span>Histórico</span>
+                  <span>Os meus pedidos</span>
+                  <span>Agendamentos</span>
                 </div>
                 <div className="ticket-board-body">
                   <div className="ticket-board-title">
-                    <span>Visão geral</span>
-                    <small>3 pedidos ativos</small>
+                    <span>Pedidos ativos</span>
+                    <small>3 pedidos</small>
                   </div>
                   <div className="ticket-metrics">
                     <div><small>Pendentes</small><strong>02</strong></div>
-                    <div><small>Em análise</small><strong>01</strong></div>
+                    <div><small>Em execução</small><strong>01</strong></div>
                   </div>
                   <div className="ticket-preview-line" />
                   <div className="ticket-preview-line short" />
@@ -141,8 +141,8 @@ export default function LoginPage() {
                 <div className="ticket-board-bar">
                   <span className="board-symbol">◇</span>
                   <strong>Pedidos</strong>
-                  <span>Visão geral</span>
-                  <span>Histórico</span>
+                  <span>Os meus pedidos</span>
+                  <span>Agendamentos</span>
                 </div>
                 <div className="ticket-board-body">
                   <div className="ticket-board-title">
@@ -151,30 +151,30 @@ export default function LoginPage() {
                   </div>
                   <div className="ticket-table-heading">
                     <span>ID</span>
-                    <span>Pedido</span>
+                    <span>Software</span>
                     <span>Estado</span>
                   </div>
                   <div className="ticket-row">
                     <span>#103</span>
-                    <strong>Instalação de software</strong>
-                    <em>Novo</em>
+                    <strong>Zoom Workplace</strong>
+                    <em className="state-pendente">Pendente</em>
                   </div>
                   <div className="ticket-row">
                     <span>#102</span>
-                    <strong>Ativação de licença</strong>
-                    <em>Em análise</em>
+                    <strong>Power BI Desktop</strong>
+                    <em className="state-analise">Em análise</em>
                   </div>
                   <div className="ticket-row">
                     <span>#101</span>
-                    <strong>Atualização de software</strong>
-                    <em>Concluído</em>
+                    <strong>Microsoft 365</strong>
+                    <em className="state-concluido">Concluído</em>
                   </div>
                 </div>
               </div>
             </div>
 
             <div className="art-stamp"><LogoMark /></div>
-            <p>Um espaço para<br />organizar o seu trabalho.</p>
+            <p>Peça, agende e acompanhe<br />os seus pedidos de software.</p>
           </div>
         </div>
       </main>

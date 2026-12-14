@@ -96,8 +96,9 @@
 .ticket-row { min-height: 54px; margin-bottom: 7px; padding: 8px 9px; border: 1px solid #6983a04d; border-radius: 7px; background: #273c55; color: #bfd4e4; font-size: 9px; }
 .ticket-row strong { overflow: hidden; color: #f1f7fb; font-size: 10px; text-overflow: ellipsis; white-space: nowrap; }
 .ticket-row em { padding: 5px 3px; border-radius: 5px; background: #42647e; color: #e3f5fd; font-size: 8px; font-style: normal; text-align: center; white-space: nowrap; }
-.ticket-row:nth-child(4) em { background: #5a6675; }
-.ticket-row:nth-child(5) em { background: #466c6c; }
+.ticket-row em.state-pendente { background: #6a5a36; }
+.ticket-row em.state-analise { background: #405b83; }
+.ticket-row em.state-concluido { background: #285d50; }
 @keyframes ticket-enter { 0%, 8% { opacity: 0; transform: translateY(125px) scale(.94); } 25%, 72% { opacity: 1; transform: translateY(0) scale(1); } 95%, 100% { opacity: 0; transform: translateY(125px) scale(.94); } }
 @keyframes ticket-recede { 0%, 8%, 95%, 100% { opacity: 1; transform: translateY(0) scale(1); } 25%, 72% { opacity: .38; transform: translateY(-54px) scale(.9); } }
 @media (prefers-reduced-motion: reduce) { .ticket-board { animation: none; } .ticket-board-back { opacity: .38; transform: translateY(-54px) scale(.9); } .ticket-board-front { opacity: 1; transform: none; } }
