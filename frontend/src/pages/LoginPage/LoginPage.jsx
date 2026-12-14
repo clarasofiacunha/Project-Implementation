@@ -180,7 +180,7 @@ export default function LoginPage() {
       </main>
 
       <footer className="login-footer">
-        Plataforma interna de pedidos de software
+        Plataforma de pedidos de software
       </footer>
 
       {error && (

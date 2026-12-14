@@ -98,7 +98,7 @@ export default function PrivateLayout({ path, page, requestId }) {
         <PageContent path={path} page={page} user={user} requestId={requestId} />
       </main>
       <footer className="site-footer">
-        <span>SIPIAS · Plataforma interna de pedidos de software</span>
+        <span>Plataforma de pedidos de software</span>
         <a href="/help" aria-current={path === '/help' ? 'page' : undefined}>Ajuda</a>
       </footer>
     </div>
