@@ -78,14 +78,13 @@ export default function AppointmentNotices({ token, profile, pageKey }) {
   if (profile !== 'colaborador' || !referenceDate) return null
 
   const today = dayKey(referenceDate)
-  const pending = appointments.filter(appointment => appointment.estado === 'agendado')
   const reminders = appointments.filter(appointment => {
     const millisecondsUntilAppointment = new Date(appointment.data_hora).getTime() - referenceDate.getTime()
     return appointment.estado === 'aceite' && millisecondsUntilAppointment >= 0 && millisecondsUntilAppointment <= 24 * 60 * 60 * 1000
   })
   const visibleReminders = reminders.filter(appointment => !dismissedAppointments.includes(appointment.id_agendamento))
   const notices = [
-    ...(pending.length ? [{ type: 'pending', appointments: pending }] : []),
+    ...appointments.filter(appointment => appointment.estado === 'agendado').map(appointment => ({ type: 'pending', appointment })),
     ...visibleReminders.map(appointment => ({ type: 'reminder', appointment }))
   ]
   const activeNoticeIndex = notices.length ? reminderOffset % notices.length : 0
@@ -120,15 +119,13 @@ export default function AppointmentNotices({ token, profile, pageKey }) {
   }
 
   function noticeText(notice) {
-    if (notice.type === 'pending') return notice.appointments.length === 1 ? 'Tem um agendamento a aguardar confirmação.' : `Tem ${notice.appointments.length} agendamentos a aguardar confirmação.`
+    if (notice.type === 'pending') return `Pedido #${notice.appointment.id_pedido} · ${notice.appointment.tipo === 'levantamento' ? 'Levantamento' : 'Entrega'} a aguardar confirmação.`
     return `Tem um ${appointmentLabel(notice.appointment)} ${dayKey(notice.appointment.data_hora) === today ? 'hoje' : 'nas próximas 24 horas'}.`
   }
 
   function primaryNotice(notice) {
     if (notice.type === 'pending') {
-      return notice.appointments.length === 1
-        ? <a className="appointment-notice appointment-notice-pending" href={`/requests/${notice.appointments[0].id_pedido}`} onClick={event => openRequest(event, notice.appointments[0].id_pedido)}>{noticeText(notice)}</a>
-        : <div className="appointment-notice appointment-notice-pending">{noticeText(notice)}<div className="appointment-notice-links">{notice.appointments.map(appointment => <a key={appointment.id_agendamento} href={`/requests/${appointment.id_pedido}`} onClick={event => openRequest(event, appointment.id_pedido)}>Pedido #{appointment.id_pedido} · {appointment.tipo === 'levantamento' ? 'Levantamento' : 'Entrega'}</a>)}</div></div>
+      return <a className="appointment-notice appointment-notice-pending" href={`/requests/${notice.appointment.id_pedido}`} onClick={event => openRequest(event, notice.appointment.id_pedido)}>{noticeText(notice)}</a>
     }
 
     return <><a className="appointment-notice" href={`/requests/${notice.appointment.id_pedido}`} onClick={event => openRequest(event, notice.appointment.id_pedido)}>{noticeText(notice)}</a><button className="appointment-notice-dismiss" type="button" aria-label={`Fechar lembrete do pedido #${notice.appointment.id_pedido}`} onClick={() => dismiss(notice.appointment.id_agendamento)}>×</button></>
