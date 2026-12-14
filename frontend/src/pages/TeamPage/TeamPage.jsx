@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { useAuth } from '../../auth/AuthContext.jsx'
 
 const api = import.meta.env.VITE_API_URL || ''
-const states = { pendente: 'Pendente', em_analise: 'Em análise', em_execucao: 'Em execução', concluido: 'Concluído' }
+const states = { pendente: 'Pendente', em_analise: 'Em análise', em_execucao: 'Em execução', concluido: 'Concluído', cancelado: 'Cancelado', recusado: 'Recusado' }
 
 export default function TeamPage() {
   const { token } = useAuth()

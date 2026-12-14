@@ -69,10 +69,13 @@ test(
         // Pedido
         const idSoftware = await criarSoftware(client);
 
+        // Atribuído ao técnico: só o técnico responsável regista intervenções
         const pedido = await criarPedido(
             client,
             colaborador.id_utilizador,
-            idSoftware
+            idSoftware,
+            'em_execucao',
+            tecnico.id_utilizador
         );
 
         const idPedido = pedido.id_pedido;
@@ -229,7 +232,8 @@ test(
                         client,
                         colaborador.id_utilizador,
                         idSoftware,
-                        estado
+                        estado,
+                        tecnico.id_utilizador
                     );
 
                     const response = await request(

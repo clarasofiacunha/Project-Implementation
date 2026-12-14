@@ -187,6 +187,8 @@ export default function RequestsPage({ id, onlyMine = false }) {
   const [software, setSoftware] = useState([])
   const [softwareError, setSoftwareError] = useState(false)
   const [requests, setRequests] = useState([])
+  // Todos os pedidos, sem filtros: os cartões do topo mostram sempre o panorama geral
+  const [allRequests, setAllRequests] = useState([])
   const [peopleSearch, setPeopleSearch] = useState(() => user?.perfil === 'administrador' ? new URLSearchParams(location.search).get('colaborador') || '' : '')
   const [status, setStatus] = useState('loading')
   const [selectedId, setSelectedId] = useState(() => id ? Number(id) : null)
@@ -275,6 +277,22 @@ export default function RequestsPage({ id, onlyMine = false }) {
     return () => controller.abort()
   }, [token, filters, revision, onlyMine])
 
+  // Sem filtros, a lista já tem todos os pedidos; só é preciso pedir a lista completa quando há filtros
+  const unfiltered = Object.values(filters).every(value => !value)
+
+  useEffect(() => {
+    if (onlyMine || unfiltered) return undefined
+    const controller = new AbortController()
+    fetch(`${api}/api/pedidos`, { headers: { Authorization: `Bearer ${token}` }, signal: controller.signal })
+      .then(response => {
+        if (!response.ok) throw new Error('Pedidos indisponíveis')
+        return response.json()
+      })
+      .then(data => { if (Array.isArray(data.pedidos)) setAllRequests(data.pedidos) })
+      .catch(() => {})
+    return () => controller.abort()
+  }, [token, revision, onlyMine, unfiltered])
+
   const selected = selectedRequest
   const canManage = ['tecnico', 'administrador'].includes(user?.perfil) && selected && !['concluido', 'cancelado', 'recusado'].includes(selected.estado)
   const canAssume = user?.perfil === 'tecnico' && canManage && selected.id_tecnico == null
@@ -283,35 +301,33 @@ export default function RequestsPage({ id, onlyMine = false }) {
   const canAddIntervention = user?.perfil === 'tecnico' && canManage && Number(selected.id_tecnico) === Number(user.id_utilizador)
   const pickupAppointment = appointments.find(item => item.tipo === 'levantamento')
   const deliveryAppointment = appointments.find(item => item.tipo === 'entrega')
-  const canAddAppointment = user?.perfil === 'tecnico' && canManage && Number(selected.id_tecnico) === Number(user.id_utilizador) && (!pickupAppointment || (pickupAppointment.estado === 'realizado' && !deliveryAppointment))
+  const canAddAppointment = user?.perfil === 'tecnico' && canManage && Number(selected.id_tecnico) === Number(user.id_utilizador) && selected.estado === 'em_execucao' && (!pickupAppointment || (pickupAppointment.estado === 'realizado' && !deliveryAppointment))
   const canEditAppointment = user?.perfil === 'tecnico' && canManage && Number(selected.id_tecnico) === Number(user.id_utilizador)
   const canRespondToAppointment = user?.perfil === 'colaborador' && selected && !['cancelado', 'recusado'].includes(selected.estado) && Number(selected.id_colaborador) === Number(user.id_utilizador)
-  const hasFilters = Boolean(peopleSearch.trim()) || Object.entries(filters).some(([name, value]) => name !== 'responsavel' && !(name === 'estado' && value === 'ativos') && Boolean(value))
+  const hasFilters = Boolean(peopleSearch.trim()) || Object.entries(filters).some(([name, value]) => name !== 'responsavel' && !(onlyMine && name === 'estado' && value === 'ativos') && Boolean(value))
   const showsTechnician = !onlyMine && ['administrador', 'tecnico'].includes(user?.perfil)
   const technicianFilterName = new URLSearchParams(location.search).get('tecnico')
   const displayedRequests = user?.perfil === 'administrador' && peopleSearch.trim()
     ? requests.filter(request => [request.nome_tecnico, request.nome_colaborador].some(name => searchName(name || '').includes(searchName(peopleSearch.trim()))))
     : requests
-  const totalBy = predicate => displayedRequests.filter(predicate).length
+  const totalBy = predicate => (unfiltered ? requests : allRequests).filter(predicate).length
+  // Iguais aos indicadores da página inicial: totais gerais, só informativos
   const kpis = user?.perfil === 'administrador'
     ? [
-        { label: 'Por atribuir', value: totalBy(request => request.id_tecnico == null && activeStates.includes(request.estado)), filter: { atribuicao: 'por_atribuir' } },
-        { label: 'Em execução', value: totalBy(request => request.estado === 'em_execucao'), filter: { estado: 'em_execucao' } },
-        { label: 'Urgência 5', value: totalBy(request => request.urgencia === 5 && activeStates.includes(request.estado)), filter: { urgencia: '5' } },
-        { label: 'Concluídos', value: totalBy(request => request.estado === 'concluido'), filter: { estado: 'concluido' } },
+        { label: 'Por atribuir', value: totalBy(request => request.id_tecnico == null && activeStates.includes(request.estado)) },
+        { label: 'Urgência muito alta', value: totalBy(request => request.urgencia === 5 && activeStates.includes(request.estado)) },
+        { label: 'Em execução', value: totalBy(request => request.estado === 'em_execucao') },
       ]
     : user?.perfil === 'tecnico'
       ? [
-          { label: 'Por atribuir', value: totalBy(request => request.id_tecnico == null && activeStates.includes(request.estado)), filter: { atribuicao: 'por_atribuir' } },
-          { label: 'Os meus ativos', value: totalBy(request => Number(request.id_tecnico) === Number(user.id_utilizador) && activeStates.includes(request.estado)), mine: true },
-          { label: 'Em execução', value: totalBy(request => request.estado === 'em_execucao'), filter: { estado: 'em_execucao' } },
-          { label: 'Urgência 5', value: totalBy(request => request.urgencia === 5 && activeStates.includes(request.estado)), filter: { urgencia: '5' } },
+          { label: 'Por atribuir', value: totalBy(request => request.id_tecnico == null && activeStates.includes(request.estado)) },
+          { label: 'Os meus ativos', value: totalBy(request => Number(request.id_tecnico) === Number(user.id_utilizador) && activeStates.includes(request.estado)) },
+          { label: 'Em execução', value: totalBy(request => request.estado === 'em_execucao') },
         ]
       : [
-          { label: 'Pendentes', value: totalBy(request => request.estado === 'pendente'), filter: { estado: 'pendente' } },
-          { label: 'Em análise', value: totalBy(request => request.estado === 'em_analise'), filter: { estado: 'em_analise' } },
-          { label: 'Em execução', value: totalBy(request => request.estado === 'em_execucao'), filter: { estado: 'em_execucao' } },
-          { label: 'Concluídos', value: totalBy(request => request.estado === 'concluido'), filter: { estado: 'concluido' } },
+          { label: 'Pendentes', value: totalBy(request => request.estado === 'pendente') },
+          { label: 'Em análise', value: totalBy(request => request.estado === 'em_analise') },
+          { label: 'Em execução', value: totalBy(request => request.estado === 'em_execucao') },
         ]
   const pageCount = Math.ceil(displayedRequests.length / pageSize)
   const pageStart = (page - 1) * pageSize
@@ -480,7 +496,7 @@ export default function RequestsPage({ id, onlyMine = false }) {
       if (!response.ok || !Array.isArray(data)) throw new Error('Não foi possível carregar os técnicos ativos.')
       setTechnicians(data)
       setTechniciansStatus('ready')
-    } catch (error) {
+    } catch {
       setTechnicians([])
       setTechniciansStatus('error')
     }
@@ -652,20 +668,6 @@ export default function RequestsPage({ id, onlyMine = false }) {
     setPage(1)
   }
 
-  function applyKpiFilter(kpi) {
-    if (kpi.mine) {
-      window.location.assign('/my-requests')
-      return
-    }
-    setSelectedId(null)
-    setSelectedRequest(null)
-    setDetailStatus('idle')
-    setPage(1)
-    setStatus('loading')
-    setFilters({ ...emptyFilters, ...kpi.filter })
-    setPeopleSearch('')
-  }
-
   function changePage(nextPage) {
     setPage(nextPage)
     setSelectedId(null)
@@ -674,7 +676,7 @@ export default function RequestsPage({ id, onlyMine = false }) {
   }
 
   return <>
-    {!onlyMine && status === 'ready' && <div className="requests-kpis requests-kpis-page" aria-label="Indicadores dos pedidos">{kpis.map(kpi => <button key={kpi.label} type="button" onClick={() => applyKpiFilter(kpi)}><span>{kpi.label}</span><strong>{kpi.value}</strong></button>)}</div>}
+    {!onlyMine && status === 'ready' && <div className="requests-kpis requests-kpis-page" aria-label="Indicadores dos pedidos">{kpis.map(kpi => <article key={kpi.label}><span>{kpi.label}</span><strong>{kpi.value}</strong></article>)}</div>}
     <section className="requests-card">
     <div className="requests-intro">
       <h2>{onlyMine ? 'Os meus pedidos' : 'Lista de pedidos'}</h2>
@@ -686,6 +688,7 @@ export default function RequestsPage({ id, onlyMine = false }) {
         <select value={filters.estado} onChange={event => changeFilter('estado', event.target.value)}>
           {onlyMine && <option value="ativos">Ativos</option>}
           <option value="">Todos</option>
+          {!onlyMine && <option value="ativos">Ativos</option>}
           {Object.entries(states).filter(([value]) => !onlyMine || activeStates.includes(value)).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
         </select>
       </label>

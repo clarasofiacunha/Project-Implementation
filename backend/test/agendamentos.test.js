@@ -14,7 +14,7 @@ const {
 const {
     criarSoftware,
     criarPedido,
-    criarAgendamento
+    criarAgendamentoDetalhado
 } = require('./helpers/factories');
 
 const { iniciarServidor } = require('./helpers/server');
@@ -66,44 +66,52 @@ test('rotas de agendamentos permitem criar e consultar agendamentos', {
     const pedido = await criarPedido(
         client,
         colaborador.id_utilizador,
-        softwareId
+        softwareId,
+        'em_execucao',
+        tecnico.id_utilizador
+    );
+
+    const pedidoEmAnalise = await criarPedido(
+        client,
+        colaborador.id_utilizador,
+        softwareId,
+        'em_analise',
+        tecnico.id_utilizador
     );
 
     const pedidoConcluido = await criarPedido(
         client,
         colaborador.id_utilizador,
         softwareId,
-        'concluido'
+        'concluido',
+        tecnico.id_utilizador
     );
 
     const pedidoCancelado = await criarPedido(
         client,
         colaborador.id_utilizador,
         softwareId,
-        'cancelado'
+        'cancelado',
+        tecnico.id_utilizador
     );
 
     const pedidoRecusado = await criarPedido(
         client,
         colaborador.id_utilizador,
         softwareId,
-        'recusado'
+        'recusado',
+        tecnico.id_utilizador
     );
 
-    // Agendamentos existentes
-    await criarAgendamento(
-        client,
-        pedido.id_pedido,
-        '2027-01-10T10:00:00Z',
-        'Sala A'
-    );
-
-    await criarAgendamento(
-        client,
-        pedido.id_pedido,
-        '2027-01-12T10:00:00Z',
-        'Sala B'
-    );
+    // Agendamento existente: o levantamento já foi realizado
+    await criarAgendamentoDetalhado(client, {
+        pedidoId: pedido.id_pedido,
+        responsavelId: tecnico.id_utilizador,
+        tipo: 'levantamento',
+        dataHora: '2027-01-10T10:00:00Z',
+        local: 'Sala A',
+        estado: 'realizado'
+    });
 
     const { request } = await iniciarServidor(t, client, authConfig);
 
@@ -206,6 +214,25 @@ test('rotas de agendamentos permitem criar e consultar agendamentos', {
         }
     );
 
+    // 4b. Só em execução
+    await t.test('não permite agendar pedidos que ainda não estão em execução', async () => {
+        const response = await request(
+            'POST',
+            `/api/pedidos/${pedidoEmAnalise.id_pedido}/agendamentos`,
+            {
+                token: tokenTecnico,
+                body: {
+                    tipo: 'levantamento',
+                    dataHora: '2027-01-20T10:00:00Z',
+                    local: 'Sala A'
+                }
+            }
+        );
+
+        assert.equal(response.status, 409);
+        assert.equal(response.body.error.code, 'PEDIDO_CANNOT_BE_SCHEDULED');
+    });
+
     // 5. Consulta dos agendamentos
     await t.test(
         'técnico consegue consultar os agendamentos por ordem cronológica',
@@ -217,7 +244,7 @@ test('rotas de agendamentos permitem criar e consultar agendamentos', {
             );
 
             assert.equal(response.status, 200);
-            assert.equal(response.body.agendamentos.length, 3);
+            assert.equal(response.body.agendamentos.length, 2);
 
             const datas = response.body.agendamentos.map(
                 item => new Date(item.data_hora).toISOString()
@@ -225,7 +252,6 @@ test('rotas de agendamentos permitem criar e consultar agendamentos', {
 
             assert.deepEqual(datas, [
                 '2027-01-10T10:00:00.000Z',
-                '2027-01-12T10:00:00.000Z',
                 '2027-01-15T10:00:00.000Z'
             ]);
 

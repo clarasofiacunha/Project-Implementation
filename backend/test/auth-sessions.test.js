@@ -1,3 +1,5 @@
+const path = require('node:path');
+const fs = require('node:fs');
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const { randomUUID } = require('node:crypto');
@@ -76,8 +78,11 @@ test('authentication persistence against PostgreSQL', {
 
     await t.test('email index rejects case variants and migration can be reversed and reapplied', async () => {
         await assert.rejects(addUser('pessoa@EXAMPLE.test'), { code: '23505' });
-        const reverted = await migrate('down', 1);
-        assert.match(reverted[0].name, /auth_sessao$/);
+        // Reverter até à migração auth_sessao, inclusive (há migrações posteriores)
+        const migrations = fs.readdirSync(path.join(__dirname, '../migrations')).filter(name => name.endsWith('.sql')).sort();
+        const revertCount = migrations.length - migrations.findIndex(name => /auth_sessao\.sql$/.test(name));
+        const reverted = await migrate('down', revertCount);
+        assert.match(reverted.at(-1).name, /auth_sessao$/);
         const { rows } = await client.query("SELECT to_regclass('auth_sessao') AS sessions, to_regclass('idx_utilizador_email_lower') AS email_index");
         assert.deepEqual(rows[0], { sessions: null, email_index: null });
         const duplicateId = await addUser('pessoa@EXAMPLE.test');

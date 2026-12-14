@@ -45,7 +45,8 @@ function mockApi(detail, onRequest = () => json({})) {
 async function openRequest() {
   await screen.findByText('Microsoft 365')
   fireEvent.click(within(screen.getByRole('table', { name: 'Pedidos' })).getByText('Microsoft 365'))
-  await screen.findByText('Pedido #1')
+  // O texto já existe antes de a janela abrir (showModal corre num efeito); esperar pela janela aberta
+  await screen.findByRole('heading', { name: 'Detalhes do pedido' })
 }
 
 describe('RequestsPage', () => {

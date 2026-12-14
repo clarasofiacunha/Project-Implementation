@@ -231,7 +231,8 @@ test('rotas de pedidos aplicam autenticação, permissões, listagem, criação,
         assert.deepEqual(obterIds(response), [pedidos[4].id_pedido]);
     });
 
-    await t.test('administrador pesquisa pedidos pelo nome parcial do técnico', async () => {
+    // O administrador pesquisa técnico ou colaborador no frontend; na API o filtro é só pelo nome do colaborador
+    await t.test('a pesquisa por colaborador não devolve pedidos pelo nome do técnico', async () => {
         const response = await request(
             'GET',
             '/api/pedidos?colaborador=T%C3%A9cnico%20Teste',
@@ -239,17 +240,25 @@ test('rotas de pedidos aplicam autenticação, permissões, listagem, criação,
         );
 
         assert.equal(response.status, 200);
-        assert.deepEqual(
-            new Set(obterIds(response)),
-            new Set([pedidos[0].id_pedido, pedidos[1].id_pedido])
-        );
+        assert.deepEqual(obterIds(response), []);
     });
 
-    await t.test('apenas administradores podem filtrar pedidos por colaborador', async () => {
+    await t.test('técnico pode filtrar pedidos por colaborador', async () => {
+        const response = await request(
+            'GET',
+            '/api/pedidos?colaborador=segundo%20COLABORADOR',
+            tokens.tecnico
+        );
+
+        assert.equal(response.status, 200);
+        assert.deepEqual(obterIds(response), [pedidos[4].id_pedido]);
+    });
+
+    await t.test('colaborador não pode filtrar pedidos por colaborador', async () => {
         const response = await request(
             'GET',
             '/api/pedidos?colaborador=Colaborador',
-            tokens.tecnico
+            tokens.colaborador
         );
 
         assert.equal(response.status, 403);

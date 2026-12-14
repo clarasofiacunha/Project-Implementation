@@ -142,6 +142,7 @@ test(
         const pedidoPorRecusar = await criarPedidoDetalhado(client, {
             colaboradorId: colaborador.id_utilizador,
             softwareId,
+            tecnicoId: tecnico.id_utilizador,
             urgencia: 3,
             estado: 'em_analise',
             dataCriacao: '2026-01-14T10:00:00Z'
@@ -163,13 +164,13 @@ test(
             'Segunda intervenção'
         );
 
-        // AGENDAMENTOS
+        // AGENDAMENTOS (datas futuras: um agendamento sem resposta no passado é recusado automaticamente)
 
         await criarAgendamentoDetalhado(client, {
             pedidoId: pedidoProprio.id_pedido,
             responsavelId: tecnico.id_utilizador,
             tipo: 'levantamento',
-            dataHora: '2026-01-13T10:00:00Z',
+            dataHora: '2099-01-13T10:00:00Z',
             local: 'Sala A',
             estado: 'agendado'
         });
@@ -178,7 +179,7 @@ test(
             pedidoId: pedidoProprio.id_pedido,
             responsavelId: tecnico.id_utilizador,
             tipo: 'entrega',
-            dataHora: '2026-01-14T10:00:00Z',
+            dataHora: '2099-01-14T10:00:00Z',
             local: 'Sala B',
             estado: 'realizado'
         });
@@ -186,7 +187,7 @@ test(
         await criarAgendamentoDetalhado(client, {
             pedidoId: pedidoProprio.id_pedido,
             tipo: 'levantamento',
-            dataHora: '2026-01-15T10:00:00Z',
+            dataHora: '2099-01-15T10:00:00Z',
             local: 'Sala C',
             estado: 'cancelado'
         });
@@ -649,9 +650,9 @@ test(
                         item => new Date(item.data_hora).toISOString()
                     ),
                     [
-                        '2026-01-13T10:00:00.000Z',
-                        '2026-01-14T10:00:00.000Z',
-                        '2026-01-15T10:00:00.000Z'
+                        '2099-01-13T10:00:00.000Z',
+                        '2099-01-14T10:00:00.000Z',
+                        '2099-01-15T10:00:00.000Z'
                     ]
                 );
             }

@@ -477,17 +477,15 @@ function criarRouterPedidos({ pool, authConfig }) {
                     });
                 }
 
-                // Não permitir agendamentos para pedidos em estados terminais.
-                if (
-                    ['concluido', 'cancelado', 'recusado'].includes(pedido.estado)
-                ) {
+                // A recolha e a devolução do equipamento só acontecem com o pedido em execução.
+                if (pedido.estado !== 'em_execucao') {
                     await client.query('ROLLBACK');
                     transactionStarted = false;
 
                     return res.status(409).json({
                         error: {
                             code: 'PEDIDO_CANNOT_BE_SCHEDULED',
-                            message: 'Não é possível criar agendamentos para pedidos concluídos, cancelados ou recusados.'
+                            message: 'Só é possível criar agendamentos para pedidos em execução.'
                         }
                     });
                 }

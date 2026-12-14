@@ -16,7 +16,8 @@ async function criarPedido(
     client,
     colaboradorId,
     softwareId,
-    estado = 'pendente'
+    estado = 'pendente',
+    tecnicoId = null
 ) {
     const dataCriacao = new Date(Date.now() - 60_000);
     const dataConclusao = estado === 'concluido'
@@ -26,6 +27,7 @@ async function criarPedido(
     const { rows: [pedido] } = await client.query(`
         INSERT INTO pedido (
             id_colaborador,
+            id_tecnico,
             id_software,
             tipo,
             urgencia,
@@ -34,7 +36,7 @@ async function criarPedido(
             data_conclusao,
             motivo_recusa
         )
-        VALUES ($1, $2, 'instalacao', 3, $3, $4, $5, $6)
+        VALUES ($1, $7, $2, 'instalacao', 3, $3, $4, $5, $6)
         RETURNING id_pedido
     `, [
         colaboradorId,
@@ -42,7 +44,8 @@ async function criarPedido(
         estado,
         dataCriacao,
         dataConclusao,
-        estado === 'recusado' ? 'Motivo de teste' : null
+        estado === 'recusado' ? 'Motivo de teste' : null,
+        tecnicoId
     ]);
 
     return pedido;

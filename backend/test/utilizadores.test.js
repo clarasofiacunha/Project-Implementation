@@ -116,8 +116,9 @@ test('rotas de utilizadores validam dados e permissões', {
             token: tokenAdmin,
             body: {
                 nome: administrador.nome,
-                email: administrador.email,
-                cargo: administrador.cargo || '',
+                // criarUtilizador não devolve o email; usar o valor com que foi criado
+                email: 'admin-utilizadores@example.test',
+                cargo: '',
                 perfil: 'colaborador'
             }
         });
