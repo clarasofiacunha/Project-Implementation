@@ -16,7 +16,7 @@ export function requestKpis(user, requests) {
   ]
   if (user?.perfil === 'tecnico') return [
     unassigned,
-    { label: 'Os meus ativos', value: count(request => Number(request.id_tecnico) === Number(user.id_utilizador) && isActive(request)), href: '/my-requests' },
+    { label: 'Os meus ativos', value: count(request => Number(request.id_tecnico) === Number(user.id_utilizador) && isActive(request)), href: '/requests?atribuicao=meus&estado=ativos' },
     inProgress,
   ]
   return [

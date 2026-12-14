@@ -110,7 +110,7 @@ describe('RequestsPage', () => {
 
     render(<RequestsPage />)
     await openRequest()
-    expect(screen.queryByRole('button', { name: 'Assumir pedido' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Ficar com este pedido' })).not.toBeInTheDocument()
   })
 
   test('o administrador filtra por técnico e por colaborador em campos separados', async () => {
@@ -252,20 +252,24 @@ describe('RequestsPage', () => {
     expect(await screen.findByRole('table', { name: 'Pedidos' })).toBeInTheDocument()
   })
 
-  test('permite ao técnico filtrar pedidos por atribuição', async () => {
+  test('o técnico escolhe entre todos, os seus pedidos e os disponíveis', async () => {
     mockApi(request)
 
     render(<RequestsPage />)
     await screen.findByText('Microsoft 365')
-    expect(screen.getByRole('option', { name: 'Atribuídos a outro técnico' })).toBeInTheDocument()
-    fireEvent.change(screen.getByLabelText('Atribuição'), { target: { value: 'por_atribuir' } })
+    expect(screen.queryByRole('option', { name: 'Atribuídos a outro técnico' })).not.toBeInTheDocument()
 
+    fireEvent.click(screen.getByRole('radio', { name: 'Disponíveis' }))
     await waitFor(() => expect(global.fetch).toHaveBeenCalledWith(
       '/api/pedidos?atribuicao=por_atribuir',
       expect.objectContaining({ headers: { Authorization: 'Bearer token-de-teste' } }),
     ))
+    fireEvent.click(screen.getByRole('radio', { name: 'Os meus' }))
+    await waitFor(() => expect(global.fetch).toHaveBeenCalledWith(
+      '/api/pedidos?atribuicao=meus',
+      expect.objectContaining({ headers: { Authorization: 'Bearer token-de-teste' } }),
+    ))
   })
-
   test('permite ao administrador atribuir o pedido a um técnico ativo', async () => {
     authState.user = { id_utilizador: 1, perfil: 'administrador', nome: 'Admin Teste' }
     mockApi(request, (url, options) => {

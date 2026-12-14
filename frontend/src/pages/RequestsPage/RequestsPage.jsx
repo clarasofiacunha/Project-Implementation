@@ -234,13 +234,18 @@ export default function RequestsPage({ id, onlyMine = false }) {
           {Object.entries(states).filter(([value]) => !onlyMine || activeStates.includes(value)).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
         </select>
       </label>
-      {user?.perfil === 'tecnico' && <label>Atribuição
+      {user?.perfil === 'tecnico' && onlyMine && <label>Atribuição
         <select value={filters.atribuicao} onChange={event => changeFilter('atribuicao', event.target.value)}>
-          <option value="">{onlyMine ? 'Os meus pedidos' : 'Todos os pedidos'}</option>
+          <option value="">Os meus pedidos</option>
           <option value="por_atribuir">Por atribuir</option>
-          {!onlyMine && <option value="outros">Atribuídos a outro técnico</option>}
         </select>
       </label>}
+      {user?.perfil === 'tecnico' && !onlyMine && <div className="requests-filter-group">
+        <span id="requests-filter-atribuicao">Pedidos</span>
+        {/* O técnico só vê os seus pedidos e os pendentes disponíveis (sem técnico) */}
+        <SegmentedControl name="filtro-atribuicao" labelledBy="requests-filter-atribuicao" value={filters.atribuicao} onChange={value => changeFilter('atribuicao', value)}
+          options={[{ value: '', label: 'Todos' }, { value: 'meus', label: 'Os meus' }, { value: 'por_atribuir', label: 'Disponíveis' }]} />
+      </div>}
       <label>Urgência
         <select value={filters.urgencia} onChange={event => changeFilter('urgencia', event.target.value)}>
           <option value="">Todas</option>

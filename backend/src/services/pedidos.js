@@ -11,6 +11,18 @@ const ESTADOS_PEDIDO_TERMINAL = Object.freeze([
     'recusado'
 ]);
 
+// Pedidos que cada perfil pode consultar:
+// administrador — todos; colaborador — os seus; técnico — os atribuídos a si e os pendentes sem técnico.
+function pedidoVisivel(pedido, { perfil, id_utilizador }) {
+    if (perfil === 'administrador') return true;
+    if (perfil === 'colaborador') return Number(pedido.id_colaborador) === Number(id_utilizador);
+    if (perfil === 'tecnico') {
+        return Number(pedido.id_tecnico) === Number(id_utilizador) ||
+            (pedido.id_tecnico == null && pedido.estado === 'pendente');
+    }
+    return false;
+}
+
 async function obterPedidoAtivo(client, idColaborador, idSoftware) {
     const { rows } = await client.query(
         `
@@ -35,5 +47,6 @@ async function obterPedidoAtivo(client, idColaborador, idSoftware) {
 module.exports = {
     ESTADOS_PEDIDO_ATIVO,
     ESTADOS_PEDIDO_TERMINAL,
+    pedidoVisivel,
     obterPedidoAtivo
 };

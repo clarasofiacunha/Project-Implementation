@@ -154,11 +154,31 @@ test('rotas de pedidos aplicam autenticação, permissões, listagem, criação,
         assert.deepEqual(obterIds(response), [pedidos[4].id_pedido]);
     });
 
-    await t.test('técnico consulta todos os pedidos', async () => {
+    await t.test('técnico consulta só os seus pedidos e os pendentes por atribuir', async () => {
         const response = await request('GET', '/api/pedidos', tokens.tecnico);
 
         assert.equal(response.status, 200);
-        assert.equal(response.body.pedidos.length, 5);
+        // [0] e [1] são do técnico; [4] está pendente sem técnico; [2] e [3] estão fechados sem técnico
+        assert.deepEqual(
+            new Set(obterIds(response)),
+            new Set([pedidos[0].id_pedido, pedidos[1].id_pedido, pedidos[4].id_pedido])
+        );
+    });
+
+    await t.test('técnico não consulta pedidos de outros técnicos nem filtra por técnico', async () => {
+        assert.equal((await request('GET', '/api/pedidos?atribuicao=outros', tokens.tecnico)).status, 403);
+        assert.equal((await request('GET', `/api/pedidos?tecnico_id=${tecnico.id_utilizador}`, tokens.tecnico)).status, 403);
+        // Pedido fechado e sem técnico: fora do que o técnico pode ver
+        assert.equal((await request('GET', `/api/pedidos/${pedidos[2].id_pedido}`, tokens.tecnico)).status, 403);
+        assert.equal((await request('GET', `/api/pedidos/${pedidos[2].id_pedido}/agendamentos`, tokens.tecnico)).status, 404);
+        assert.equal((await request('GET', `/api/pedidos/${pedidos[2].id_pedido}/intervencoes`, tokens.tecnico)).status, 404);
+        // Pendente por atribuir: pode ver, para o assumir
+        assert.equal((await request('GET', `/api/pedidos/${pedidos[4].id_pedido}`, tokens.tecnico)).status, 200);
+    });
+
+    await t.test('o painel da equipa técnica é só para o administrador', async () => {
+        assert.equal((await request('GET', '/api/pedidos/equipa', tokens.tecnico)).status, 403);
+        assert.equal((await request('GET', '/api/pedidos/equipa', tokens.administrador)).status, 200);
     });
 
     await t.test('técnico consulta apenas os pedidos atribuídos a si', async () => {

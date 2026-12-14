@@ -5,7 +5,7 @@ export const routes = {
   '/my-requests': { title: 'Os meus pedidos', profiles: ['tecnico'] },
   '/schedule': { title: 'Agendamentos', profiles: ['tecnico', 'administrador'] },
   '/new-request': { title: 'Novo pedido', profiles: ['colaborador'] },
-  '/team': { title: 'Equipa técnica', profiles: ['tecnico'] },
+  '/team': { title: 'Equipa técnica', profiles: ['administrador'] },
   '/admin': { title: 'Administração', profiles: ['administrador'] },
   '/users': { title: 'Utilizadores', profiles: ['administrador'] },
   '/profile': { title: 'O meu perfil', profiles: Object.keys(labels) },
@@ -24,7 +24,7 @@ export const legacyRoutes = {
   '/ajuda': '/help',
 }
 
-export const mainNavPaths = ['/requests', '/my-requests', '/schedule', '/new-request', '/users']
-export const roleNavPaths = ['/team', '/admin']
+export const mainNavPaths = ['/requests', '/schedule', '/new-request', '/users']
+export const roleNavPaths = ['/admin']
 
 export const routeIcons = { '/': '⌂', '/requests': '▤', '/new-request': '+', '/profile': '◎', '/help': '?' }

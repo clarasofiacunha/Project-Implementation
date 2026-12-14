@@ -652,3 +652,14 @@
 .team-panel-count { padding: 3px 10px; border-radius: 999px; background: #26334c; color: #c5ddec; font-size: 12px; font-weight: 800; }
 .team-more { margin: 10px 0 0; color: #aab9cc; font-size: 12px; }
 .team-queue .request-appointment-state { flex: 0 0 auto; font-style: normal; }
+
+/* Detalhe: pedido disponível para o técnico ficar com ele */
+.request-claim { display: flex; align-items: center; justify-content: space-between; gap: 14px; margin-top: 12px; padding: 14px 15px; border: 1px solid #add8ef; border-radius: 12px; background: linear-gradient(135deg, #2f4a66, #34415b); }
+.request-claim div { display: grid; gap: 4px; min-width: 0; }
+.request-claim strong { color: #f2f3fc; font-size: 14px; }
+.request-claim span { color: #c5d3e2; font-size: 12px; line-height: 1.4; }
+.request-claim button { flex: 0 0 auto; min-height: 40px; padding: 9px 16px; border: 0; border-radius: 10px; background: #add8ef; color: #14213a; font: inherit; font-size: 13px; font-weight: 800; cursor: pointer; }
+.request-claim button:hover { background: #c8e7f6; }
+.request-claim button:focus-visible { outline: 2px solid #cceaf8; outline-offset: 2px; }
+.request-claim button:disabled { opacity: .65; cursor: default; }
+@media (max-width: 520px) { .request-claim { flex-direction: column; align-items: stretch; } }

@@ -56,7 +56,7 @@ export default function OverviewPage({ user }) {
   const primary = isAdmin
     ? { title: 'Gerir pedidos', text: 'Atribua responsáveis e acompanhe a operação.', href: '/requests', action: 'Abrir pedidos' }
     : isTechnical
-      ? { title: 'Encontrar trabalho', text: 'Consulte os pedidos sem responsável e acompanhe a equipa.', href: '/requests?atribuicao=por_atribuir&estado=pendente', action: 'Ver pedidos por atribuir' }
+      ? { title: 'Encontrar trabalho', text: 'Veja os pedidos pendentes disponíveis e fique com os que vai tratar.', href: '/requests?atribuicao=por_atribuir&estado=pendente', action: 'Ver pedidos disponíveis' }
       : { title: 'Novo pedido de software', text: 'Peça o software de que precisa e acompanhe todo o processo.', href: '/new-request', action: 'Criar pedido' }
 
   return <div className="home-dashboard">

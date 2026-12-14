@@ -31,7 +31,16 @@ const SQL_ESTADO_AGENDAMENTO = `CASE
                         ELSE a.estado
                     END`;
 
+// A mesma regra de pedidoVisivel em SQL (pedido com alias p).
+// perfil e utilizador são os marcadores dos parâmetros da consulta, por exemplo '$2' e '$3'.
+function sqlPedidoVisivel(perfil, utilizador) {
+    return `(${perfil} = 'administrador'
+        OR (${perfil} = 'colaborador' AND p.id_colaborador = ${utilizador})
+        OR (${perfil} = 'tecnico' AND (p.id_tecnico = ${utilizador} OR (p.id_tecnico IS NULL AND p.estado = 'pendente'))))`;
+}
+
 module.exports = {
+    sqlPedidoVisivel,
     SQL_ESTADOS_ATIVOS,
     SQL_PEDIDO_COLUNAS,
     SQL_PEDIDO_JOINS,

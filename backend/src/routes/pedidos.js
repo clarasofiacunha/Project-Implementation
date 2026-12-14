@@ -8,8 +8,8 @@ const {
     criarIntervencaoSchema
 } = require('../schemas/pedidos');
 const { validarTransicaoPedido } = require('../services/maquinaEstadosPedidos');
-const { ESTADOS_PEDIDO_TERMINAL, obterPedidoAtivo } = require('../services/pedidos');
-const { SQL_ESTADOS_ATIVOS, SQL_PEDIDO_COLUNAS, SQL_PEDIDO_JOINS, SQL_ESTADO_AGENDAMENTO } = require('../sql/pedidos');
+const { ESTADOS_PEDIDO_TERMINAL, obterPedidoAtivo, pedidoVisivel } = require('../services/pedidos');
+const { SQL_ESTADOS_ATIVOS, SQL_PEDIDO_COLUNAS, SQL_PEDIDO_JOINS, SQL_ESTADO_AGENDAMENTO, sqlPedidoVisivel } = require('../sql/pedidos');
 const { idValido } = require('../utils/ids');
 const { iniciarTransacao } = require('../utils/transacao');
 
@@ -154,7 +154,10 @@ function criarRouterPedidos({ pool, authConfig }) {
 
         if (perfil === 'colaborador') {
             adicionarCondicao('p.id_colaborador = ?', id_utilizador);
-        } else if (!['tecnico', 'administrador'].includes(perfil)) {
+        } else if (perfil === 'tecnico') {
+            // Os seus pedidos e os pendentes sem técnico (que pode assumir)
+            adicionarCondicao("(p.id_tecnico = ? OR (p.id_tecnico IS NULL AND p.estado = 'pendente'))", id_utilizador);
+        } else if (perfil !== 'administrador') {
             return res.status(403).json({
                 error: {
                     code: 'FORBIDDEN',
@@ -230,13 +233,17 @@ function criarRouterPedidos({ pool, authConfig }) {
             } else if (req.query.atribuicao === 'meus') {
                 adicionarCondicao('p.id_tecnico = ?', id_utilizador);
             } else {
-                adicionarCondicao('p.id_tecnico <> ?', id_utilizador);
-                condicoes.push('p.id_tecnico IS NOT NULL');
+                return res.status(403).json({
+                    error: {
+                        code: 'FORBIDDEN',
+                        message: 'Os técnicos só consultam os seus pedidos e os pendentes por atribuir.'
+                    }
+                });
             }
         }
 
         if (req.query.tecnico_id !== undefined) {
-            if (!['tecnico', 'administrador'].includes(perfil)) {
+            if (perfil !== 'administrador') {
                 return res.status(403).json({
                     error: {
                         code: 'FORBIDDEN',
@@ -281,7 +288,7 @@ function criarRouterPedidos({ pool, authConfig }) {
 
 
     // Painel operacional da equipa: Técnicos e Administradores.
-    router.get('/equipa', autenticar, exigirPerfil('tecnico', 'administrador'), async (_req, res) => {
+    router.get('/equipa', autenticar, exigirPerfil('administrador'), async (_req, res) => {
         try {
             const [resumo, equipa, porAtribuir, atividade] = await Promise.all([
                 pool.query(`SELECT estado, COUNT(*)::int AS total FROM pedido GROUP BY estado`),
@@ -795,11 +802,8 @@ function criarRouterPedidos({ pool, authConfig }) {
 
             const pedido = resultadoPedido.rows[0];
 
-            // Um colaborador só pode consultar os seus próprios pedidos.
-            if (
-                perfil === 'colaborador' &&
-                Number(pedido.id_colaborador) !== Number(id_utilizador)
-            ) {
+            // Colaborador: só os seus pedidos. Técnico: os seus e os pendentes por atribuir.
+            if (!pedidoVisivel(pedido, req.auth.user)) {
                 return res.status(403).json({
                     error: {
                         code: 'FORBIDDEN',
@@ -890,9 +894,9 @@ function criarRouterPedidos({ pool, authConfig }) {
                 FROM pedido p
                 LEFT JOIN agendamento a ON a.id_pedido = p.id_pedido
                 LEFT JOIN utilizador responsavel ON responsavel.id_utilizador = a.id_responsavel
-                WHERE p.id_pedido = $1 AND ($2::boolean OR p.id_colaborador = $3)
+                WHERE p.id_pedido = $1 AND ${sqlPedidoVisivel('$2', '$3')}
                 ORDER BY a.data_hora ASC NULLS LAST, a.id_agendamento ASC
-            `, [idPedido, perfil !== 'colaborador', id_utilizador]);
+            `, [idPedido, perfil, id_utilizador]);
 
             if (rows.length === 0) {
                 return res.status(404).json({
@@ -938,9 +942,9 @@ function criarRouterPedidos({ pool, authConfig }) {
                     i.descricao
                 FROM pedido p
                 LEFT JOIN intervencao i ON i.id_pedido = p.id_pedido
-                WHERE p.id_pedido = $1 AND ($2::boolean OR p.id_colaborador = $3)
+                WHERE p.id_pedido = $1 AND ${sqlPedidoVisivel('$2', '$3')}
                 ORDER BY i.data_hora ASC NULLS LAST, i.id_intervencao ASC
-            `, [idPedido, perfil !== 'colaborador', id_utilizador]);
+            `, [idPedido, perfil, id_utilizador]);
 
             if (rows.length === 0) {
                 return res.status(404).json({
