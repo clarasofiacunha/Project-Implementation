@@ -3,6 +3,7 @@ import { useAuth } from '../../auth/AuthContext.jsx'
 import { labels } from '../../routes.js'
 import { createUser, listUsers, resetUserPassword, setUserStatus, updateUser } from '../../services/userService.js'
 import CloseIcon from '../../components/CloseIcon.jsx'
+import SegmentedControl from '../../components/SegmentedControl.jsx'
 
 // Limites alinhados com a tabela utilizador (migrations) e com o backend.
 const limits = { nome: 150, email: 255, cargo: 100 }
@@ -54,7 +55,7 @@ function validateEdit(values) {
 
 function Field({ id, label, error, hint, required, children }) {
   return <div className="users-field">
-    <label htmlFor={id}>{label}{required ? <span className="request-required"> *</span> : <span className="request-optional"> (opcional)</span>}</label>
+    <label id={`${id}-label`} htmlFor={id}>{label}{required ? <span className="request-required"> *</span> : <span className="request-optional"> (opcional)</span>}</label>
     {children}
     {hint && !error && <small id={`${id}-hint`}>{hint}</small>}
     {error && <small id={`${id}-error`} className="users-field-error">{error}</small>}
@@ -379,13 +380,11 @@ export default function GestaoUtilizadores() {
           {Object.entries(labels).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
         </select>
       </label>
-      <label>Estado da conta
-        <select value={filters.ativo} onChange={event => changeFilter('ativo', event.target.value)}>
-          <option value="">Todos</option>
-          <option value="true">Ativo</option>
-          <option value="false">Inativo</option>
-        </select>
-      </label>
+      <div className="requests-filter-group">
+        <span id="users-filter-ativo">Estado da conta</span>
+        <SegmentedControl name="filtro-ativo" labelledBy="users-filter-ativo" value={filters.ativo} onChange={value => changeFilter('ativo', value)}
+          options={[{ value: '', label: 'Todos' }, { value: 'true', label: 'Ativo' }, { value: 'false', label: 'Inativo' }]} />
+      </div>
       <button className="requests-clear" type="button" onClick={clearFilters} disabled={!hasFilters}>Limpar filtros</button>
     </aside>
 
