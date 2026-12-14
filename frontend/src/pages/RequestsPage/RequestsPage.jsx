@@ -38,6 +38,10 @@ function duration(milliseconds) {
   return [days && `${days} d`, hours && `${hours} h`, (rest || (!days && !hours)) && `${rest} min`].filter(Boolean).join(' ')
 }
 
+function searchName(value) {
+  return value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase('pt-PT')
+}
+
 function resolutionLabel(request) {
   if (request.duracao_resolucao_ms != null) return duration(request.duracao_resolucao_ms)
   if (request.estado === 'concluido') return 'Sem data de conclusão'
@@ -177,12 +181,13 @@ export default function RequestsPage({ id, onlyMine = false }) {
     const params = new URLSearchParams(location.search)
     const queryFilters = Object.fromEntries(Object.keys(emptyFilters)
       .map(name => [name, params.get(name) || ''])
-      .filter(([, value]) => value))
+      .filter(([name, value]) => value && !(user?.perfil === 'administrador' && name === 'colaborador')))
     return { ...emptyFilters, ...(onlyMine ? { responsavel: 'meu', estado: 'ativos' } : {}), ...queryFilters }
   })
   const [software, setSoftware] = useState([])
   const [softwareError, setSoftwareError] = useState(false)
   const [requests, setRequests] = useState([])
+  const [peopleSearch, setPeopleSearch] = useState(() => user?.perfil === 'administrador' ? new URLSearchParams(location.search).get('colaborador') || '' : '')
   const [status, setStatus] = useState('loading')
   const [selectedId, setSelectedId] = useState(() => id ? Number(id) : null)
   const [selectedRequest, setSelectedRequest] = useState(null)
@@ -281,10 +286,13 @@ export default function RequestsPage({ id, onlyMine = false }) {
   const canAddAppointment = user?.perfil === 'tecnico' && canManage && Number(selected.id_tecnico) === Number(user.id_utilizador) && (!pickupAppointment || (pickupAppointment.estado === 'realizado' && !deliveryAppointment))
   const canEditAppointment = user?.perfil === 'tecnico' && canManage && Number(selected.id_tecnico) === Number(user.id_utilizador)
   const canRespondToAppointment = user?.perfil === 'colaborador' && selected && !['cancelado', 'recusado'].includes(selected.estado) && Number(selected.id_colaborador) === Number(user.id_utilizador)
-  const hasFilters = Object.entries(filters).some(([name, value]) => name !== 'responsavel' && !(name === 'estado' && value === 'ativos') && Boolean(value))
+  const hasFilters = Boolean(peopleSearch.trim()) || Object.entries(filters).some(([name, value]) => name !== 'responsavel' && !(name === 'estado' && value === 'ativos') && Boolean(value))
   const showsTechnician = !onlyMine && ['administrador', 'tecnico'].includes(user?.perfil)
   const technicianFilterName = new URLSearchParams(location.search).get('tecnico')
-  const totalBy = predicate => requests.filter(predicate).length
+  const displayedRequests = user?.perfil === 'administrador' && peopleSearch.trim()
+    ? requests.filter(request => [request.nome_tecnico, request.nome_colaborador].some(name => searchName(name || '').includes(searchName(peopleSearch.trim()))))
+    : requests
+  const totalBy = predicate => displayedRequests.filter(predicate).length
   const kpis = user?.perfil === 'administrador'
     ? [
         { label: 'Por atribuir', value: totalBy(request => request.id_tecnico == null && activeStates.includes(request.estado)), filter: { atribuicao: 'por_atribuir' } },
@@ -305,9 +313,9 @@ export default function RequestsPage({ id, onlyMine = false }) {
           { label: 'Em execução', value: totalBy(request => request.estado === 'em_execucao'), filter: { estado: 'em_execucao' } },
           { label: 'Concluídos', value: totalBy(request => request.estado === 'concluido'), filter: { estado: 'concluido' } },
         ]
-  const pageCount = Math.ceil(requests.length / pageSize)
+  const pageCount = Math.ceil(displayedRequests.length / pageSize)
   const pageStart = (page - 1) * pageSize
-  const visibleRequests = requests.slice(pageStart, pageStart + pageSize)
+  const visibleRequests = displayedRequests.slice(pageStart, pageStart + pageSize)
   const pageNumbers = [page - 1, page, page + 1].filter(number => number >= 1 && number <= pageCount)
 
   useEffect(() => {
@@ -621,9 +629,18 @@ export default function RequestsPage({ id, onlyMine = false }) {
     setFilters(current => ({ ...current, [name]: value }))
   }
 
+  function changePeopleSearch(value) {
+    setSelectedId(null)
+    setSelectedRequest(null)
+    setDetailStatus('idle')
+    setPage(1)
+    setPeopleSearch(value)
+  }
+
   function clearFilters() {
     window.history.replaceState({}, '', location.pathname)
     setFilters(onlyMine ? { ...emptyFilters, responsavel: 'meu', estado: 'ativos' } : { ...emptyFilters })
+    setPeopleSearch('')
     setStatus('loading')
     setSelectedId(null)
     setSelectedRequest(null)
@@ -642,6 +659,7 @@ export default function RequestsPage({ id, onlyMine = false }) {
     setPage(1)
     setStatus('loading')
     setFilters({ ...emptyFilters, ...kpi.filter })
+    setPeopleSearch('')
   }
 
   function changePage(nextPage) {
@@ -656,7 +674,7 @@ export default function RequestsPage({ id, onlyMine = false }) {
     <section className="requests-card">
     <div className="requests-intro">
       <h2>{onlyMine ? 'Os meus pedidos' : 'Lista de pedidos'}</h2>
-      {status === 'ready' && <span className="requests-count">{requests.length} {requests.length === 1 ? 'pedido' : 'pedidos'}</span>}
+      {status === 'ready' && <span className="requests-count">{displayedRequests.length} {displayedRequests.length === 1 ? 'pedido' : 'pedidos'}</span>}
     </div>
     <aside className="requests-filters" aria-label="Filtros de pedidos">
       <h3>Filtros</h3>
@@ -686,8 +704,11 @@ export default function RequestsPage({ id, onlyMine = false }) {
           {software.map(item => <option key={item.id_software} value={item.id_software}>{item.nome}{item.versao ? ` — ${item.versao}` : ''}</option>)}
         </select>
       </label>
-      {['administrador', 'tecnico'].includes(user?.perfil) && <label>Colaborador
+      {user?.perfil === 'tecnico' && <label>Colaborador
         <input type="search" value={filters.colaborador} placeholder="Pesquisar por nome" onChange={event => changeFilter('colaborador', event.target.value)} />
+      </label>}
+      {user?.perfil === 'administrador' && <label>Técnico ou colaborador
+        <input type="search" value={peopleSearch} placeholder="Pesquisar por nome" onChange={event => changePeopleSearch(event.target.value)} />
       </label>}
       <button className="requests-clear" type="button" onClick={clearFilters} disabled={!hasFilters}>Limpar filtros</button>
     </aside>
@@ -695,8 +716,8 @@ export default function RequestsPage({ id, onlyMine = false }) {
     {softwareError && <p className="requests-message requests-warning" role="alert">Não foi possível carregar os softwares.</p>}
     {status === 'loading' && <p className="requests-message" role="status">A carregar pedidos…</p>}
     {status === 'error' && <p className="requests-message" role="alert">Não foi possível carregar os pedidos.</p>}
-    {status === 'ready' && requests.length === 0 && <p className="requests-message">{hasFilters ? 'Não há pedidos com estes filtros.' : 'Ainda não existem pedidos.'}</p>}
-    {status === 'ready' && requests.length > 0 && <div className="requests-list"><div className="requests-table-wrap" key={page}><table className="requests-table" aria-label="Pedidos">
+    {status === 'ready' && displayedRequests.length === 0 && <p className="requests-message">{hasFilters ? 'Não há pedidos com estes filtros.' : 'Ainda não existem pedidos.'}</p>}
+    {status === 'ready' && displayedRequests.length > 0 && <div className="requests-list"><div className="requests-table-wrap" key={page}><table className="requests-table" aria-label="Pedidos">
       <thead><tr><th scope="col">N.º</th><th scope="col">Tipo</th><th scope="col">Estado</th><th scope="col">Urgência</th><th scope="col">Software</th>{showsTechnician && <th scope="col">Técnico</th>}<th scope="col">Criação</th></tr></thead>
       <tbody>{visibleRequests.map(request => <tr key={request.id_pedido} className={selectedId === request.id_pedido ? 'selected' : ''} aria-selected={selectedId === request.id_pedido} tabIndex={0} onClick={() => selectRequest(request.id_pedido)} onKeyDown={event => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); selectRequest(request.id_pedido) } }}>
         <td>{request.id_pedido}</td>
@@ -704,7 +725,7 @@ export default function RequestsPage({ id, onlyMine = false }) {
       </tr>)}</tbody>
     </table></div>
       {pageCount > 1 && <nav className="requests-pagination" aria-label="Paginação de pedidos">
-        <span>A mostrar {pageStart + 1}–{Math.min(pageStart + pageSize, requests.length)} de {requests.length}</span>
+        <span>A mostrar {pageStart + 1}–{Math.min(pageStart + pageSize, displayedRequests.length)} de {displayedRequests.length}</span>
         <div className="requests-pagination-controls">
           <button className="requests-pagination-arrow" type="button" aria-label="Página anterior" onClick={() => changePage(page - 1)} disabled={page === 1}><svg aria-hidden="true" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><path d="m10 3-5 5 5 5" /></svg></button>
           <div className="requests-pagination-pages">{pageNumbers.map(number => <button key={number} type="button" aria-label={`Página ${number}`} aria-current={page === number ? 'page' : undefined} onClick={() => changePage(number)}>{number}</button>)}{pageCount > page + 2 && <span aria-hidden="true">…</span>}{pageCount > page + 1 && <button type="button" aria-label={`Última página, ${pageCount}`} onClick={() => changePage(pageCount)}>{pageCount}</button>}</div>

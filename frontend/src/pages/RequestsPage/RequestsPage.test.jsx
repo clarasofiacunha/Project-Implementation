@@ -108,18 +108,33 @@ describe('RequestsPage', () => {
     expect(screen.queryByRole('button', { name: 'Assumir pedido' })).not.toBeInTheDocument()
   })
 
-  test('permite ao administrador filtrar pedidos por colaborador', async () => {
+  test('permite ao administrador pesquisar técnico ou colaborador no mesmo filtro', async () => {
     authState.user = { id_utilizador: 1, perfil: 'administrador', nome: 'Admin Teste' }
-    mockApi(request)
+    global.fetch = vi.fn(url => {
+      if (url.endsWith('/software')) return Promise.resolve(json({ software: [] }))
+      if (url === '/api/pedidos') return Promise.resolve(json({ pedidos: [
+        { ...request, id_pedido: 1, nome_tecnico: 'Sofia Mendes', nome_colaborador: 'Ana Costa' },
+        { ...request, id_pedido: 2, nome_tecnico: 'João Silva', nome_colaborador: 'Bruno Ferreira' },
+      ] }))
+      return Promise.resolve(json({}))
+    })
 
     render(<RequestsPage />)
-    await screen.findByText('Microsoft 365')
-    fireEvent.change(screen.getByLabelText('Colaborador'), { target: { value: 'Colaborador Teste' } })
+    const table = await screen.findByRole('table', { name: 'Pedidos' })
+    const search = screen.getByLabelText('Técnico ou colaborador')
+    fireEvent.change(search, { target: { value: 'joao' } })
 
-    await waitFor(() => expect(global.fetch).toHaveBeenCalledWith(
-      '/api/pedidos?colaborador=Colaborador+Teste',
-      expect.objectContaining({ headers: { Authorization: 'Bearer token-de-teste' } }),
-    ))
+    expect(within(table).getByText('João Silva')).toBeInTheDocument()
+    expect(within(table).queryByText('Sofia Mendes')).not.toBeInTheDocument()
+    expect(screen.getByText('1 pedido')).toBeInTheDocument()
+
+    fireEvent.change(search, { target: { value: 'ana' } })
+    expect(within(table).getByText('Sofia Mendes')).toBeInTheDocument()
+    expect(within(table).queryByText('João Silva')).not.toBeInTheDocument()
+    expect(global.fetch).toHaveBeenCalledTimes(2)
+
+    fireEvent.click(screen.getByRole('button', { name: 'Limpar filtros' }))
+    await waitFor(() => expect(within(screen.getByRole('table', { name: 'Pedidos' })).getByText('João Silva')).toBeInTheDocument())
   })
 
   test('não mostra o filtro de colaborador ao próprio colaborador', async () => {
