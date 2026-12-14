@@ -558,6 +558,10 @@ export default function RequestsPage({ id, onlyMine = false }) {
       showActionMessage({ type: 'error', text: 'Escolha a data e a hora do agendamento.' })
       return
     }
+    if (['agendamento', 'editarAgendamento'].includes(kind) && !appointmentPlace.trim()) {
+      showActionMessage({ type: 'error', text: 'Indique o local do agendamento.' })
+      return
+    }
     if (['agendamento', 'editarAgendamento'].includes(kind) && new Date(`${appointmentDay}T${appointmentTime}`).getTime() <= Date.now()) {
       showActionMessage({ type: 'error', text: 'Escolha uma data e hora futuras para o agendamento.' })
       return
@@ -571,8 +575,8 @@ export default function RequestsPage({ id, onlyMine = false }) {
         : kind === 'intervencao'
         ? { descricao: interventionDescription.trim() || null }
         : kind === 'editarAgendamento'
-          ? { dataHora: new Date(`${appointmentDay}T${appointmentTime}`).toISOString(), local: appointmentPlace.trim() || null }
-          : { tipo: appointmentType, dataHora: new Date(`${appointmentDay}T${appointmentTime}`).toISOString(), local: appointmentPlace.trim() || null }
+          ? { dataHora: new Date(`${appointmentDay}T${appointmentTime}`).toISOString(), local: appointmentPlace.trim() }
+          : { tipo: appointmentType, dataHora: new Date(`${appointmentDay}T${appointmentTime}`).toISOString(), local: appointmentPlace.trim() }
     setAction(kind)
     setActionMessage(null)
     try {
@@ -845,13 +849,13 @@ export default function RequestsPage({ id, onlyMine = false }) {
               <label>Hora<AppointmentTime value={appointmentTime} onChange={setAppointmentTime} /></label>
             </div>
           </div>
-          <label>Local<input type="text" maxLength={255} value={appointmentPlace} onChange={event => setAppointmentPlace(event.target.value)} /></label>
+          <label>Local<input type="text" required maxLength={255} value={appointmentPlace} onChange={event => setAppointmentPlace(event.target.value)} /></label>
           <button type="submit" disabled={Boolean(action)}>Criar agendamento</button>
         </form>}
         {managementTab === 'editarAgendamento' && canEditAppointment && <form className="request-action-form" onSubmit={event => submitAction(event, 'editarAgendamento')}>
           <label>Tipo<input value={appointmentTypes[editingAppointment?.tipo] || ''} disabled /></label>
           <div className="request-date-time"><div><label>Data<AppointmentCalendar value={appointmentDay} onChange={setAppointmentDay} /></label><label>Hora<AppointmentTime value={appointmentTime} onChange={setAppointmentTime} /></label></div></div>
-          <label>Local<input type="text" maxLength={255} value={appointmentPlace} onChange={event => setAppointmentPlace(event.target.value)} /></label>
+          <label>Local<input type="text" required maxLength={255} value={appointmentPlace} onChange={event => setAppointmentPlace(event.target.value)} /></label>
           <button type="submit" disabled={Boolean(action)}>Guardar alteração</button>
         </form>}
         {actionMessage?.type === 'error' && <p className={`request-action-message${actionMessageLeaving ? ' request-action-message-leaving' : ''}`} role="alert">{actionMessage.text}</p>}
