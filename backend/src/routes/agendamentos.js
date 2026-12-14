@@ -2,6 +2,8 @@ const express = require('express');
 const { createAuthenticate } = require('../middleware/authenticate');
 const { criarExigirPerfil } = require('../middleware/perfis');
 const { atualizarEstadoAgendamentoSchema, editarAgendamentoSchema } = require('../schemas/agendamentos');
+const { SQL_ESTADO_AGENDAMENTO } = require('../sql/pedidos');
+const { ESTADOS_PEDIDO_TERMINAL } = require('../services/pedidos');
 
 function criarRouterAgendamentos({ pool, authConfig }) {
     const router = express.Router();
@@ -28,7 +30,7 @@ function criarRouterAgendamentos({ pool, authConfig }) {
             return res.json({ agendamentos: rows });
         } catch (erro) {
             console.error('Erro ao consultar avisos de agendamentos:', erro.message);
-            return res.status(503).json({ error: 'Não foi possível consultar os avisos de agendamentos.' });
+            return res.status(503).json({ error: { code: 'DATABASE_UNAVAILABLE', message: 'Não foi possível consultar os avisos de agendamentos.' } });
         }
     });
 
@@ -39,7 +41,7 @@ function criarRouterAgendamentos({ pool, authConfig }) {
         const technicianFilter = req.query.tecnico_id;
 
         if (technicianFilter !== undefined && (!isAdmin || !/^\d+$/.test(technicianFilter) || Number(technicianFilter) <= 0)) {
-            return res.status(400).json({ error: 'Técnico inválido.' });
+            return res.status(400).json({ error: { code: 'INVALID_TECHNICIAN', message: 'Técnico inválido.' } });
         }
 
         const tecnicoId = isAdmin && technicianFilter !== undefined
@@ -75,11 +77,7 @@ function criarRouterAgendamentos({ pool, authConfig }) {
                     a.tipo,
                     a.data_hora,
                     a.local,
-                    CASE
-                        WHEN p.estado = 'cancelado' AND a.estado IN ('agendado', 'aceite') THEN 'cancelado'::estado_agendamento
-                        WHEN p.estado = 'recusado' AND a.estado IN ('agendado', 'aceite') THEN 'recusado'::estado_agendamento
-                        ELSE a.estado
-                    END AS estado,
+                    ${SQL_ESTADO_AGENDAMENTO} AS estado,
                     p.estado AS estado_pedido,
                     t.nome AS nome_tecnico,
                     s.nome AS nome_software,
@@ -98,7 +96,7 @@ function criarRouterAgendamentos({ pool, authConfig }) {
             return res.json({ agendamentos: rows });
         } catch (erro) {
             console.error('Erro ao consultar o calendário do técnico:', erro.message);
-            return res.status(503).json({ error: 'Não foi possível consultar os agendamentos.' });
+            return res.status(503).json({ error: { code: 'DATABASE_UNAVAILABLE', message: 'Não foi possível consultar os agendamentos.' } });
         }
     });
 
@@ -110,7 +108,7 @@ function criarRouterAgendamentos({ pool, authConfig }) {
             // 1. Validar ID do URL 
             const id = Number(req.params.id);
             if (!Number.isInteger(id) || id <= 0) {
-                return res.status(400).json({ error: 'Identificador de agendamento inválido.' });
+                return res.status(400).json({ error: { code: 'INVALID_ID', message: 'Identificador de agendamento inválido.' } });
             }
 
             // 2. Validar Body com Zod
@@ -131,7 +129,7 @@ function criarRouterAgendamentos({ pool, authConfig }) {
                 );
 
                 if (resultadoSelect.rows.length === 0) {
-                    return res.status(404).json({ error: 'Agendamento nao encontrado.' });
+                    return res.status(404).json({ error: { code: 'APPOINTMENT_NOT_FOUND', message: 'Agendamento não encontrado.' } });
                 }
 
                 const estadoAtual = resultadoSelect.rows[0].estado;
@@ -139,21 +137,21 @@ function criarRouterAgendamentos({ pool, authConfig }) {
                 const utilizador = req.auth.user;
 
                 if (['cancelado', 'recusado'].includes(agendamento.estado_pedido)) {
-                    return res.status(409).json({ error: 'Não é possível alterar agendamentos de pedidos cancelados ou recusados.' });
+                    return res.status(409).json({ error: { code: 'PEDIDO_CLOSED', message: 'Não é possível alterar agendamentos de pedidos cancelados ou recusados.' } });
                 }
 
                 if (
                     (utilizador.perfil === 'colaborador' && Number(agendamento.id_colaborador) !== Number(utilizador.id_utilizador)) ||
                     (utilizador.perfil === 'tecnico' && Number(agendamento.id_tecnico) !== Number(utilizador.id_utilizador))
                 ) {
-                    return res.status(403).json({ error: 'Não tens autorização para alterar este agendamento.' });
+                    return res.status(403).json({ error: { code: 'FORBIDDEN', message: 'Não tens autorização para alterar este agendamento.' } });
                 }
 
                 if (
                     (utilizador.perfil === 'colaborador' && !['aceite', 'recusado'].includes(estado)) ||
                     (utilizador.perfil === 'tecnico' && !['realizado', 'cancelado'].includes(estado))
                 ) {
-                    return res.status(403).json({ error: 'Este estado não pode ser definido pelo teu perfil.' });
+                    return res.status(403).json({ error: { code: 'FORBIDDEN', message: 'Este estado não pode ser definido pelo teu perfil.' } });
                 }
 
                 // 4. Regras de transição de estado
@@ -162,7 +160,7 @@ function criarRouterAgendamentos({ pool, authConfig }) {
                     (utilizador.perfil === 'colaborador' && estadoAtual !== 'agendado') ||
                     (utilizador.perfil === 'tecnico' && !['agendado', 'aceite'].includes(estadoAtual))
                 ) {
-                    return res.status(409).json({ error: 'O agendamento ja foi concluido ou cancelado e nao pode ser alterado.' });
+                    return res.status(409).json({ error: { code: 'APPOINTMENT_CLOSED', message: 'O agendamento já foi concluído ou cancelado e não pode ser alterado.' } });
                 }
 
                 // 5. Atualização atómica (garante que não muda entretanto por outro pedido)
@@ -176,7 +174,7 @@ function criarRouterAgendamentos({ pool, authConfig }) {
 
                 // Se o update não afetou linhas, retornar 409
                 if (resultadoUpdate.rows.length === 0) {
-                    return res.status(409).json({ error: 'Conflito ao atualizar o agendamento. O estado foi alterado entretanto.' });
+                    return res.status(409).json({ error: { code: 'APPOINTMENT_CONFLICT', message: 'Conflito ao atualizar o agendamento. O estado foi alterado entretanto.' } });
                 }
 
                 // 6. Devolver os dados atualizados
@@ -184,7 +182,7 @@ function criarRouterAgendamentos({ pool, authConfig }) {
 
             } catch (erro) {
                 console.error(erro);
-                res.status(500).json({ error: 'Erro interno ao atualizar agendamento.' });
+                res.status(500).json({ error: { code: 'INTERNAL_ERROR', message: 'Erro interno ao atualizar agendamento.' } });
             }
         }
     );
@@ -193,10 +191,10 @@ function criarRouterAgendamentos({ pool, authConfig }) {
         const id = Number(req.params.id);
         const validacao = editarAgendamentoSchema.safeParse(req.body);
         if (!Number.isSafeInteger(id) || id < 1 || !validacao.success) {
-            return res.status(400).json({ error: 'Dados do agendamento inválidos.' });
+            return res.status(400).json({ error: { code: 'INVALID_INPUT', message: 'Dados do agendamento inválidos.' } });
         }
         if (new Date(validacao.data.dataHora).getTime() <= Date.now()) {
-            return res.status(400).json({ error: 'A data e hora do agendamento têm de ser futuras.' });
+            return res.status(400).json({ error: { code: 'APPOINTMENT_MUST_BE_FUTURE', message: 'A data e hora do agendamento têm de ser futuras.' } });
         }
 
         try {
@@ -205,9 +203,9 @@ function criarRouterAgendamentos({ pool, authConfig }) {
                  FROM agendamento a INNER JOIN pedido p ON p.id_pedido = a.id_pedido
                  WHERE a.id_agendamento = $1`, [id]
             );
-            if (!agendamento) return res.status(404).json({ error: 'Agendamento não encontrado.' });
-            if (Number(agendamento.id_tecnico) !== Number(req.auth.user.id_utilizador)) return res.status(403).json({ error: 'Só o técnico responsável pode editar este agendamento.' });
-            if (!['agendado', 'aceite', 'recusado'].includes(agendamento.estado) || ['cancelado', 'recusado', 'concluido'].includes(agendamento.estado_pedido)) return res.status(409).json({ error: 'Este agendamento já não pode ser editado.' });
+            if (!agendamento) return res.status(404).json({ error: { code: 'APPOINTMENT_NOT_FOUND', message: 'Agendamento não encontrado.' } });
+            if (Number(agendamento.id_tecnico) !== Number(req.auth.user.id_utilizador)) return res.status(403).json({ error: { code: 'FORBIDDEN', message: 'Só o técnico responsável pode editar este agendamento.' } });
+            if (!['agendado', 'aceite', 'recusado'].includes(agendamento.estado) || ESTADOS_PEDIDO_TERMINAL.includes(agendamento.estado_pedido)) return res.status(409).json({ error: { code: 'APPOINTMENT_CLOSED', message: 'Este agendamento já não pode ser editado.' } });
 
             const { rows: [atualizado] } = await pool.query(
                 `UPDATE agendamento SET data_hora = $1, local = $2, estado = 'agendado'
@@ -218,7 +216,7 @@ function criarRouterAgendamentos({ pool, authConfig }) {
             return res.json({ mensagem: 'Agendamento atualizado com sucesso.', agendamento: atualizado });
         } catch (erro) {
             console.error(erro);
-            return res.status(500).json({ error: 'Erro interno ao editar agendamento.' });
+            return res.status(500).json({ error: { code: 'INTERNAL_ERROR', message: 'Erro interno ao editar agendamento.' } });
         }
     });
 

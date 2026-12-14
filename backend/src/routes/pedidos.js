@@ -8,7 +8,8 @@ const {
     criarIntervencaoSchema
 } = require('../schemas/pedidos');
 const { validarTransicaoPedido } = require('../services/maquinaEstadosPedidos');
-const { obterPedidoAtivo } = require('../services/pedidos');
+const { ESTADOS_PEDIDO_TERMINAL, obterPedidoAtivo } = require('../services/pedidos');
+const { SQL_ESTADOS_ATIVOS, SQL_PEDIDO_COLUNAS, SQL_PEDIDO_JOINS, SQL_ESTADO_AGENDAMENTO } = require('../sql/pedidos');
 const { idValido } = require('../utils/ids');
 const { iniciarTransacao } = require('../utils/transacao');
 
@@ -206,7 +207,7 @@ function criarRouterPedidos({ pool, authConfig }) {
 
             if (req.query.atribuicao === 'por_atribuir') {
                 condicoes.push('p.id_tecnico IS NULL');
-                condicoes.push("p.estado IN ('pendente', 'em_analise', 'em_execucao')");
+                condicoes.push(`p.estado IN (${SQL_ESTADOS_ATIVOS})`);
             } else if (perfil !== 'tecnico') {
                 return res.status(403).json({
                     error: {
@@ -247,27 +248,8 @@ function criarRouterPedidos({ pool, authConfig }) {
 
         try {
             const { rows } = await pool.query(`
-                SELECT
-                    p.id_pedido,
-                    p.id_colaborador,
-                    colaborador.nome AS nome_colaborador,
-                    colaborador.setor AS setor_colaborador,
-                    p.id_tecnico,
-                    tecnico.nome AS nome_tecnico,
-                    p.id_software,
-                    software.nome AS nome_software,
-                    software.versao AS versao_software,
-                    p.tipo,
-                    p.urgencia,
-                    p.estado,
-                    p.data_criacao_pedido
-                FROM pedido p
-                INNER JOIN utilizador colaborador
-                    ON colaborador.id_utilizador = p.id_colaborador
-                LEFT JOIN utilizador tecnico
-                    ON tecnico.id_utilizador = p.id_tecnico
-                INNER JOIN software
-                    ON software.id_software = p.id_software
+                SELECT${SQL_PEDIDO_COLUNAS},
+                    p.data_criacao_pedido${SQL_PEDIDO_JOINS}
                 ${where}
                 ORDER BY ${ordenacao}
             `, valores);
@@ -293,7 +275,7 @@ function criarRouterPedidos({ pool, authConfig }) {
                 pool.query(`SELECT estado, COUNT(*)::int AS total FROM pedido GROUP BY estado`),
                 pool.query(`
                     SELECT u.id_utilizador, u.nome,
-                        COUNT(p.id_pedido) FILTER (WHERE p.estado IN ('pendente', 'em_analise', 'em_execucao'))::int AS pedidos_ativos,
+                        COUNT(p.id_pedido) FILTER (WHERE p.estado IN (${SQL_ESTADOS_ATIVOS}))::int AS pedidos_ativos,
                         COUNT(p.id_pedido) FILTER (WHERE p.estado = 'em_execucao')::int AS em_execucao
                     FROM utilizador u
                     LEFT JOIN pedido p ON p.id_tecnico = u.id_utilizador
@@ -307,7 +289,7 @@ function criarRouterPedidos({ pool, authConfig }) {
                     FROM pedido p
                     INNER JOIN software ON software.id_software = p.id_software
                     INNER JOIN utilizador colaborador ON colaborador.id_utilizador = p.id_colaborador
-                    WHERE p.id_tecnico IS NULL AND p.estado IN ('pendente', 'em_analise', 'em_execucao')
+                    WHERE p.id_tecnico IS NULL AND p.estado IN (${SQL_ESTADOS_ATIVOS})
                     ORDER BY p.urgencia DESC, p.data_criacao_pedido ASC
                     LIMIT 5
                 `),
@@ -607,7 +589,7 @@ function criarRouterPedidos({ pool, authConfig }) {
                 }
 
                 if (
-                    ['concluido', 'cancelado', 'recusado'].includes(pedido.estado)
+                    ESTADOS_PEDIDO_TERMINAL.includes(pedido.estado)
                 ) {
                     await transacao.reverter();
 
@@ -705,7 +687,7 @@ function criarRouterPedidos({ pool, authConfig }) {
                 return res.status(403).json({ error: { code: 'REQUEST_NOT_ASSIGNED_TO_TECHNICIAN', message: 'Só o técnico responsável pode editar intervenções.' } });
             }
 
-            if (['concluido', 'cancelado', 'recusado'].includes(intervencao.estado)) {
+            if (ESTADOS_PEDIDO_TERMINAL.includes(intervencao.estado)) {
                 await transacao.reverter();
                 return res.status(409).json({ error: { code: 'PEDIDO_NOT_AVAILABLE', message: 'Não é possível editar intervenções neste pedido.' } });
             }
@@ -771,19 +753,7 @@ function criarRouterPedidos({ pool, authConfig }) {
         try {
             // Primeiro, consultar o pedido sem filtrar pelo colaborador.
             const resultadoPedido = await pool.query(`
-                SELECT
-                    p.id_pedido,
-                    p.id_colaborador,
-                    colaborador.nome AS nome_colaborador,
-                    colaborador.setor AS setor_colaborador,
-                    p.id_tecnico,
-                    tecnico.nome AS nome_tecnico,
-                    p.id_software,
-                    software.nome AS nome_software,
-                    software.versao AS versao_software,
-                    p.tipo,
-                    p.urgencia,
-                    p.estado,
+                SELECT${SQL_PEDIDO_COLUNAS},
                     p.motivo_recusa,
                     p.data_criacao_pedido,
                     p.data_conclusao,
@@ -798,14 +768,7 @@ function criarRouterPedidos({ pool, authConfig }) {
                             ) * 1000
                         )::double precision
                         ELSE NULL
-                    END AS duracao_resolucao_ms
-                FROM pedido p
-                INNER JOIN utilizador colaborador
-                    ON colaborador.id_utilizador = p.id_colaborador
-                LEFT JOIN utilizador tecnico
-                    ON tecnico.id_utilizador = p.id_tecnico
-                INNER JOIN software
-                    ON software.id_software = p.id_software
+                    END AS duracao_resolucao_ms${SQL_PEDIDO_JOINS}
                 WHERE p.id_pedido = $1
             `, [idPedido]);
 
@@ -854,11 +817,7 @@ function criarRouterPedidos({ pool, authConfig }) {
                     a.tipo,
                     a.data_hora,
                     a.local,
-                    CASE
-                        WHEN p.estado = 'cancelado' AND a.estado IN ('agendado', 'aceite') THEN 'cancelado'::estado_agendamento
-                        WHEN p.estado = 'recusado' AND a.estado IN ('agendado', 'aceite') THEN 'recusado'::estado_agendamento
-                        ELSE a.estado
-                    END AS estado,
+                    ${SQL_ESTADO_AGENDAMENTO} AS estado,
                     responsavel.nome AS nome_responsavel
                 FROM agendamento a
                 INNER JOIN pedido p ON p.id_pedido = a.id_pedido
@@ -914,11 +873,7 @@ function criarRouterPedidos({ pool, authConfig }) {
                     a.tipo,
                     a.data_hora,
                     a.local,
-                    CASE
-                        WHEN p.estado = 'cancelado' AND a.estado IN ('agendado', 'aceite') THEN 'cancelado'::estado_agendamento
-                        WHEN p.estado = 'recusado' AND a.estado IN ('agendado', 'aceite') THEN 'recusado'::estado_agendamento
-                        ELSE a.estado
-                    END AS estado,
+                    ${SQL_ESTADO_AGENDAMENTO} AS estado,
                     responsavel.nome AS nome_responsavel
                 FROM pedido p
                 LEFT JOIN agendamento a ON a.id_pedido = p.id_pedido
@@ -1409,7 +1364,7 @@ function criarRouterPedidos({ pool, authConfig }) {
                     });
                 }
 
-                if (['concluido', 'cancelado', 'recusado'].includes(rows[0].estado)) {
+                if (ESTADOS_PEDIDO_TERMINAL.includes(rows[0].estado)) {
                     await transacao.reverter();
 
                     return res.status(409).json({

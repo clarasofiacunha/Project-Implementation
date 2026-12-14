@@ -12,8 +12,7 @@ export class ApiError extends Error {
   }
 }
 
-// O backend devolve erros como { error: 'mensagem' } (rotas de utilizadores e agendamentos)
-// ou { error: { code, message } } (restantes rotas).
+// O backend devolve os erros como { error: { code, message } }; o formato antigo { error: 'mensagem' } continua a ser aceite.
 export function apiErrorMessage(data) {
   if (typeof data?.error === 'string') return data.error
   if (typeof data?.error?.message === 'string') return data.error.message

@@ -111,6 +111,7 @@ test('rotas de utilizadores validam dados e permissões', {
             }
         });
         assert.equal(duplicado.status, 409);
+        assert.equal(duplicado.body.error.code, 'EMAIL_ALREADY_EXISTS');
 
         const proprioPerfil = await request('PATCH', `/api/utilizadores/${administrador.id_utilizador}`, {
             token: tokenAdmin,
@@ -123,6 +124,7 @@ test('rotas de utilizadores validam dados e permissões', {
             }
         });
         assert.equal(proprioPerfil.status, 409);
+        assert.equal(proprioPerfil.body.error.code, 'CANNOT_REMOVE_OWN_ADMIN');
     });
 
     await t.test('PATCH estado valida o identificador', async () => {
@@ -130,6 +132,8 @@ test('rotas de utilizadores validam dados e permissões', {
             token: tokenAdmin, body: { ativo: false }
         });
         assert.equal(idInvalido.status, 400);
+        // Erros no formato comum da API: { error: { code, message } }
+        assert.deepEqual(idInvalido.body, { error: { code: 'INVALID_ID', message: 'Identificador inválido.' } });
 
         const proprio = await request('PATCH', `/api/utilizadores/${administrador.id_utilizador}/estado`, {
             token: tokenAdmin, body: { ativo: false }

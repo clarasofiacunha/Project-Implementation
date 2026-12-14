@@ -29,7 +29,7 @@ function criarRouterUtilizadores({ pool, authConfig }) {
                 !['colaborador', 'tecnico', 'administrador'].includes(perfil)
             ) {
                 return res.status(400).json({
-                    error: 'Dados inválidos. Verifica nome, email, palavra-passe e perfil.'
+                    error: { code: 'INVALID_INPUT', message: 'Dados inválidos. Verifica nome, email, palavra-passe e perfil.' }
                 });
             }
 
@@ -37,7 +37,7 @@ function criarRouterUtilizadores({ pool, authConfig }) {
                 // Verificar se o email já existe
                 const emailExistente = await pool.query('SELECT id_utilizador FROM utilizador WHERE lower(email) = lower($1)', [email]);
                 if (emailExistente.rows.length > 0) {
-                    return res.status(409).json({ error: 'Email já registado.' });
+                    return res.status(409).json({ error: { code: 'EMAIL_ALREADY_EXISTS', message: 'Email já registado.' } });
                 }
 
                 // Gerar hash da palavra-passe (argon2, compatível com o login)
@@ -52,7 +52,7 @@ function criarRouterUtilizadores({ pool, authConfig }) {
                 res.status(201).json(resultado.rows[0]);
             } catch (erro) {
                 console.error(erro);
-                res.status(500).json({ error: 'Erro ao criar utilizador.' });
+                res.status(500).json({ error: { code: 'INTERNAL_ERROR', message: 'Erro ao criar utilizador.' } });
             }
         }
     );
@@ -71,7 +71,7 @@ function criarRouterUtilizadores({ pool, authConfig }) {
                 if (perfil) {
                     if (!['colaborador', 'tecnico', 'administrador'].includes(perfil)) {
                         return res.status(400).json({
-                            error: 'O filtro perfil é inválido.'
+                            error: { code: 'INVALID_INPUT', message: 'O filtro perfil é inválido.' }
                         });
                     }
 
@@ -82,7 +82,7 @@ function criarRouterUtilizadores({ pool, authConfig }) {
                 if (ativo !== undefined) {
                     if (ativo !== 'true' && ativo !== 'false') {
                         return res.status(400).json({
-                            error: 'O filtro ativo deve ser true ou false.'
+                            error: { code: 'INVALID_INPUT', message: 'O filtro ativo deve ser true ou false.' }
                         });
                     }
 
@@ -106,7 +106,7 @@ function criarRouterUtilizadores({ pool, authConfig }) {
             } catch (erro) {
                 console.error(erro);
                 res.status(500).json({
-                    error: 'Erro ao listar utilizadores.'
+                    error: { code: 'INTERNAL_ERROR', message: 'Erro ao listar utilizadores.' }
                 });
             }
         }
@@ -121,7 +121,7 @@ function criarRouterUtilizadores({ pool, authConfig }) {
             const { nome, email, cargo, perfil } = req.body ?? {};
 
             if (!idValido(id)) {
-                return res.status(400).json({ error: 'Identificador inválido.' });
+                return res.status(400).json({ error: { code: 'INVALID_ID', message: 'Identificador inválido.' } });
             }
 
             if (
@@ -132,7 +132,7 @@ function criarRouterUtilizadores({ pool, authConfig }) {
                 !['colaborador', 'tecnico', 'administrador'].includes(perfil)
             ) {
                 return res.status(400).json({
-                    error: 'Dados inválidos. Verifica nome, email, cargo e perfil.'
+                    error: { code: 'INVALID_INPUT', message: 'Dados inválidos. Verifica nome, email, cargo e perfil.' }
                 });
             }
 
@@ -141,7 +141,7 @@ function criarRouterUtilizadores({ pool, authConfig }) {
                 perfil !== 'administrador'
             ) {
                 return res.status(409).json({
-                    error: 'Não é possível remover o perfil de administrador da própria conta.'
+                    error: { code: 'CANNOT_REMOVE_OWN_ADMIN', message: 'Não é possível remover o perfil de administrador da própria conta.' }
                 });
             }
 
@@ -156,7 +156,7 @@ function criarRouterUtilizadores({ pool, authConfig }) {
                 );
 
                 if (emailExistente.rows.length > 0) {
-                    return res.status(409).json({ error: 'Email já registado.' });
+                    return res.status(409).json({ error: { code: 'EMAIL_ALREADY_EXISTS', message: 'Email já registado.' } });
                 }
 
                 const resultado = await pool.query(
@@ -168,13 +168,13 @@ function criarRouterUtilizadores({ pool, authConfig }) {
                 );
 
                 if (resultado.rows.length === 0) {
-                    return res.status(404).json({ error: 'Utilizador não encontrado.' });
+                    return res.status(404).json({ error: { code: 'USER_NOT_FOUND', message: 'Utilizador não encontrado.' } });
                 }
 
                 return res.json(resultado.rows[0]);
             } catch (erro) {
                 console.error(erro);
-                return res.status(500).json({ error: 'Erro ao atualizar utilizador.' });
+                return res.status(500).json({ error: { code: 'INTERNAL_ERROR', message: 'Erro ao atualizar utilizador.' } });
             }
         }
     );
@@ -189,16 +189,16 @@ function criarRouterUtilizadores({ pool, authConfig }) {
             const { ativo } = req.body ?? {};
 
             if (!idValido(id)) {
-                return res.status(400).json({ error: 'Identificador inválido.' });
+                return res.status(400).json({ error: { code: 'INVALID_ID', message: 'Identificador inválido.' } });
             }
 
             if (typeof ativo !== 'boolean') {
-                return res.status(400).json({ error: 'O campo ativo tem de ser true ou false.' });
+                return res.status(400).json({ error: { code: 'INVALID_INPUT', message: 'O campo ativo tem de ser true ou false.' } });
             }
 
             // Um administrador não pode desativar a própria conta (ficaria sem acesso).
             if (!ativo && Number(id) === Number(req.auth.user.id_utilizador)) {
-                return res.status(409).json({ error: 'Não é possível desativar a própria conta.' });
+                return res.status(409).json({ error: { code: 'CANNOT_DEACTIVATE_OWN_ACCOUNT', message: 'Não é possível desativar a própria conta.' } });
             }
 
             try {
@@ -208,13 +208,13 @@ function criarRouterUtilizadores({ pool, authConfig }) {
                 );
 
                 if (resultado.rows.length === 0) {
-                    return res.status(404).json({ error: 'Utilizador nao encontrado.' });
+                    return res.status(404).json({ error: { code: 'USER_NOT_FOUND', message: 'Utilizador não encontrado.' } });
                 }
 
                 res.json(resultado.rows[0]);
             } catch (erro) {
                 console.error(erro);
-                res.status(500).json({ error: 'Erro ao atualizar estado.' });
+                res.status(500).json({ error: { code: 'INTERNAL_ERROR', message: 'Erro ao atualizar estado.' } });
             }
         }
     );
@@ -228,12 +228,12 @@ function criarRouterUtilizadores({ pool, authConfig }) {
             const { nova_palavra_passe } = req.body ?? {};
 
             if (!idValido(id)) {
-                return res.status(400).json({ error: 'Identificador inválido.' });
+                return res.status(400).json({ error: { code: 'INVALID_ID', message: 'Identificador inválido.' } });
             }
 
             // Requisito minimo de seguranca
             if (typeof nova_palavra_passe !== 'string' || nova_palavra_passe.length < 8) {
-                return res.status(400).json({ error: 'A nova palavra-passe tem de ter pelo menos 8 caracteres.' });
+                return res.status(400).json({ error: { code: 'INVALID_INPUT', message: 'A nova palavra-passe tem de ter pelo menos 8 caracteres.' } });
             }
 
             try {
@@ -245,7 +245,7 @@ function criarRouterUtilizadores({ pool, authConfig }) {
                 );
 
                 if (resultado.rows.length === 0) {
-                    return res.status(404).json({ error: 'Utilizador nao encontrado.' });
+                    return res.status(404).json({ error: { code: 'USER_NOT_FOUND', message: 'Utilizador não encontrado.' } });
                 }
 
                 // As sessões abertas com a palavra-passe antiga deixam de ser válidas.
@@ -254,7 +254,7 @@ function criarRouterUtilizadores({ pool, authConfig }) {
                 res.json({ message: 'Palavra-passe reposta com sucesso.', utilizador: resultado.rows[0] });
             } catch (erro) {
                 console.error(erro);
-                res.status(500).json({ error: 'Erro ao repor palavra-passe.' });
+                res.status(500).json({ error: { code: 'INTERNAL_ERROR', message: 'Erro ao repor palavra-passe.' } });
             }
         }
     );

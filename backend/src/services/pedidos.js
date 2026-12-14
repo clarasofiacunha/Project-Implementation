@@ -4,6 +4,13 @@ const ESTADOS_PEDIDO_ATIVO = Object.freeze([
     'em_execucao'
 ]);
 
+// Estados finais: o pedido já não pode ser tratado
+const ESTADOS_PEDIDO_TERMINAL = Object.freeze([
+    'concluido',
+    'cancelado',
+    'recusado'
+]);
+
 async function obterPedidoAtivo(client, idColaborador, idSoftware) {
     const { rows } = await client.query(
         `
@@ -27,5 +34,6 @@ async function obterPedidoAtivo(client, idColaborador, idSoftware) {
 
 module.exports = {
     ESTADOS_PEDIDO_ATIVO,
+    ESTADOS_PEDIDO_TERMINAL,
     obterPedidoAtivo
 };
