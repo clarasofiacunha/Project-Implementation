@@ -4,8 +4,8 @@ import { requestKpis } from '../../requestKpis.js'
 import { useAuth } from '../../auth/AuthContext.jsx'
 import TeamPanels from '../../components/TeamPanels.jsx'
 import RequestDetail from '../../components/RequestDetail.jsx'
+import { apiRequest } from '../../services/api.js'
 
-const api = import.meta.env.VITE_API_URL || ''
 
 export default function OverviewPage({ user }) {
   const { token } = useAuth()
@@ -16,8 +16,7 @@ export default function OverviewPage({ user }) {
 
   useEffect(() => {
     const controller = new AbortController()
-    fetch(`${api}/api/pedidos`, { headers: { Authorization: `Bearer ${token}` }, signal: controller.signal })
-      .then(response => { if (!response.ok) throw new Error(); return response.json() })
+    apiRequest(token, `/api/pedidos`, { signal: controller.signal })
       .then(data => { setRequests(Array.isArray(data.pedidos) ? data.pedidos : []); setStatus('ready') })
       .catch(error => { if (error.name !== 'AbortError') setStatus('error') })
     return () => controller.abort()
@@ -28,8 +27,7 @@ export default function OverviewPage({ user }) {
   useEffect(() => {
     if (user.perfil !== 'administrador') return undefined
     const controller = new AbortController()
-    fetch(`${api}/api/pedidos/equipa`, { headers: { Authorization: `Bearer ${token}` }, signal: controller.signal })
-      .then(response => { if (!response.ok) throw new Error(); return response.json() })
+    apiRequest(token, `/api/pedidos/equipa`, { signal: controller.signal })
       .then(setTeam)
       .catch(error => { if (error.name !== 'AbortError') setTeam(false) })
     return () => controller.abort()

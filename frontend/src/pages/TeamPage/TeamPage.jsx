@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react'
 import { useAuth } from '../../auth/AuthContext.jsx'
 import TeamPanels from '../../components/TeamPanels.jsx'
+import { apiRequest } from '../../services/api.js'
 
-const api = import.meta.env.VITE_API_URL || ''
 export default function TeamPage() {
   const { token } = useAuth()
   const [data, setData] = useState(null)
@@ -10,8 +10,7 @@ export default function TeamPage() {
 
   useEffect(() => {
     const controller = new AbortController()
-    fetch(`${api}/api/pedidos/equipa`, { headers: { Authorization: `Bearer ${token}` }, signal: controller.signal })
-      .then(response => { if (!response.ok) throw new Error(); return response.json() })
+    apiRequest(token, `/api/pedidos/equipa`, { signal: controller.signal })
       .then(response => { setData(response); setStatus('ready') })
       .catch(error => { if (error.name !== 'AbortError') setStatus('error') })
     return () => controller.abort()

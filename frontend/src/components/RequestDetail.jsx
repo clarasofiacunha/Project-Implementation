@@ -2,8 +2,9 @@ import { useEffect, useRef, useState } from 'react'
 import { useAuth } from '../auth/AuthContext.jsx'
 import { appointmentStates, appointmentTypes, requestStates as states, requestTypes as types } from '../labels.js'
 import { formatDate as date, formatDateTime as dateTime } from '../format.js'
+import CloseIcon from './CloseIcon.jsx'
+import { apiRequest } from '../services/api.js'
 
-const api = import.meta.env.VITE_API_URL || ''
 const nextStates = { pendente: ['em_analise'], em_analise: ['em_execucao', 'recusado'], em_execucao: ['concluido'] }
 const managementTitles = { estado: 'Alterar estado', intervencao: 'Nova intervenção', editarIntervencao: 'Editar intervenção', agendamento: 'Novo agendamento', editarAgendamento: 'Editar agendamento' }
 const softwareIcons = { 'Microsoft 365': 'microsoft365', 'Visual Studio Code': 'vscode', 'Power BI Desktop': 'powerbi', 'Adobe Acrobat Reader': 'acrobat', 'Zoom Workplace': 'zoom', Jira: 'jira', Confluence: 'confluence', 'GitHub Desktop': 'github', Figma: 'figma', Notion: 'notion', Slack: 'slack', 'Docker Desktop': 'docker' }
@@ -233,14 +234,7 @@ export default function RequestDetail({ requestId, onClose, onChanged }) {
     setSelectedRequest(current => current?.id_pedido === requestId ? current : null)
     setDetailStatus('loading')
 
-    fetch(`${api}/api/pedidos/${requestId}`, {
-      headers: { Authorization: `Bearer ${token}` },
-      signal: controller.signal,
-    })
-      .then(response => {
-        if (!response.ok) throw new Error('Detalhe indisponível')
-        return response.json()
-      })
+    apiRequest(token, `/api/pedidos/${requestId}`, { signal: controller.signal, errorMessage: 'Detalhe indisponível' })
       .then(data => {
         if (!data.pedido || !Array.isArray(data.intervencoes) || !Array.isArray(data.agendamentos)) throw new Error('Resposta inválida')
         setSelectedRequest(data.pedido)
@@ -290,9 +284,7 @@ export default function RequestDetail({ requestId, onClose, onChanged }) {
     setCancelBusy(true)
     setCancelError('')
     try {
-      const response = await fetch(`${api}/api/pedidos/${selected.id_pedido}/cancelar`, { method: 'PATCH', headers: { Authorization: `Bearer ${token}` } })
-      const data = await response.json()
-      if (!response.ok) throw new Error(data?.error?.message || 'Não foi possível cancelar o pedido.')
+      const data = await apiRequest(token, `/api/pedidos/${selected.id_pedido}/cancelar`, { method: 'PATCH', errorMessage: 'Não foi possível cancelar o pedido.' })
       setSelectedRequest(current => current ? { ...current, estado: 'cancelado' } : current)
       cancelDialogRef.current?.close()
       showActionMessage({ type: 'success', text: data.mensagem || 'Pedido cancelado com sucesso.' })
@@ -316,11 +308,8 @@ export default function RequestDetail({ requestId, onClose, onChanged }) {
     setTechniciansStatus('loading')
     technicianDialogRef.current?.showModal()
     try {
-      const response = await fetch(`${api}/api/utilizadores?perfil=tecnico&ativo=true`, {
-        headers: { Authorization: `Bearer ${token}` },
-      })
-      const data = await response.json()
-      if (!response.ok || !Array.isArray(data)) throw new Error('Não foi possível carregar os técnicos ativos.')
+      const data = await apiRequest(token, '/api/utilizadores?perfil=tecnico&ativo=true')
+      if (!Array.isArray(data)) throw new Error('Não foi possível carregar os técnicos ativos.')
       setTechnicians(data)
       setTechniciansStatus('ready')
     } catch {
@@ -334,13 +323,7 @@ export default function RequestDetail({ requestId, onClose, onChanged }) {
     if (!selected || !assignedTechnician || action) return
     setAction('tecnico')
     try {
-      const response = await fetch(`${api}/api/pedidos/${selected.id_pedido}/tecnico`, {
-        method: 'PATCH',
-        headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
-        body: JSON.stringify({ idTecnico: Number(assignedTechnician) }),
-      })
-      const data = await response.json()
-      if (!response.ok) throw new Error(data?.error?.message || 'Não foi possível alterar o técnico.')
+      const data = await apiRequest(token, `/api/pedidos/${selected.id_pedido}/tecnico`, { method: 'PATCH', body: { idTecnico: Number(assignedTechnician) }, errorMessage: 'Não foi possível alterar o técnico.' })
       technicianDialogRef.current?.close()
       showActionMessage({ type: 'success', text: data.mensagem || 'Técnico atribuído com sucesso.' })
       refresh()
@@ -356,14 +339,8 @@ export default function RequestDetail({ requestId, onClose, onChanged }) {
     setAction('assumir')
     setActionMessage(null)
     try {
-      const response = await fetch(`${api}/api/pedidos/${selected.id_pedido}/responsavel`, {
-        method: 'PATCH',
-        headers: { Authorization: `Bearer ${token}` },
-      })
-      const contentType = response.headers.get('content-type') || ''
-      const data = contentType.includes('application/json') ? await response.json() : null
-      if (!response.ok) throw new Error(data?.error?.message || 'A ação não está disponível na API atual. Reinicie ou reconstrua o backend.')
-      showActionMessage({ type: 'success', text: data.mensagem || 'Pedido assumido com sucesso.' })
+      const data = await apiRequest(token, `/api/pedidos/${selected.id_pedido}/responsavel`, { method: 'PATCH', errorMessage: 'A ação não está disponível na API atual. Reinicie ou reconstrua o backend.' })
+      showActionMessage({ type: 'success', text: data?.mensagem || 'Pedido assumido com sucesso.' })
       refresh()
     } catch (error) {
       showActionMessage({ type: 'error', text: error.message || 'Não foi possível assumir o pedido.' })
@@ -377,13 +354,7 @@ export default function RequestDetail({ requestId, onClose, onChanged }) {
     setAction(`agendamento-${appointment.id_agendamento}`)
     setActionMessage(null)
     try {
-      const response = await fetch(`${api}/api/agendamentos/${appointment.id_agendamento}`, {
-        method: 'PATCH',
-        headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
-        body: JSON.stringify({ estado }),
-      })
-      const data = await response.json()
-      if (!response.ok) throw new Error(data?.error || 'Não foi possível responder ao agendamento.')
+      await apiRequest(token, `/api/agendamentos/${appointment.id_agendamento}`, { method: 'PATCH', body: { estado }, errorMessage: 'Não foi possível responder ao agendamento.' })
       showActionMessage({ type: 'success', text: estado === 'aceite' ? 'Agendamento aceite.' : 'Agendamento recusado.' })
       refresh()
       window.dispatchEvent(new Event('appointment-notices:update'))
@@ -423,14 +394,8 @@ export default function RequestDetail({ requestId, onClose, onChanged }) {
     setAction(kind)
     setActionMessage(null)
     try {
-      const endpoint = kind === 'editarAgendamento' ? `${api}/api/agendamentos/${editingAppointment?.id_agendamento}/detalhes` : `${api}/api/pedidos/${id}${paths[kind]}`
-      const response = await fetch(endpoint, {
-        method: ['estado', 'editarIntervencao', 'editarAgendamento'].includes(kind) ? 'PATCH' : 'POST',
-        headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
-        body: JSON.stringify(body),
-      })
-      const data = await response.json()
-      if (!response.ok) throw new Error(data.error?.message || 'Não foi possível guardar a alteração.')
+      const endpoint = kind === 'editarAgendamento' ? `/api/agendamentos/${editingAppointment?.id_agendamento}/detalhes` : `/api/pedidos/${id}${paths[kind]}`
+      const data = await apiRequest(token, endpoint, { method: ['estado', 'editarIntervencao', 'editarAgendamento'].includes(kind) ? 'PATCH' : 'POST', body, errorMessage: 'Não foi possível guardar a alteração.' })
       if (kind === 'estado') { setNextState(''); setRefusalReason(''); setUrgency('') }
       if (['intervencao', 'editarIntervencao'].includes(kind)) { setInterventionDescription(''); setEditingIntervention(null) }
       if (['agendamento', 'editarAgendamento'].includes(kind)) { setAppointmentDay(''); setAppointmentTime(''); setAppointmentPlace(''); setEditingAppointment(null) }
@@ -482,7 +447,7 @@ export default function RequestDetail({ requestId, onClose, onChanged }) {
       {selected && <>
         <div className="request-drawer-header">
           <div className="request-drawer-heading"><span className="request-drawer-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="m12 3 8 4-8 4-8-4 8-4ZM4 12l8 4 8-4M4 17l8 4 8-4" /></svg></span><div><h2 id="request-drawer-title">Detalhes do pedido</h2><span>Pedido #{selected.id_pedido}</span></div></div>
-          <button className="request-drawer-close" type="button" aria-label="Fechar detalhe" onClick={() => detailRef.current?.close()}><svg aria-hidden="true" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round"><path d="M3 3l10 10M13 3 3 13" /></svg></button>
+          <button className="request-drawer-close" type="button" aria-label="Fechar detalhe" onClick={() => detailRef.current?.close()}><CloseIcon /></button>
         </div>
         <div className={`request-drawer-summary request-drawer-summary-${selected.estado}`}><div><span className="requests-eyebrow">ESTADO ATUAL</span><strong>{states[selected.estado] || selected.estado}</strong></div><span className={`request-urgency request-urgency-${selected.urgencia}`}>Urgência {selected.urgencia}</span></div>
         <section className="request-drawer-section"><div className="request-section-heading"><h3>Pedido</h3><div>{canAssume && <button type="button" disabled={Boolean(action)} onClick={assumeRequest}>Assumir pedido</button>}{canUpdateState && <button type="button" onClick={() => openManagement('estado')}>Alterar estado</button>}{selected.estado === 'pendente' && user?.perfil === 'colaborador' && Number(selected.id_colaborador) === Number(user.id_utilizador) && <button type="button" disabled={cancelBusy} onClick={openCancelConfirmation}>Cancelar pedido</button>}</div></div><dl className="request-facts">
@@ -523,7 +488,7 @@ export default function RequestDetail({ requestId, onClose, onChanged }) {
       </>}
     </dialog>
     <dialog ref={technicianDialogRef} className="request-management-dialog" aria-labelledby="technician-assignment-title" onCancel={event => { if (action) event.preventDefault() }}>
-      <div className="request-management-header"><div><span className="requests-eyebrow">PEDIDO #{selected?.id_pedido}</span><h2 id="technician-assignment-title">{selected?.id_tecnico == null ? 'Atribuir técnico' : 'Alterar técnico'}</h2></div><button type="button" aria-label="Fechar janela" disabled={Boolean(action)} onClick={() => technicianDialogRef.current?.close()}><svg aria-hidden="true" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round"><path d="M3 3l10 10M13 3 3 13" /></svg></button></div>
+      <div className="request-management-header"><div><span className="requests-eyebrow">PEDIDO #{selected?.id_pedido}</span><h2 id="technician-assignment-title">{selected?.id_tecnico == null ? 'Atribuir técnico' : 'Alterar técnico'}</h2></div><button type="button" aria-label="Fechar janela" disabled={Boolean(action)} onClick={() => technicianDialogRef.current?.close()}><CloseIcon /></button></div>
       <form className="request-action-form" onSubmit={assignTechnician}>
         <label>Técnico responsável
           <select value={assignedTechnician} disabled={techniciansStatus !== 'ready' || Boolean(action)} onChange={event => setAssignedTechnician(event.target.value)}>
@@ -537,7 +502,7 @@ export default function RequestDetail({ requestId, onClose, onChanged }) {
       </form>
     </dialog>
     <dialog ref={cancelDialogRef} className="request-management-dialog request-cancel-dialog" aria-labelledby="cancel-request-title" onCancel={event => { if (cancelBusy) event.preventDefault() }}>
-      <div className="request-management-header"><div><span className="requests-eyebrow">PEDIDO #{selected?.id_pedido}</span><h2 id="cancel-request-title">Cancelar pedido?</h2></div><button type="button" aria-label="Fechar janela" disabled={cancelBusy} onClick={() => cancelDialogRef.current?.close()}><svg aria-hidden="true" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round"><path d="M3 3l10 10M13 3 3 13" /></svg></button></div>
+      <div className="request-management-header"><div><span className="requests-eyebrow">PEDIDO #{selected?.id_pedido}</span><h2 id="cancel-request-title">Cancelar pedido?</h2></div><button type="button" aria-label="Fechar janela" disabled={cancelBusy} onClick={() => cancelDialogRef.current?.close()}><CloseIcon /></button></div>
       <p className="request-cancel-dialog-copy">O pedido será cancelado e não poderá voltar a ser tratado.</p>
       {cancelError && <p className="request-action-message" role="alert">{cancelError}</p>}
       <div className="request-cancel-actions"><button type="button" disabled={cancelBusy} onClick={() => cancelDialogRef.current?.close()}>Manter pedido</button><button className="request-action-danger" type="button" disabled={cancelBusy} onClick={cancelRequest}>{cancelBusy ? 'A cancelar…' : 'Cancelar pedido'}</button></div>
@@ -551,7 +516,7 @@ export default function RequestDetail({ requestId, onClose, onChanged }) {
       }
     }}>
       {canManage && <>
-        <div className="request-management-header"><div><span className="requests-eyebrow">PEDIDO #{selected.id_pedido}</span><h2 id="request-management-title">{managementTitles[managementTab]}</h2></div><button type="button" aria-label="Fechar janela" disabled={Boolean(action)} onClick={() => managementRef.current?.close()}><svg aria-hidden="true" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round"><path d="M3 3l10 10M13 3 3 13" /></svg></button></div>
+        <div className="request-management-header"><div><span className="requests-eyebrow">PEDIDO #{selected.id_pedido}</span><h2 id="request-management-title">{managementTitles[managementTab]}</h2></div><button type="button" aria-label="Fechar janela" disabled={Boolean(action)} onClick={() => managementRef.current?.close()}><CloseIcon /></button></div>
         {managementTab === 'estado' && <form className="request-action-form" onSubmit={event => submitAction(event, 'estado')}>
           <label>Novo estado<select required value={nextState} onChange={event => setNextState(event.target.value)}><option value="">Selecionar estado</option>{nextStates[selected.estado].map(state => <option key={state} value={state}>{states[state]}</option>)}</select></label>
           <label>Urgência<select value={urgency || String(selected.urgencia)} onChange={event => setUrgency(event.target.value)}>{[1, 2, 3, 4, 5].map(value => <option key={value} value={value}>{value}</option>)}</select></label>

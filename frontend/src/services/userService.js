@@ -1,5 +1,6 @@
-const api = import.meta.env.VITE_API_URL || ''
-const base = `${api}/api/utilizadores`
+import { ApiError, apiErrorMessage, apiRequest } from './api.js'
+
+const base = '/api/utilizadores'
 
 export class UserServiceError extends Error {
   constructor(message, status) {
@@ -16,37 +17,21 @@ const fallbackMessages = {
   409: 'Já existe um utilizador com este email.',
 }
 
-// O backend devolve erros como { error: 'mensagem' } (rotas de utilizadores)
-// ou { error: { code, message } } (autenticação e permissões).
 function errorMessage(status, data) {
   if (status === 401) return fallbackMessages[401]
-  if (typeof data?.error === 'string') return data.error
-  if (typeof data?.error?.message === 'string') return data.error.message
-  return fallbackMessages[status] || 'Ocorreu um erro inesperado. Tente novamente.'
+  return apiErrorMessage(data) || fallbackMessages[status] || 'Ocorreu um erro inesperado. Tente novamente.'
 }
 
 async function request(token, path, { method = 'GET', body, signal } = {}) {
-  const headers = { Authorization: `Bearer ${token}` }
-  if (body !== undefined) headers['Content-Type'] = 'application/json'
-
-  let response
+  let data
   try {
-    response = await fetch(`${base}${path}`, {
-      method,
-      headers,
-      body: body === undefined ? undefined : JSON.stringify(body),
-      signal,
-    })
+    data = await apiRequest(token, `${base}${path}`, { method, body, signal })
   } catch (error) {
     if (error.name === 'AbortError') throw error
+    if (error instanceof ApiError) throw new UserServiceError(errorMessage(error.status, error.data), error.status)
     throw new UserServiceError('Não foi possível comunicar com o servidor.', 0)
   }
-
-  let data = null
-  try { data = await response.json() } catch { /* resposta sem JSON */ }
-
-  if (!response.ok) throw new UserServiceError(errorMessage(response.status, data), response.status)
-  if (data === null) throw new UserServiceError('Resposta inesperada do servidor.', response.status)
+  if (data === null) throw new UserServiceError('Resposta inesperada do servidor.', 200)
   return data
 }
 

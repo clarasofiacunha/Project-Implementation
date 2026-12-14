@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useAuth } from '../../auth/AuthContext.jsx'
 import { labels } from '../../routes.js'
 import { createUser, listUsers, resetUserPassword, setUserStatus, updateUser } from '../../services/userService.js'
+import CloseIcon from '../../components/CloseIcon.jsx'
 
 // Limites alinhados com a tabela utilizador (migrations) e com o backend.
 const limits = { nome: 150, email: 255, cargo: 100 }
@@ -403,7 +404,7 @@ export default function GestaoUtilizadores() {
       <div className="request-confirmation-main">
         <span className="request-confirmation-icon" aria-hidden="true">!</span>
         <div className="request-confirmation-copy"><span className="request-confirmation-kicker">CONFIRMAÇÃO</span><h3 id="deactivate-title">Desativar a conta de {pendingDeactivation.nome}?</h3><p id="deactivate-description">O utilizador deixa de conseguir iniciar sessão e as sessões abertas deixam de funcionar. Pode voltar a ativar a conta mais tarde.</p></div>
-        <button type="button" className="request-confirmation-close" aria-label="Fechar confirmação" disabled={busy} onClick={() => setPendingDeactivation(null)}><svg aria-hidden="true" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round"><path d="M3 3l10 10M13 3 3 13" /></svg></button>
+        <button type="button" className="request-confirmation-close" aria-label="Fechar confirmação" disabled={busy} onClick={() => setPendingDeactivation(null)}><CloseIcon /></button>
       </div>
       <div className="request-confirmation-actions"><button type="button" disabled={busy} onClick={confirmDeactivation}>{busy ? 'A desativar…' : 'Sim, desativar'}</button></div>
     </section></>}
@@ -422,7 +423,7 @@ export default function GestaoUtilizadores() {
             <span className="request-drawer-mark" aria-hidden="true">{drawer.mode === 'create' ? '+' : drawer.mode === 'edit' ? '✎' : '⟳'}</span>
             <div><h2 id="users-drawer-title">{drawer.mode === 'create' ? 'Adicionar utilizador' : drawer.mode === 'edit' ? 'Editar utilizador' : 'Repor palavra-passe'}</h2><span>{drawer.mode === 'create' ? 'A conta fica ativa após a criação.' : `${drawer.user.nome} · ${drawer.user.email}`}</span></div>
           </div>
-          <button className="request-drawer-close" type="button" aria-label="Fechar" disabled={busy} onClick={closeDrawer}><svg aria-hidden="true" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round"><path d="M3 3l10 10M13 3 3 13" /></svg></button>
+          <button className="request-drawer-close" type="button" aria-label="Fechar" disabled={busy} onClick={closeDrawer}><CloseIcon /></button>
         </div>
 
         {drawer.mode === 'create' && <form className="users-form" noValidate onSubmit={submitCreate}>

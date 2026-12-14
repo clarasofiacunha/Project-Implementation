@@ -9,6 +9,8 @@ const {
 } = require('../schemas/pedidos');
 const { validarTransicaoPedido } = require('../services/maquinaEstadosPedidos');
 const { obterPedidoAtivo } = require('../services/pedidos');
+const { idValido } = require('../utils/ids');
+const { iniciarTransacao } = require('../utils/transacao');
 
 const estadosValidos = [
     'pendente',
@@ -55,9 +57,7 @@ function validarParametros(query) {
     if (
         query.software_id !== undefined &&
         (
-            typeof query.software_id !== 'string' ||
-            !/^[1-9]\d*$/.test(query.software_id) ||
-            !Number.isSafeInteger(Number(query.software_id))
+            !idValido(query.software_id)
         )
     ) {
         return 'O parâmetro software_id deve ser um número inteiro positivo.';
@@ -91,9 +91,7 @@ function validarParametros(query) {
     if (
         query.tecnico_id !== undefined &&
         (
-            typeof query.tecnico_id !== 'string' ||
-            !/^[1-9]\d*$/.test(query.tecnico_id) ||
-            !Number.isSafeInteger(Number(query.tecnico_id))
+            !idValido(query.tecnico_id)
         )
     ) {
         return 'Parâmetro tecnico_id inválido.';
@@ -114,25 +112,6 @@ function validarParametros(query) {
     }
 
     return null;
-}
-
-// Obtém uma ligação exclusiva quando recebe um pg.Pool.
-// Se receber um pg.Client ou PoolClient, utiliza a ligação existente.
-async function obterLigacao(pool) {
-    if (
-        typeof pool.connect === 'function' &&
-        typeof pool.totalCount === 'number'
-    ) {
-        return {
-            client: await pool.connect(),
-            ownsClient: true
-        };
-    }
-
-    return {
-        client: pool,
-        ownsClient: false
-    };
 }
 
 function criarRouterPedidos({ pool, authConfig }) {
@@ -386,8 +365,7 @@ function criarRouterPedidos({ pool, authConfig }) {
             const { id } = req.params;
 
             if (
-                !/^[1-9]\d*$/.test(id) ||
-                !Number.isSafeInteger(Number(id))
+                !idValido(id)
             ) {
                 return res.status(400).json({
                     error: {
@@ -428,17 +406,11 @@ function criarRouterPedidos({ pool, authConfig }) {
                 });
             }
 
-            let client;
-            let ownsClient = false;
-            let transactionStarted = false;
+            let transacao;
 
             try {
-                const ligacao = await obterLigacao(pool);
-                client = ligacao.client;
-                ownsClient = ligacao.ownsClient;
-
-                await client.query('BEGIN');
-                transactionStarted = true;
+                transacao = await iniciarTransacao(pool);
+                const { client } = transacao;
 
                 // Bloquear o pedido para evitar alterações concorrentes.
                 const resultadoPedido = await client.query(
@@ -452,8 +424,7 @@ function criarRouterPedidos({ pool, authConfig }) {
                 );
 
                 if (resultadoPedido.rows.length === 0) {
-                    await client.query('ROLLBACK');
-                    transactionStarted = false;
+                    await transacao.reverter();
 
                     return res.status(404).json({
                         error: {
@@ -466,8 +437,7 @@ function criarRouterPedidos({ pool, authConfig }) {
                 const pedido = resultadoPedido.rows[0];
 
                 if (Number(pedido.id_tecnico) !== Number(req.auth.user.id_utilizador)) {
-                    await client.query('ROLLBACK');
-                    transactionStarted = false;
+                    await transacao.reverter();
 
                     return res.status(403).json({
                         error: {
@@ -479,8 +449,7 @@ function criarRouterPedidos({ pool, authConfig }) {
 
                 // A recolha e a devolução do equipamento só acontecem com o pedido em execução.
                 if (pedido.estado !== 'em_execucao') {
-                    await client.query('ROLLBACK');
-                    transactionStarted = false;
+                    await transacao.reverter();
 
                     return res.status(409).json({
                         error: {
@@ -498,20 +467,17 @@ function criarRouterPedidos({ pool, authConfig }) {
                 const levantamento = existentes.rows.find(item => item.tipo === 'levantamento');
 
                 if (levantamento && levantamento.estado !== 'realizado') {
-                    await client.query('ROLLBACK');
-                    transactionStarted = false;
+                    await transacao.reverter();
                     return res.status(409).json({ error: { code: 'PICKUP_NOT_COMPLETED', message: 'Não é possível criar outro agendamento enquanto o levantamento não estiver realizado.' } });
                 }
 
                 if (existentes.rows.some(item => item.tipo === tipo)) {
-                    await client.query('ROLLBACK');
-                    transactionStarted = false;
+                    await transacao.reverter();
                     return res.status(409).json({ error: { code: 'APPOINTMENT_TYPE_EXISTS', message: 'Este pedido já tem um agendamento deste tipo.' } });
                 }
 
                 if (tipo === 'entrega' && !levantamento) {
-                    await client.query('ROLLBACK');
-                    transactionStarted = false;
+                    await transacao.reverter();
                     return res.status(409).json({ error: { code: 'PICKUP_NOT_COMPLETED', message: 'Só é possível agendar a entrega depois de o levantamento estar realizado.' } });
                 }
 
@@ -544,8 +510,7 @@ function criarRouterPedidos({ pool, authConfig }) {
                     ]
                 );
 
-                await client.query('COMMIT');
-                transactionStarted = false;
+                await transacao.confirmar();
 
                 return res.status(201).json({
                     mensagem: 'Agendamento criado com sucesso.',
@@ -556,16 +521,7 @@ function criarRouterPedidos({ pool, authConfig }) {
                 });
 
             } catch (error) {
-                if (transactionStarted && client) {
-                    try {
-                        await client.query('ROLLBACK');
-                    } catch (rollbackError) {
-                        console.error(
-                            'Erro ao reverter a criação do agendamento:',
-                            rollbackError.message
-                        );
-                    }
-                }
+                await transacao?.reverterSeAtiva('Erro ao reverter a criação do agendamento:');
 
                 console.error('Erro ao criar agendamento:', error.message);
 
@@ -576,13 +532,7 @@ function criarRouterPedidos({ pool, authConfig }) {
                     }
                 });
             } finally {
-                if (
-                    ownsClient &&
-                    client &&
-                    typeof client.release === 'function'
-                ) {
-                    client.release();
-                }
+                transacao?.libertar();
             }
         }
     );
@@ -596,8 +546,7 @@ function criarRouterPedidos({ pool, authConfig }) {
             const idPedido = Number(req.params.id);
 
             if (
-                !/^[1-9]\d*$/.test(req.params.id) ||
-                !Number.isSafeInteger(idPedido)
+                !idValido(req.params.id)
             ) {
                 return res.status(400).json({
                     error: {
@@ -619,17 +568,11 @@ function criarRouterPedidos({ pool, authConfig }) {
                 });
             }
 
-            let client;
-            let ownsClient = false;
-            let transactionStarted = false;
+            let transacao;
 
             try {
-                const ligacao = await obterLigacao(pool);
-                client = ligacao.client;
-                ownsClient = ligacao.ownsClient;
-
-                await client.query('BEGIN');
-                transactionStarted = true;
+                transacao = await iniciarTransacao(pool);
+                const { client } = transacao;
 
                 const { rows: [pedido] } = await client.query(
                     `
@@ -642,8 +585,7 @@ function criarRouterPedidos({ pool, authConfig }) {
                 );
 
                 if (!pedido) {
-                    await client.query('ROLLBACK');
-                    transactionStarted = false;
+                    await transacao.reverter();
 
                     return res.status(404).json({
                         error: {
@@ -654,8 +596,7 @@ function criarRouterPedidos({ pool, authConfig }) {
                 }
 
                 if (Number(pedido.id_tecnico) !== Number(req.auth.user.id_utilizador)) {
-                    await client.query('ROLLBACK');
-                    transactionStarted = false;
+                    await transacao.reverter();
 
                     return res.status(403).json({
                         error: {
@@ -668,8 +609,7 @@ function criarRouterPedidos({ pool, authConfig }) {
                 if (
                     ['concluido', 'cancelado', 'recusado'].includes(pedido.estado)
                 ) {
-                    await client.query('ROLLBACK');
-                    transactionStarted = false;
+                    await transacao.reverter();
 
                     return res.status(409).json({
                         error: {
@@ -699,8 +639,7 @@ function criarRouterPedidos({ pool, authConfig }) {
                     ]
                 );
 
-                await client.query('COMMIT');
-                transactionStarted = false;
+                await transacao.confirmar();
 
                 return res.status(201).json({
                     mensagem: 'Intervenção registada com sucesso.',
@@ -708,16 +647,7 @@ function criarRouterPedidos({ pool, authConfig }) {
                 });
 
             } catch (error) {
-                if (transactionStarted && client) {
-                    try {
-                        await client.query('ROLLBACK');
-                    } catch (rollbackError) {
-                        console.error(
-                            'Erro ao reverter a criação da intervenção:',
-                            rollbackError.message
-                        );
-                    }
-                }
+                await transacao?.reverterSeAtiva('Erro ao reverter a criação da intervenção:');
 
                 console.error('Erro ao criar intervenção:', error.message);
 
@@ -728,13 +658,7 @@ function criarRouterPedidos({ pool, authConfig }) {
                     }
                 });
             } finally {
-                if (
-                    ownsClient &&
-                    client &&
-                    typeof client.release === 'function'
-                ) {
-                    client.release();
-                }
+                transacao?.libertar();
             }
         }
     );
@@ -746,8 +670,8 @@ function criarRouterPedidos({ pool, authConfig }) {
         const idPedido = Number(req.params.id);
         const idIntervencao = Number(req.params.idIntervencao);
 
-        if (!/^[1-9]\d*$/.test(req.params.id) || !Number.isSafeInteger(idPedido) ||
-            !/^[1-9]\d*$/.test(req.params.idIntervencao) || !Number.isSafeInteger(idIntervencao)) {
+        if (!idValido(req.params.id) ||
+            !idValido(req.params.idIntervencao)) {
             return res.status(400).json({ error: { code: 'INVALID_ID', message: 'Identificador inválido.' } });
         }
 
@@ -756,16 +680,11 @@ function criarRouterPedidos({ pool, authConfig }) {
             return res.status(400).json({ error: { code: 'VALIDATION_ERROR', message: 'Dados da intervenção inválidos.', details: validacao.error.flatten() } });
         }
 
-        let client;
-        let ownsClient = false;
-        let transactionStarted = false;
+        let transacao;
 
         try {
-            const ligacao = await obterLigacao(pool);
-            client = ligacao.client;
-            ownsClient = ligacao.ownsClient;
-            await client.query('BEGIN');
-            transactionStarted = true;
+            transacao = await iniciarTransacao(pool);
+            const { client } = transacao;
 
             const { rows: [intervencao] } = await client.query(
                 `SELECT i.id_intervencao, p.estado, p.id_tecnico
@@ -777,20 +696,17 @@ function criarRouterPedidos({ pool, authConfig }) {
             );
 
             if (!intervencao) {
-                await client.query('ROLLBACK');
-                transactionStarted = false;
+                await transacao.reverter();
                 return res.status(404).json({ error: { code: 'INTERVENTION_NOT_FOUND', message: 'Intervenção não encontrada.' } });
             }
 
             if (Number(intervencao.id_tecnico) !== Number(req.auth.user.id_utilizador)) {
-                await client.query('ROLLBACK');
-                transactionStarted = false;
+                await transacao.reverter();
                 return res.status(403).json({ error: { code: 'REQUEST_NOT_ASSIGNED_TO_TECHNICIAN', message: 'Só o técnico responsável pode editar intervenções.' } });
             }
 
             if (['concluido', 'cancelado', 'recusado'].includes(intervencao.estado)) {
-                await client.query('ROLLBACK');
-                transactionStarted = false;
+                await transacao.reverter();
                 return res.status(409).json({ error: { code: 'PEDIDO_NOT_AVAILABLE', message: 'Não é possível editar intervenções neste pedido.' } });
             }
 
@@ -802,15 +718,14 @@ function criarRouterPedidos({ pool, authConfig }) {
                 [validacao.data.descricao ?? null, idIntervencao, idPedido]
             );
 
-            await client.query('COMMIT');
-            transactionStarted = false;
+            await transacao.confirmar();
             return res.status(200).json({ mensagem: 'Intervenção editada com sucesso.', intervencao: atualizada });
         } catch (error) {
-            if (transactionStarted && client) await client.query('ROLLBACK');
+            await transacao?.reverterSeAtiva();
             console.error('Erro ao editar intervenção:', error.message);
             return res.status(500).json({ error: { code: 'INTERNAL_ERROR', message: 'Ocorreu um erro interno ao editar a intervenção.' } });
         } finally {
-            if (ownsClient && client && typeof client.release === 'function') client.release();
+            transacao?.libertar();
         }
     });
 
@@ -819,8 +734,7 @@ function criarRouterPedidos({ pool, authConfig }) {
         const idPedido = Number(id);
 
         if (
-            !/^[1-9]\d*$/.test(id) ||
-            !Number.isSafeInteger(idPedido)
+            !idValido(id)
         ) {
             return res.status(400).json({
                 error: {
@@ -977,7 +891,7 @@ function criarRouterPedidos({ pool, authConfig }) {
     router.get('/:id/agendamentos', autenticar, async (req, res) => {
         const idPedido = Number(req.params.id);
 
-        if (!/^[1-9]\d*$/.test(req.params.id) || !Number.isSafeInteger(idPedido)) {
+        if (!idValido(req.params.id)) {
             return res.status(400).json({
                 error: { code: 'INVALID_ID', message: 'O identificador do pedido é inválido.' }
             });
@@ -1033,7 +947,7 @@ function criarRouterPedidos({ pool, authConfig }) {
     router.get('/:id/intervencoes', autenticar, async (req, res) => {
         const idPedido = Number(req.params.id);
 
-        if (!/^[1-9]\d*$/.test(req.params.id) || !Number.isSafeInteger(idPedido)) {
+        if (!idValido(req.params.id)) {
             return res.status(400).json({
                 error: { code: 'INVALID_ID', message: 'O identificador do pedido é inválido.' }
             });
@@ -1111,17 +1025,11 @@ function criarRouterPedidos({ pool, authConfig }) {
             // O colaborador é sempre obtido da autenticação.
             const idColaborador = req.auth.user.id_utilizador;
 
-            let client;
-            let ownsClient = false;
-            let transactionStarted = false;
+            let transacao;
 
             try {
-                const ligacao = await obterLigacao(pool);
-                client = ligacao.client;
-                ownsClient = ligacao.ownsClient;
-
-                await client.query('BEGIN');
-                transactionStarted = true;
+                transacao = await iniciarTransacao(pool);
+                const { client } = transacao;
 
                 // Bloqueia o registo do colaborador para evitar
                 // que pedidos concorrentes passem pela mesma verificação.
@@ -1136,8 +1044,7 @@ function criarRouterPedidos({ pool, authConfig }) {
                 );
 
                 if (utilizador.rows.length === 0) {
-                    await client.query('ROLLBACK');
-                    transactionStarted = false;
+                    await transacao.reverter();
 
                     return res.status(401).json({
                         error: {
@@ -1157,8 +1064,7 @@ function criarRouterPedidos({ pool, authConfig }) {
                     );
 
                     if (pedidoAtivo) {
-                        await client.query('ROLLBACK');
-                        transactionStarted = false;
+                        await transacao.reverter();
 
                         return res.status(409).json({
                             error: {
@@ -1203,24 +1109,14 @@ function criarRouterPedidos({ pool, authConfig }) {
                     ]
                 );
 
-                await client.query('COMMIT');
-                transactionStarted = false;
+                await transacao.confirmar();
 
                 return res.status(201).json({
                     mensagem: 'Pedido criado com sucesso.',
                     pedido: rows[0]
                 });
             } catch (error) {
-                if (transactionStarted && client) {
-                    try {
-                        await client.query('ROLLBACK');
-                    } catch (rollbackError) {
-                        console.error(
-                            'Erro ao reverter a criação do pedido:',
-                            rollbackError.message
-                        );
-                    }
-                }
+                await transacao?.reverterSeAtiva('Erro ao reverter a criação do pedido:');
 
                 if (
                     error.code === '23503' &&
@@ -1243,13 +1139,7 @@ function criarRouterPedidos({ pool, authConfig }) {
                     }
                 });
             } finally {
-                if (
-                    ownsClient &&
-                    client &&
-                    typeof client.release === 'function'
-                ) {
-                    client.release();
-                }
+                transacao?.libertar();
             }
         }
     );
@@ -1263,8 +1153,7 @@ function criarRouterPedidos({ pool, authConfig }) {
             const { id } = req.params;
 
             if (
-                !/^[1-9]\d*$/.test(id) ||
-                !Number.isSafeInteger(Number(id))
+                !idValido(id)
             ) {
                 return res.status(400).json({
                     error: {
@@ -1277,17 +1166,11 @@ function criarRouterPedidos({ pool, authConfig }) {
             const idPedido = Number(id);
             const idColaborador = req.auth.user.id_utilizador;
 
-            let client;
-            let ownsClient = false;
-            let transactionStarted = false;
+            let transacao;
 
             try {
-                const ligacao = await obterLigacao(pool);
-                client = ligacao.client;
-                ownsClient = ligacao.ownsClient;
-
-                await client.query('BEGIN');
-                transactionStarted = true;
+                transacao = await iniciarTransacao(pool);
+                const { client } = transacao;
 
                 const { rows } = await client.query(
                     `
@@ -1300,8 +1183,7 @@ function criarRouterPedidos({ pool, authConfig }) {
                 );
 
                 if (rows.length === 0) {
-                    await client.query('ROLLBACK');
-                    transactionStarted = false;
+                    await transacao.reverter();
 
                     return res.status(404).json({
                         error: {
@@ -1314,8 +1196,7 @@ function criarRouterPedidos({ pool, authConfig }) {
                 const pedido = rows[0];
 
                 if (Number(pedido.id_colaborador) !== Number(idColaborador)) {
-                    await client.query('ROLLBACK');
-                    transactionStarted = false;
+                    await transacao.reverter();
 
                     return res.status(403).json({
                         error: {
@@ -1331,8 +1212,7 @@ function criarRouterPedidos({ pool, authConfig }) {
                 );
 
                 if (!validacao.valida) {
-                    await client.query('ROLLBACK');
-                    transactionStarted = false;
+                    await transacao.reverter();
 
                     return res.status(409).json({
                         error: {
@@ -1359,8 +1239,7 @@ function criarRouterPedidos({ pool, authConfig }) {
                 );
 
                 if (atualizacao.rows.length === 0) {
-                    await client.query('ROLLBACK');
-                    transactionStarted = false;
+                    await transacao.reverter();
 
                     return res.status(409).json({
                         error: {
@@ -1378,24 +1257,14 @@ function criarRouterPedidos({ pool, authConfig }) {
                     [idPedido]
                 );
 
-                await client.query('COMMIT');
-                transactionStarted = false;
+                await transacao.confirmar();
 
                 return res.status(200).json({
                     mensagem: 'Pedido cancelado com sucesso.',
                     pedido: atualizacao.rows[0]
                 });
             } catch (error) {
-                if (transactionStarted && client) {
-                    try {
-                        await client.query('ROLLBACK');
-                    } catch (rollbackError) {
-                        console.error(
-                            'Erro ao reverter o cancelamento do pedido:',
-                            rollbackError.message
-                        );
-                    }
-                }
+                await transacao?.reverterSeAtiva('Erro ao reverter o cancelamento do pedido:');
 
                 console.error('Erro ao cancelar pedido:', error.message);
 
@@ -1406,13 +1275,7 @@ function criarRouterPedidos({ pool, authConfig }) {
                     }
                 });
             } finally {
-                if (
-                    ownsClient &&
-                    client &&
-                    typeof client.release === 'function'
-                ) {
-                    client.release();
-                }
+                transacao?.libertar();
             }
         }
     );
@@ -1424,8 +1287,7 @@ function criarRouterPedidos({ pool, authConfig }) {
         exigirPerfil('administrador'),
         async (req, res) => {
             const idPedidoValido =
-                /^[1-9]\d*$/.test(req.params.id) &&
-                Number.isSafeInteger(Number(req.params.id));
+                idValido(req.params.id);
             const { idTecnico } = req.body ?? {};
 
             if (
@@ -1507,8 +1369,7 @@ function criarRouterPedidos({ pool, authConfig }) {
         exigirPerfil('tecnico'),
         async (req, res) => {
             const idPedidoValido =
-                /^[1-9]\d*$/.test(req.params.id) &&
-                Number.isSafeInteger(Number(req.params.id));
+                idValido(req.params.id);
 
             if (!idPedidoValido) {
                 return res.status(400).json({
@@ -1521,17 +1382,11 @@ function criarRouterPedidos({ pool, authConfig }) {
 
             const idPedido = Number(req.params.id);
             const idTecnico = req.auth.user.id_utilizador;
-            let client;
-            let ownsClient = false;
-            let transactionStarted = false;
+            let transacao;
 
             try {
-                const ligacao = await obterLigacao(pool);
-                client = ligacao.client;
-                ownsClient = ligacao.ownsClient;
-
-                await client.query('BEGIN');
-                transactionStarted = true;
+                transacao = await iniciarTransacao(pool);
+                const { client } = transacao;
 
                 const { rows } = await client.query(
                     `
@@ -1544,8 +1399,7 @@ function criarRouterPedidos({ pool, authConfig }) {
                 );
 
                 if (rows.length === 0) {
-                    await client.query('ROLLBACK');
-                    transactionStarted = false;
+                    await transacao.reverter();
 
                     return res.status(404).json({
                         error: {
@@ -1556,8 +1410,7 @@ function criarRouterPedidos({ pool, authConfig }) {
                 }
 
                 if (['concluido', 'cancelado', 'recusado'].includes(rows[0].estado)) {
-                    await client.query('ROLLBACK');
-                    transactionStarted = false;
+                    await transacao.reverter();
 
                     return res.status(409).json({
                         error: {
@@ -1568,8 +1421,7 @@ function criarRouterPedidos({ pool, authConfig }) {
                 }
 
                 if (rows[0].id_tecnico !== null) {
-                    await client.query('ROLLBACK');
-                    transactionStarted = false;
+                    await transacao.reverter();
 
                     return res.status(409).json({
                         error: {
@@ -1590,24 +1442,14 @@ function criarRouterPedidos({ pool, authConfig }) {
                     [idTecnico, idPedido]
                 );
 
-                await client.query('COMMIT');
-                transactionStarted = false;
+                await transacao.confirmar();
 
                 return res.status(200).json({
                     mensagem: 'Pedido assumido com sucesso.',
                     pedido: atualizacao.rows[0]
                 });
             } catch (error) {
-                if (transactionStarted && client) {
-                    try {
-                        await client.query('ROLLBACK');
-                    } catch (rollbackError) {
-                        console.error(
-                            'Erro ao reverter a atribuição do pedido:',
-                            rollbackError.message
-                        );
-                    }
-                }
+                await transacao?.reverterSeAtiva('Erro ao reverter a atribuição do pedido:');
 
                 console.error('Erro ao assumir pedido:', error.message);
 
@@ -1618,13 +1460,7 @@ function criarRouterPedidos({ pool, authConfig }) {
                     }
                 });
             } finally {
-                if (
-                    ownsClient &&
-                    client &&
-                    typeof client.release === 'function'
-                ) {
-                    client.release();
-                }
+                transacao?.libertar();
             }
         }
     );
@@ -1636,8 +1472,7 @@ function criarRouterPedidos({ pool, authConfig }) {
         exigirPerfil('tecnico', 'administrador'),
         async (req, res) => {
             const idPedidoValido =
-                /^[1-9]\d*$/.test(req.params.id) &&
-                Number.isSafeInteger(Number(req.params.id));
+                idValido(req.params.id);
             const idPedido = idPedidoValido ? Number(req.params.id) : null;
             const resultado = atualizarEstadoPedidoSchema.safeParse(req.body);
 
@@ -1662,17 +1497,11 @@ function criarRouterPedidos({ pool, authConfig }) {
             }
 
             const { estado, urgencia, motivoRecusa } = resultado.data;
-            let client;
-            let ownsClient = false;
-            let transactionStarted = false;
+            let transacao;
 
             try {
-                const ligacao = await obterLigacao(pool);
-                client = ligacao.client;
-                ownsClient = ligacao.ownsClient;
-
-                await client.query('BEGIN');
-                transactionStarted = true;
+                transacao = await iniciarTransacao(pool);
+                const { client } = transacao;
 
                 const { rows } = await client.query(
                     `
@@ -1685,8 +1514,7 @@ function criarRouterPedidos({ pool, authConfig }) {
                 );
 
                 if (rows.length === 0) {
-                    await client.query('ROLLBACK');
-                    transactionStarted = false;
+                    await transacao.reverter();
 
                     return res.status(404).json({
                         error: {
@@ -1701,8 +1529,7 @@ function criarRouterPedidos({ pool, authConfig }) {
                     (req.auth.user.perfil !== 'administrador' &&
                         Number(rows[0].id_tecnico) !== Number(req.auth.user.id_utilizador))
                 ) {
-                    await client.query('ROLLBACK');
-                    transactionStarted = false;
+                    await transacao.reverter();
 
                     return res.status(403).json({
                         error: {
@@ -1722,8 +1549,7 @@ function criarRouterPedidos({ pool, authConfig }) {
                 );
 
                 if (!validacao.valida) {
-                    await client.query('ROLLBACK');
-                    transactionStarted = false;
+                    await transacao.reverter();
 
                     const status = validacao.erro.code === 'MOTIVO_RECUSA_REQUIRED'
                         ? 400
@@ -1758,8 +1584,7 @@ function criarRouterPedidos({ pool, authConfig }) {
                 );
 
                 if (atualizacao.rows.length === 0) {
-                    await client.query('ROLLBACK');
-                    transactionStarted = false;
+                    await transacao.reverter();
 
                     return res.status(409).json({
                         error: {
@@ -1779,24 +1604,14 @@ function criarRouterPedidos({ pool, authConfig }) {
                     );
                 }
 
-                await client.query('COMMIT');
-                transactionStarted = false;
+                await transacao.confirmar();
 
                 return res.status(200).json({
                     mensagem: 'Estado do pedido atualizado com sucesso.',
                     pedido: atualizacao.rows[0]
                 });
             } catch (error) {
-                if (transactionStarted && client) {
-                    try {
-                        await client.query('ROLLBACK');
-                    } catch (rollbackError) {
-                        console.error(
-                            'Erro ao reverter a atualização do estado do pedido:',
-                            rollbackError.message
-                        );
-                    }
-                }
+                await transacao?.reverterSeAtiva('Erro ao reverter a atualização do estado do pedido:');
 
                 console.error('Erro ao atualizar estado do pedido:', error.message);
 
@@ -1816,13 +1631,7 @@ function criarRouterPedidos({ pool, authConfig }) {
                     }
                 });
             } finally {
-                if (
-                    ownsClient &&
-                    client &&
-                    typeof client.release === 'function'
-                ) {
-                    client.release();
-                }
+                transacao?.libertar();
             }
         }
     );

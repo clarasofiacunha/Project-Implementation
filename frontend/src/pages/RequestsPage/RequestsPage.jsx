@@ -4,8 +4,8 @@ import RequestDetail from '../../components/RequestDetail.jsx'
 import { activeStates, requestStates as states, requestTypes as types } from '../../labels.js'
 import { formatDate as date } from '../../format.js'
 import { requestKpis } from '../../requestKpis.js'
+import { apiRequest } from '../../services/api.js'
 
-const api = import.meta.env.VITE_API_URL || ''
 const pageSize = 10
 const emptyFilters = { estado: '', urgencia: '', software_id: '', colaborador: '', atribuicao: '', tecnico_id: '' }
 const activeStateOrder = { em_execucao: 0, em_analise: 1, pendente: 2 }
@@ -44,14 +44,7 @@ export default function RequestsPage({ id, onlyMine = false }) {
 
   useEffect(() => {
     const controller = new AbortController()
-    fetch(`${api}/software`, {
-      headers: { Authorization: `Bearer ${token}` },
-      signal: controller.signal,
-    })
-      .then(response => {
-        if (!response.ok) throw new Error('Software indisponível')
-        return response.json()
-      })
+    apiRequest(token, `/software`, { signal: controller.signal, errorMessage: 'Software indisponível' })
       .then(data => {
         if (!Array.isArray(data.software)) throw new Error('Resposta inválida')
         setSoftware(data.software)
@@ -63,14 +56,7 @@ export default function RequestsPage({ id, onlyMine = false }) {
   useEffect(() => {
     const controller = new AbortController()
     const params = new URLSearchParams(Object.entries(filters).filter(([name, value]) => value && !(name === 'estado' && value === 'ativos') && !(onlyMine && name === 'responsavel' && filters.atribuicao === 'por_atribuir')))
-    fetch(`${api}/api/pedidos${params.size ? `?${params}` : ''}`, {
-      headers: { Authorization: `Bearer ${token}` },
-      signal: controller.signal,
-    })
-      .then(response => {
-        if (!response.ok) throw new Error('Pedidos indisponíveis')
-        return response.json()
-      })
+    apiRequest(token, `/api/pedidos${params.size ? `?${params}` : ''}`, { signal: controller.signal, errorMessage: 'Pedidos indisponíveis' })
       .then(data => {
         if (!Array.isArray(data.pedidos)) throw new Error('Resposta inválida')
         const filteredRequests = filters.atribuicao === 'por_atribuir'
@@ -93,11 +79,7 @@ export default function RequestsPage({ id, onlyMine = false }) {
   useEffect(() => {
     if (onlyMine || unfiltered) return undefined
     const controller = new AbortController()
-    fetch(`${api}/api/pedidos`, { headers: { Authorization: `Bearer ${token}` }, signal: controller.signal })
-      .then(response => {
-        if (!response.ok) throw new Error('Pedidos indisponíveis')
-        return response.json()
-      })
+    apiRequest(token, `/api/pedidos`, { signal: controller.signal, errorMessage: 'Pedidos indisponíveis' })
       .then(data => { if (Array.isArray(data.pedidos)) setAllRequests(data.pedidos) })
       .catch(() => {})
     return () => controller.abort()

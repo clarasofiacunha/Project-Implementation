@@ -1,8 +1,8 @@
 import { createContext, useContext, useEffect, useState } from 'react'
+import { apiUrl } from '../services/api.js'
 
 const Context = createContext(null)
 const key = 'sipias-session'
-const api = import.meta.env.VITE_API_URL || ''
 
 function savedSession() {
   try {
@@ -30,7 +30,7 @@ export function AuthProvider({ children }) {
   async function login(email, password) {
     let response
     try {
-      response = await fetch(`${api}/auth/login`, {
+      response = await fetch(`${apiUrl}/auth/login`, {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ email, password }),
       })
@@ -57,7 +57,7 @@ export function AuthProvider({ children }) {
   async function logout() {
     let response
     try {
-      response = await fetch(`${api}/auth/logout`, {
+      response = await fetch(`${apiUrl}/auth/logout`, {
         method: 'POST', headers: { Authorization: `Bearer ${session.token}` },
       })
     } catch { throw new Error('Não foi possível ligar ao servidor para terminar sessão.') }
@@ -69,7 +69,7 @@ export function AuthProvider({ children }) {
   async function changePassword(currentPassword, newPassword) {
     let response
     try {
-      response = await fetch(`${api}/auth/alterar-palavra-passe`, {
+      response = await fetch(`${apiUrl}/auth/alterar-palavra-passe`, {
         method: 'POST',
         headers: { Authorization: `Bearer ${session.token}`, 'Content-Type': 'application/json' },
         body: JSON.stringify({ palavra_passe_atual: currentPassword, nova_palavra_passe: newPassword }),

@@ -3,6 +3,7 @@ const argon2 = require('argon2');
 const { createAuthenticate } = require('../middleware/authenticate');
 const { criarExigirPerfil } = require('../middleware/perfis');
 const { createAuthSessionsRepository } = require('../repositories/auth-sessions');
+const { idValido } = require('../utils/ids');
 
 function criarRouterUtilizadores({ pool, authConfig }) {
     const router = express.Router();
@@ -119,7 +120,7 @@ function criarRouterUtilizadores({ pool, authConfig }) {
             const id = req.params.id;
             const { nome, email, cargo, perfil } = req.body ?? {};
 
-            if (!/^[1-9]\d*$/.test(id)) {
+            if (!idValido(id)) {
                 return res.status(400).json({ error: 'Identificador inválido.' });
             }
 
@@ -187,7 +188,7 @@ function criarRouterUtilizadores({ pool, authConfig }) {
             const id = req.params.id;
             const { ativo } = req.body ?? {};
 
-            if (!/^[1-9]\d*$/.test(id)) {
+            if (!idValido(id)) {
                 return res.status(400).json({ error: 'Identificador inválido.' });
             }
 
@@ -226,7 +227,7 @@ function criarRouterUtilizadores({ pool, authConfig }) {
             const id = req.params.id;
             const { nova_palavra_passe } = req.body ?? {};
 
-            if (!/^[1-9]\d*$/.test(id)) {
+            if (!idValido(id)) {
                 return res.status(400).json({ error: 'Identificador inválido.' });
             }
 

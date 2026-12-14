@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react'
 import { appointmentTypes } from '../labels.js'
 import { formatTime } from '../format.js'
+import { apiRequest } from '../services/api.js'
 
-const api = import.meta.env.VITE_API_URL || ''
 
 function dayKey(value) {
   const date = new Date(value)
@@ -53,8 +53,7 @@ export default function AppointmentNotices({ token, profile, pageKey }) {
     if (profile !== 'colaborador') return undefined
     let active = true
     function loadAppointments() {
-      fetch(`${api}/api/agendamentos/meus/avisos`, { headers: { Authorization: `Bearer ${token}` } })
-        .then(response => { if (!response.ok) throw new Error(); return response.json() })
+      apiRequest(token, `/api/agendamentos/meus/avisos`)
         .then(data => {
           if (!active) return
           setAppointments(Array.isArray(data.agendamentos) ? data.agendamentos : [])

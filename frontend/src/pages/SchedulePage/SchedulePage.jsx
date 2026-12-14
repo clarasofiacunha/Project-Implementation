@@ -2,8 +2,8 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { useAuth } from '../../auth/AuthContext.jsx'
 import { appointmentStates as statusLabels, appointmentTypes } from '../../labels.js'
 import { formatTime } from '../../format.js'
+import { apiRequest } from '../../services/api.js'
 
-const api = import.meta.env.VITE_API_URL || ''
 
 const monthFormatter = new Intl.DateTimeFormat('pt-PT', { month: 'long', year: 'numeric' })
 const fullDateFormatter = new Intl.DateTimeFormat('pt-PT', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })
@@ -64,8 +64,7 @@ export default function SchedulePage() {
   useEffect(() => {
     const controller = new AbortController()
     const technicianQuery = user?.perfil === 'administrador' && selectedTechnician ? `?tecnico_id=${selectedTechnician}` : ''
-    fetch(`${api}/api/agendamentos/meus${technicianQuery}`, { headers: { Authorization: `Bearer ${token}` }, signal: controller.signal })
-      .then(response => { if (!response.ok) throw new Error(); return response.json() })
+    apiRequest(token, `/api/agendamentos/meus${technicianQuery}`, { signal: controller.signal })
       .then(data => { setAppointments(Array.isArray(data.agendamentos) ? data.agendamentos : []); setStatus('ready') })
       .catch(error => { if (error.name !== 'AbortError') setStatus('error') })
     return () => controller.abort()
@@ -74,8 +73,7 @@ export default function SchedulePage() {
   useEffect(() => {
     if (user?.perfil !== 'administrador') return undefined
     const controller = new AbortController()
-    fetch(`${api}/api/utilizadores?perfil=tecnico&ativo=true`, { headers: { Authorization: `Bearer ${token}` }, signal: controller.signal })
-      .then(response => { if (!response.ok) throw new Error(); return response.json() })
+    apiRequest(token, `/api/utilizadores?perfil=tecnico&ativo=true`, { signal: controller.signal })
       .then(data => setTechnicians(Array.isArray(data) ? data : []))
       .catch(() => { if (!controller.signal.aborted) setTechnicians([]) })
     return () => controller.abort()
