@@ -1,5 +1,5 @@
-const date = value => new Intl.DateTimeFormat('pt-PT', { dateStyle: 'short' }).format(new Date(value))
-const states = { pendente: 'Pendente', em_analise: 'Em análise', em_execucao: 'Em execução', concluido: 'Concluído', cancelado: 'Cancelado', recusado: 'Recusado' }
+import { requestStates as states } from '../labels.js'
+import { formatDate as date } from '../format.js'
 
 export default function TeamPanels({ data, onOpenRequest }) {
   return <>

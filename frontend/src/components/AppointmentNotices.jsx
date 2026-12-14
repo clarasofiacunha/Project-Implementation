@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react'
+import { appointmentTypes } from '../labels.js'
+import { formatTime } from '../format.js'
 
 const api = import.meta.env.VITE_API_URL || ''
-const timeFormatter = new Intl.DateTimeFormat('pt-PT', { hour: '2-digit', minute: '2-digit' })
 
 function dayKey(value) {
   const date = new Date(value)
@@ -9,7 +10,7 @@ function dayKey(value) {
 }
 
 function appointmentLabel(appointment) {
-  return `${appointment.tipo === 'levantamento' ? 'levantamento' : 'entrega'} às ${timeFormatter.format(new Date(appointment.data_hora))}`
+  return `${(appointmentTypes[appointment.tipo] || appointment.tipo).toLowerCase()} às ${formatTime(appointment.data_hora)}`
 }
 
 export default function AppointmentNotices({ token, profile, pageKey }) {
@@ -119,7 +120,7 @@ export default function AppointmentNotices({ token, profile, pageKey }) {
   }
 
   function noticeText(notice) {
-    if (notice.type === 'pending') return `Pedido #${notice.appointment.id_pedido} · ${notice.appointment.tipo === 'levantamento' ? 'Levantamento' : 'Entrega'} a aguardar confirmação.`
+    if (notice.type === 'pending') return `Pedido #${notice.appointment.id_pedido} · ${appointmentTypes[notice.appointment.tipo] || notice.appointment.tipo} a aguardar confirmação.`
     return `Tem um ${appointmentLabel(notice.appointment)} ${dayKey(notice.appointment.data_hora) === today ? 'hoje' : 'nas próximas 24 horas'}.`
   }
 

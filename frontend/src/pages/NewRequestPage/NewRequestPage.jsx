@@ -1,10 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
 import { useAuth } from '../../auth/AuthContext.jsx'
+import { requestStates, urgencyLabels } from '../../labels.js'
 
 const api = import.meta.env.VITE_API_URL || ''
 const empty = { softwareName: '', idSoftware: '', tipo: '', urgencia: '', descricao: '' }
-const urgencyLabels = ['Muito baixa', 'Baixa', 'Normal', 'Alta', 'Muito alta']
-const requestStates = { pendente: 'Pendente', em_analise: 'Em análise', em_execucao: 'Em execução', concluido: 'Concluído', cancelado: 'Cancelado', recusado: 'Recusado' }
 const versionComparer = new Intl.Collator('pt-PT', { numeric: true, sensitivity: 'base' })
 
 function latestCatalogEntry(items) {

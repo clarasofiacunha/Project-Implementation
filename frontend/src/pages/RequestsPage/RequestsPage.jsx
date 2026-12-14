@@ -1,12 +1,13 @@
 import { useEffect, useState } from 'react'
 import { useAuth } from '../../auth/AuthContext.jsx'
 import RequestDetail from '../../components/RequestDetail.jsx'
-import { date, states, types } from './requestLabels.js'
+import { activeStates, requestStates as states, requestTypes as types } from '../../labels.js'
+import { formatDate as date } from '../../format.js'
+import { requestKpis } from '../../requestKpis.js'
 
 const api = import.meta.env.VITE_API_URL || ''
 const pageSize = 10
 const emptyFilters = { estado: '', urgencia: '', software_id: '', colaborador: '', atribuicao: '', tecnico_id: '' }
-const activeStates = ['pendente', 'em_analise', 'em_execucao']
 const activeStateOrder = { em_execucao: 0, em_analise: 1, pendente: 2 }
 
 
@@ -108,25 +109,8 @@ export default function RequestsPage({ id, onlyMine = false }) {
   const displayedRequests = user?.perfil === 'administrador' && peopleSearch.trim()
     ? requests.filter(request => [request.nome_tecnico, request.nome_colaborador].some(name => searchName(name || '').includes(searchName(peopleSearch.trim()))))
     : requests
-  const totalBy = predicate => (unfiltered ? requests : allRequests).filter(predicate).length
   // Iguais aos indicadores da página inicial: totais gerais, só informativos
-  const kpis = user?.perfil === 'administrador'
-    ? [
-        { label: 'Por atribuir', value: totalBy(request => request.id_tecnico == null && activeStates.includes(request.estado)) },
-        { label: 'Urgência muito alta', value: totalBy(request => request.urgencia === 5 && activeStates.includes(request.estado)) },
-        { label: 'Em execução', value: totalBy(request => request.estado === 'em_execucao') },
-      ]
-    : user?.perfil === 'tecnico'
-      ? [
-          { label: 'Por atribuir', value: totalBy(request => request.id_tecnico == null && activeStates.includes(request.estado)) },
-          { label: 'Os meus ativos', value: totalBy(request => Number(request.id_tecnico) === Number(user.id_utilizador) && activeStates.includes(request.estado)) },
-          { label: 'Em execução', value: totalBy(request => request.estado === 'em_execucao') },
-        ]
-      : [
-          { label: 'Pendentes', value: totalBy(request => request.estado === 'pendente') },
-          { label: 'Em análise', value: totalBy(request => request.estado === 'em_analise') },
-          { label: 'Em execução', value: totalBy(request => request.estado === 'em_execucao') },
-        ]
+  const kpis = requestKpis(user, unfiltered ? requests : allRequests)
   const pageCount = Math.ceil(displayedRequests.length / pageSize)
   const pageStart = (page - 1) * pageSize
   const visibleRequests = displayedRequests.slice(pageStart, pageStart + pageSize)

@@ -1,17 +1,12 @@
 import { useEffect, useRef, useState } from 'react'
 import { useAuth } from '../auth/AuthContext.jsx'
-import { date, states, types } from '../pages/RequestsPage/requestLabels.js'
+import { appointmentStates, appointmentTypes, requestStates as states, requestTypes as types } from '../labels.js'
+import { formatDate as date, formatDateTime as dateTime } from '../format.js'
 
 const api = import.meta.env.VITE_API_URL || ''
-const appointmentTypes = { levantamento: 'Levantamento', entrega: 'Entrega' }
-const appointmentStates = { agendado: 'A aguardar resposta', aceite: 'Aceite', recusado: 'Recusado', realizado: 'Realizado', cancelado: 'Cancelado' }
 const nextStates = { pendente: ['em_analise'], em_analise: ['em_execucao', 'recusado'], em_execucao: ['concluido'] }
 const managementTitles = { estado: 'Alterar estado', intervencao: 'Nova intervenção', editarIntervencao: 'Editar intervenção', agendamento: 'Novo agendamento', editarAgendamento: 'Editar agendamento' }
 const softwareIcons = { 'Microsoft 365': 'microsoft365', 'Visual Studio Code': 'vscode', 'Power BI Desktop': 'powerbi', 'Adobe Acrobat Reader': 'acrobat', 'Zoom Workplace': 'zoom', Jira: 'jira', Confluence: 'confluence', 'GitHub Desktop': 'github', Figma: 'figma', Notion: 'notion', Slack: 'slack', 'Docker Desktop': 'docker' }
-
-function dateTime(value) {
-  return new Intl.DateTimeFormat('pt-PT', { dateStyle: 'short', timeStyle: 'short' }).format(new Date(value))
-}
 
 function duration(milliseconds) {
   if (milliseconds == null) return 'Por determinar'

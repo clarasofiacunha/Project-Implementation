@@ -1,11 +1,11 @@
 import { useEffect, useState } from 'react'
 import { labels } from '../../routes.js'
+import { requestKpis } from '../../requestKpis.js'
 import { useAuth } from '../../auth/AuthContext.jsx'
 import TeamPanels from '../../components/TeamPanels.jsx'
 import RequestDetail from '../../components/RequestDetail.jsx'
 
 const api = import.meta.env.VITE_API_URL || ''
-const activeStates = ['pendente', 'em_analise', 'em_execucao']
 
 export default function OverviewPage({ user }) {
   const { token } = useAuth()
@@ -35,26 +35,9 @@ export default function OverviewPage({ user }) {
     return () => controller.abort()
   }, [token, user.perfil, teamRevision])
 
-  const count = predicate => requests.filter(predicate).length
   const isTechnical = user.perfil === 'tecnico'
   const isAdmin = user.perfil === 'administrador'
-  const metrics = isAdmin
-    ? [
-        { label: 'Por atribuir', value: count(request => request.id_tecnico == null && activeStates.includes(request.estado)), href: '/requests?atribuicao=por_atribuir&estado=pendente' },
-        { label: 'Urgência muito alta', value: count(request => request.urgencia === 5 && activeStates.includes(request.estado)), href: '/requests?urgencia=5&estado=ativos' },
-        { label: 'Em execução', value: count(request => request.estado === 'em_execucao'), href: '/requests?estado=em_execucao' },
-      ]
-    : isTechnical
-      ? [
-          { label: 'Por atribuir', value: count(request => request.id_tecnico == null && activeStates.includes(request.estado)), href: '/requests?atribuicao=por_atribuir&estado=pendente' },
-          { label: 'Os meus ativos', value: count(request => Number(request.id_tecnico) === Number(user.id_utilizador) && activeStates.includes(request.estado)), href: '/my-requests' },
-          { label: 'Em execução', value: count(request => request.estado === 'em_execucao'), href: '/requests?estado=em_execucao' },
-        ]
-      : [
-          { label: 'Pendentes', value: count(request => request.estado === 'pendente'), href: '/requests?estado=pendente' },
-          { label: 'Em análise', value: count(request => request.estado === 'em_analise'), href: '/requests?estado=em_analise' },
-          { label: 'Em execução', value: count(request => request.estado === 'em_execucao'), href: '/requests?estado=em_execucao' },
-        ]
+  const metrics = requestKpis(user, requests)
 
   const primary = isAdmin
     ? { title: 'Gerir pedidos', text: 'Atribua responsáveis e acompanhe a operação.', href: '/requests', action: 'Abrir pedidos' }

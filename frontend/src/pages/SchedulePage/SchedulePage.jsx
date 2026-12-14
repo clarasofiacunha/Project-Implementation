@@ -1,16 +1,10 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useAuth } from '../../auth/AuthContext.jsx'
+import { appointmentStates as statusLabels, appointmentTypes } from '../../labels.js'
+import { formatTime } from '../../format.js'
 
 const api = import.meta.env.VITE_API_URL || ''
-const statusLabels = {
-  agendado: 'A aguardar resposta',
-  aceite: 'Aceite',
-  recusado: 'Recusado',
-  realizado: 'Realizado',
-  cancelado: 'Cancelado',
-}
 
-const timeFormatter = new Intl.DateTimeFormat('pt-PT', { hour: '2-digit', minute: '2-digit' })
 const monthFormatter = new Intl.DateTimeFormat('pt-PT', { month: 'long', year: 'numeric' })
 const fullDateFormatter = new Intl.DateTimeFormat('pt-PT', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })
 const weekdayLabels = ['Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb', 'Dom']
@@ -54,7 +48,7 @@ function firstName(name) {
 function calendarEventLabel(appointment) {
   if (['recusado', 'cancelado'].includes(appointment.estado)) return 'Recusado'
   if (appointment.estado === 'realizado') return 'Realizado'
-  return appointment.tipo === 'levantamento' ? 'Levantamento' : 'Entrega'
+  return appointmentTypes[appointment.tipo] || appointment.tipo
 }
 
 export default function SchedulePage() {
@@ -135,8 +129,8 @@ export default function SchedulePage() {
         return <article className={`schedule-day${outsideMonth ? ' schedule-day-outside' : ''}${key === today ? ' schedule-day-today' : ''}`} key={key} role="button" tabIndex={0} onClick={() => setSelectedDay(key)} onKeyDown={event => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); setSelectedDay(key) } }} aria-label={`Ver agendamentos de ${fullDateFormatter.format(day)}`}>
           <header><span>{day.getDate()}</span>{key === today && <small>Hoje</small>}</header>
           <div className="schedule-day-events">
-            {appointmentsForDay.slice(0, 3).map(appointment => <span className={`schedule-event schedule-event-${appointment.tipo} schedule-event-${appointment.estado}`} key={appointment.id_agendamento} title={`${timeFormatter.format(new Date(appointment.data_hora))} · ${appointment.tipo === 'levantamento' ? 'Levantamento' : 'Entrega'} · ${appointment.nome_colaborador} · ${appointment.nome_software}${appointment.local ? ` · ${appointment.local}` : ''} · ${statusLabels[appointment.estado] || appointment.estado}`}>
-              <time dateTime={appointment.data_hora}>{timeFormatter.format(new Date(appointment.data_hora))}</time><span className="schedule-event-copy"><b className="schedule-event-type">{calendarEventLabel(appointment)}</b> · {firstName(appointment.nome_colaborador)}</span>
+            {appointmentsForDay.slice(0, 3).map(appointment => <span className={`schedule-event schedule-event-${appointment.tipo} schedule-event-${appointment.estado}`} key={appointment.id_agendamento} title={`${formatTime(appointment.data_hora)} · ${appointmentTypes[appointment.tipo] || appointment.tipo} · ${appointment.nome_colaborador} · ${appointment.nome_software}${appointment.local ? ` · ${appointment.local}` : ''} · ${statusLabels[appointment.estado] || appointment.estado}`}>
+              <time dateTime={appointment.data_hora}>{formatTime(appointment.data_hora)}</time><span className="schedule-event-copy"><b className="schedule-event-type">{calendarEventLabel(appointment)}</b> · {firstName(appointment.nome_colaborador)}</span>
             </span>)}
             {appointmentsForDay.length > 3 && <span className="schedule-more-events">+{appointmentsForDay.length - 3} agendamentos</span>}
           </div>
@@ -152,7 +146,7 @@ export default function SchedulePage() {
       <header className="schedule-drawer-header"><div><span className="requests-eyebrow">AGENDAMENTOS</span><h2 id="schedule-drawer-title">{selectedDayDate ? fullDateFormatter.format(selectedDayDate) : 'Agendamentos'}</h2><p>{selectedAppointments.length} {selectedAppointments.length === 1 ? 'agendamento' : 'agendamentos'} neste dia</p></div><button type="button" aria-label="Fechar agendamentos" onClick={() => drawerRef.current?.close()}>×</button></header>
       <ol className="schedule-drawer-list">{selectedAppointments.map(appointment => <li className={`schedule-drawer-item-${appointment.tipo}`} key={appointment.id_agendamento}>
         <a className="schedule-drawer-card" href={`/requests/${appointment.id_pedido}`} aria-label={`Ver pedido #${appointment.id_pedido}`}>
-          <div><time dateTime={appointment.data_hora}>{timeFormatter.format(new Date(appointment.data_hora))}</time><strong>{calendarEventLabel(appointment)}</strong>{!['realizado', 'recusado', 'cancelado'].includes(appointment.estado) && <span className={`schedule-drawer-status schedule-drawer-status-${appointment.estado}`}>{statusLabels[appointment.estado] || appointment.estado}</span>}</div>
+          <div><time dateTime={appointment.data_hora}>{formatTime(appointment.data_hora)}</time><strong>{calendarEventLabel(appointment)}</strong>{!['realizado', 'recusado', 'cancelado'].includes(appointment.estado) && <span className={`schedule-drawer-status schedule-drawer-status-${appointment.estado}`}>{statusLabels[appointment.estado] || appointment.estado}</span>}</div>
           <p>{appointment.nome_colaborador}</p><small>{appointment.nome_software}</small>{appointment.local && <small>{appointment.local}</small>}{user?.perfil === 'administrador' && appointment.nome_tecnico && <small>Técnico: {appointment.nome_tecnico}</small>}
         </a>
       </li>)}</ol>
